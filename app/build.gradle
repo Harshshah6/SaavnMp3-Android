@@ -102,6 +102,9 @@ dependencies {
     // MediaSessionCompat and related media classes
     implementation libs.media
 
+    // Media3 session (Android Auto / media browse support)
+    implementation libs.media3.session
+
     //IMAGE LOADING LIBRARY
     implementation libs.glide
     kapt libs.compiler

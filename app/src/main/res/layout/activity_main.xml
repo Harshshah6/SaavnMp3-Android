@@ -72,6 +72,33 @@
 
         </LinearLayout>
 
+        <!-- Now Playing Button (quick access to full player, easy to reach
+             next to Search instead of the bottom mini-player bar) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/now_playing_button"
+            android:layout_width="@dimen/_32sdp"
+            android:layout_height="@dimen/_32sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:visibility="gone"
+            app:cardCornerRadius="999dp"
+            app:strokeWidth="0dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surfaceContainer">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/play_pause_24px"
+                android:padding="@dimen/_6sdp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Now Playing"
+                app:tint="@color/textMain"
+                tools:ignore="UseAppTint" />
+
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Search Button -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="@dimen/_32sdp"
@@ -93,6 +120,58 @@
                 android:onClick="openSearch"
                 app:tint="@color/textMain"
                 tools:ignore="UsingOnClickInXml" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Library Button (TV-only) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/tv_library_button"
+            android:layout_width="@dimen/_32sdp"
+            android:layout_height="@dimen/_32sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:visibility="gone"
+            app:cardCornerRadius="999dp"
+            app:strokeWidth="0dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surfaceContainer">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/baseline_library_music_24"
+                android:padding="@dimen/_6sdp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Library"
+                app:tint="@color/textMain"
+                tools:ignore="UseAppTint" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Settings Button (TV-only) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/tv_settings_button"
+            android:layout_width="@dimen/_32sdp"
+            android:layout_height="@dimen/_32sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:visibility="gone"
+            app:cardCornerRadius="999dp"
+            app:strokeWidth="0dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/surfaceContainer">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/settings_24px"
+                android:padding="@dimen/_6sdp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Settings"
+                app:tint="@color/textMain"
+                tools:ignore="UseAppTint" />
 
         </com.google.android.material.card.MaterialCardView>
 

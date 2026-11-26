@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    TV home screen banner (TV-BN): must be an xhdpi 320x180dp (16:9) image.
+    Layout: brand accent bar on the left, app icon anchored left-center,
+    dark background filling the full rectangular canvas.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Full rectangular background -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#1B1414" />
+        </shape>
+    </item>
+
+    <!-- Accent stripe on the left edge -->
+    <item android:width="8dp" android:height="180dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#1DB954" />
+        </shape>
+    </item>
+
+    <!-- App icon, scaled to fill the banner height, anchored left -->
+    <item
+        android:width="140dp"
+        android:height="140dp"
+        android:gravity="left|center_vertical"
+        android:drawable="@drawable/icon" />
+
+</layer-list>

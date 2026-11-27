@@ -142,6 +142,15 @@
             </intent-filter>
         </service>
 
+        <!-- System media button routing (headset/remote/Auto steering controls) -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".services.NotificationReceiver"
             android:enabled="true"

@@ -24,7 +24,6 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListenableFutureTask
 import com.google.gson.Gson
-import com.google.gson.JsonParser
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.network.ApiManager
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
@@ -65,12 +64,13 @@ class AutoMediaLibraryService : MediaLibraryService() {
         private const val TAB_PLAYLISTS = "tab:playlists"
         private const val TAB_LIKED = "tab:liked"
         private const val PREFIX_PLAYLIST = "playlist:"
-        private const val PREFIX_SONG = "song:"
+        private const val PREFIX_SONG = AutoMediaIds.PREFIX_SONG
 
         private const val SCHEME_SAAVN = "saavn"
-        private const val CTX_TRENDING = "trending"
-        private const val CTX_LIKED = "liked"
-        private const val CTX_SEARCH = "search"
+        private const val CTX_TRENDING = AutoMediaIds.CTX_TRENDING
+        private const val CTX_PLAYLIST_PREFIX = AutoMediaIds.CTX_PLAYLIST_PREFIX
+        private const val CTX_LIKED = AutoMediaIds.CTX_LIKED
+        private const val CTX_SEARCH = AutoMediaIds.CTX_SEARCH
 
         /** In-memory stream URL cache keyed by songId. */
         private val urlCache = ConcurrentHashMap<String, String>()
@@ -315,9 +315,9 @@ class AutoMediaLibraryService : MediaLibraryService() {
                 if (idsJson.isNullOrEmpty()) throw IllegalStateException("No saved queue")
                 // Stored values are full mediaIds ("song:<ctx>:<songId>") or, from older
                 // builds, raw stream URLs. Reduce to plain song ids and drop URLs.
-                val ids = Gson().fromJson(idsJson, Array<String>::class.java).toList()
-                    .map { it.substringAfterLast(":") }
-                    .filter { it.isNotEmpty() && !it.startsWith("http") && !it.startsWith("/") }
+                val ids = AutoMediaIds.normalizeResumptionIds(
+                    Gson().fromJson(idsJson, Array<String>::class.java).toList()
+                )
                 if (ids.isEmpty()) throw IllegalStateException("No resumable queue")
                 val index = prefs.getJson(KEY_LAST_INDEX)?.toIntOrNull() ?: 0
                 val position = prefs.getJson(KEY_LAST_POS)?.toLongOrNull() ?: 0L
@@ -375,8 +375,6 @@ class AutoMediaLibraryService : MediaLibraryService() {
         }
         else -> emptyList()
     }
-
-    private val CTX_PLAYLIST_PREFIX = "playlist:"
 
     private fun tabItem(id: String, title: String, iconRes: Int, extras: Bundle): MediaItem =
         MediaItem.Builder()
@@ -510,9 +508,9 @@ class AutoMediaLibraryService : MediaLibraryService() {
                     // Playlist detail returns data.songs as a direct array.
                     val parsed = Gson().fromJson(response, PlaylistSearch::class.java)
                     parsed?.data?.songs?.filterNotNull()?.takeIf { it.isNotEmpty() }
-                        ?: parseSongs(response)
+                        ?: AutoBrowseParser.parseSongs(response)
                 } catch (e: Exception) {
-                    parseSongs(response)
+                    AutoBrowseParser.parseSongs(response)
                 }
                 latch.countDown()
             }
@@ -529,7 +527,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
         val latch = CountDownLatch(1)
         ApiManager(this).searchSongs(query, 0, 30, object : RequestNetwork.RequestListener {
             override fun onResponse(tag: String?, response: String?, headers: HashMap<String?, Any?>?) {
-                songs = parseSongs(response)
+                songs = AutoBrowseParser.parseSongs(response)
                 latch.countDown()
             }
             override fun onErrorResponse(tag: String?, message: String?) { latch.countDown() }
@@ -556,35 +554,6 @@ class AutoMediaLibraryService : MediaLibraryService() {
         })
         latch.await(15, TimeUnit.SECONDS)
         return song
-    }
-
-    private fun parseSongs(response: String?): List<SongResponse.Song> {
-        if (response.isNullOrEmpty()) return emptyList()
-        return try {
-            val root = JsonParser.parseString(response).asJsonObject
-            val data = root.getAsJsonObject("data") ?: return emptyList()
-            // NB: never call getAsJsonObject("songs") blindly: playlist detail
-            // returns "songs" as a direct array, which would throw here.
-            val arr = when {
-                data.get("results")?.isJsonArray == true -> data.getAsJsonArray("results")
-                data.get("songs")?.isJsonArray == true -> data.getAsJsonArray("songs")
-                data.get("songs")?.isJsonObject == true &&
-                        data.getAsJsonObject("songs").get("results")?.isJsonArray == true ->
-                    data.getAsJsonObject("songs").getAsJsonArray("results")
-                else -> null
-            }
-            val gson = Gson()
-            arr?.mapNotNull { el ->
-                try {
-                    gson.fromJson(el, SongResponse.Song::class.java)
-                } catch (e: Exception) {
-                    null
-                }
-            } ?: emptyList()
-        } catch (e: Exception) {
-            Log.e(TAG, "parseSongs failed", e)
-            emptyList()
-        }
     }
 
     // ------------------------------------------------------------------
@@ -618,10 +587,8 @@ class AutoMediaLibraryService : MediaLibraryService() {
         val tapped = mediaItems.firstOrNull()
             ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
 
-        val songId = tapped.mediaId.substringAfterLast(":", tapped.mediaId)
-        val contextKey = tapped.mediaId
-            .removePrefix(PREFIX_SONG)
-            .substringBeforeLast(":${songId}")
+        val songId = AutoMediaIds.songIdOf(tapped.mediaId)
+        val contextKey = AutoMediaIds.contextOf(tapped.mediaId)
 
         val queueSongs: List<SongResponse.Song> = when {
             contextKey.startsWith("$CTX_PLAYLIST_PREFIX") ->
@@ -673,8 +640,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
         for (item in mediaItems) {
             val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri
             val mediaId = item.mediaId
-            val songId = mediaId.substringAfterLast(":", mediaId)
-                .takeIf { it.isNotEmpty() } ?: mediaId
+            val songId = AutoMediaIds.songIdOf(mediaId).takeIf { it.isNotEmpty() } ?: mediaId
 
             // Downloaded track?
             val downloaded = findDownloadedFile(mediaId)
@@ -709,7 +675,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
     }
 
     private fun findDownloadedFile(mediaId: String): java.io.File? {
-        val uid = mediaId.substringAfterLast(":", mediaId)
+        val uid = AutoMediaIds.songIdOf(mediaId)
         return try {
             TrackDownloader.getDownloadedTracks(this).firstOrNull {
                 it?.trackUID == uid || it?.title == uid

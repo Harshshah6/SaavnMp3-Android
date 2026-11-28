@@ -28,6 +28,8 @@ import com.google.gson.JsonParser
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.network.ApiManager
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
+import com.harsh.shah.saavnmp3.records.PlaylistSearch
+import com.harsh.shah.saavnmp3.records.PlaylistsSearch
 import com.harsh.shah.saavnmp3.records.SongResponse
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
@@ -42,7 +44,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Media3 MediaLibraryService powering the complete Android Auto experience:
  *
- *  - Browse tree: Trending (list) / Playlists (artwork grid) / Downloads (list)
+ *  - Browse tree: Trending (list) / Playlists (artwork grid) / Liked Songs (list)
  *  - Full-context queue-on-tap: tapping a song queues its surrounding list
  *  - Voice/keyboard search with cached results
  *  - Custom Now Playing actions: Favorite / Shuffle / Repeat
@@ -61,13 +63,13 @@ class AutoMediaLibraryService : MediaLibraryService() {
         private const val ROOT_ID = "root"
         private const val TAB_TRENDING = "tab:trending"
         private const val TAB_PLAYLISTS = "tab:playlists"
-        private const val TAB_DOWNLOADS = "tab:downloads"
+        private const val TAB_LIKED = "tab:liked"
         private const val PREFIX_PLAYLIST = "playlist:"
         private const val PREFIX_SONG = "song:"
 
         private const val SCHEME_SAAVN = "saavn"
         private const val CTX_TRENDING = "trending"
-        private const val CTX_DOWNLOADS = "downloads"
+        private const val CTX_LIKED = "liked"
         private const val CTX_SEARCH = "search"
 
         /** In-memory stream URL cache keyed by songId. */
@@ -79,13 +81,13 @@ class AutoMediaLibraryService : MediaLibraryService() {
         const val ACTION_CYCLE_REPEAT = "com.harsh.shah.saavnmp3.ACTION_CYCLE_REPEAT"
 
         // Persisted last-playback queue keys
-        private const val KEY_LAST_QUEUE = "zune_auto_last_queue"
-        private const val KEY_LAST_INDEX = "zune_auto_last_index"
-        private const val KEY_LAST_POS = "zune_auto_last_pos"
+        private const val KEY_LAST_QUEUE = "melotune_auto_last_queue"
+        private const val KEY_LAST_INDEX = "melotune_auto_last_index"
+        private const val KEY_LAST_POS = "melotune_auto_last_pos"
     }
 
     private var mediaSession: MediaLibrarySession? = null
-    private val networkExecutor: ExecutorService = Executors.newFixedThreadPool(4)
+    private val networkExecutor: ExecutorService = Executors.newFixedThreadPool(8)
 
     /** Cached browse/search context used for full-queue construction. */
     private var trendingCache: List<SongResponse.Song> = emptyList()
@@ -102,6 +104,9 @@ class AutoMediaLibraryService : MediaLibraryService() {
         sharedPlayer.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 persistPlaybackState()
+                // Phone notification/widgets sync is handled by MusicPlayerManager's
+                // own transition listener; here just refresh the car custom actions.
+                mediaSession?.let { updateCustomLayout(it) }
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -165,8 +170,13 @@ class AutoMediaLibraryService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> {
             return when (customCommand.customAction) {
                 ACTION_TOGGLE_FAVORITE -> {
-                    toggleFavorite(session)
-                    Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                    // toggleFavorite does blocking network I/O: keep it off the main thread.
+                    val task = ListenableFutureTask.create<SessionResult> {
+                        toggleFavorite(session)
+                        SessionResult(SessionResult.RESULT_SUCCESS)
+                    }
+                    networkExecutor.execute(task)
+                    task
                 }
                 ACTION_TOGGLE_SHUFFLE -> {
                     MusicPlayerManager.player?.shuffleModeEnabled =
@@ -261,7 +271,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             val songs = searchCache[query] ?: emptyList()
-            val items = songs.map { songItem("${CTX_SEARCH}:${query}:${it.id ?: ""}", it) }
+            val items = songs.map { songItem("$PREFIX_SONG$CTX_SEARCH:${query}:${it.id ?: ""}", it) }
             return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
         }
 
@@ -303,7 +313,12 @@ class AutoMediaLibraryService : MediaLibraryService() {
                 val prefs = SharedPreferenceManager.getInstance(this@AutoMediaLibraryService)
                 val idsJson = prefs.getJson(KEY_LAST_QUEUE)
                 if (idsJson.isNullOrEmpty()) throw IllegalStateException("No saved queue")
+                // Stored values are full mediaIds ("song:<ctx>:<songId>") or, from older
+                // builds, raw stream URLs. Reduce to plain song ids and drop URLs.
                 val ids = Gson().fromJson(idsJson, Array<String>::class.java).toList()
+                    .map { it.substringAfterLast(":") }
+                    .filter { it.isNotEmpty() && !it.startsWith("http") && !it.startsWith("/") }
+                if (ids.isEmpty()) throw IllegalStateException("No resumable queue")
                 val index = prefs.getJson(KEY_LAST_INDEX)?.toIntOrNull() ?: 0
                 val position = prefs.getJson(KEY_LAST_POS)?.toLongOrNull() ?: 0L
 
@@ -328,7 +343,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
         parentId == ROOT_ID -> listOf(
             tabItem(TAB_TRENDING, "Trending", R.drawable.ic_recommendation, styleList()),
             tabItem(TAB_PLAYLISTS, "Playlists", R.drawable.baseline_library_music_24, styleGrid()),
-            tabItem(TAB_DOWNLOADS, "Downloads", R.drawable.baseline_download_for_offline_24, styleList())
+            tabItem(TAB_LIKED, "Liked Songs", R.drawable.favorite_24px, styleList())
         )
         parentId == TAB_TRENDING -> {
             val songs = fetchTrendingBlocking()
@@ -349,7 +364,10 @@ class AutoMediaLibraryService : MediaLibraryService() {
                             .build()
                     ).build()
             }
-        parentId == TAB_DOWNLOADS -> downloadedTrackItems()
+        parentId == TAB_LIKED -> {
+            val songs = fetchLikedSongsBlocking()
+            songs.map { songItem("$PREFIX_SONG$CTX_LIKED:default:${it.id}", it) }
+        }
         parentId.startsWith(PREFIX_PLAYLIST) -> {
             val playlistId = parentId.removePrefix(PREFIX_PLAYLIST)
             val songs = fetchPlaylistSongsBlocking(playlistId)
@@ -391,25 +409,32 @@ class AutoMediaLibraryService : MediaLibraryService() {
             ).build()
     }
 
-    private fun downloadedTrackItems(): List<MediaItem> {
-        val tracks = try {
-            TrackDownloader.getDownloadedTracks(this)
+    /**
+     * Liked songs are stored as lightweight prefs entries, so hydrate each one
+     * to a full Song (which carries the stream URLs) concurrently. Capped so a
+     * very long liked list can't stall browsing.
+     */
+    private fun fetchLikedSongsBlocking(): List<SongResponse.Song> {
+        val liked = try {
+            SharedPreferenceManager.getInstance(this).getLikedSongs()
         } catch (e: Exception) {
-            emptyList()
+            Log.e(TAG, "read liked songs", e)
+            return emptyList()
+        }.filter { !it.id.isNullOrEmpty() }.take(100)
+        if (liked.isEmpty()) return emptyList()
+        val latch = CountDownLatch(liked.size)
+        val results = arrayOfNulls<SongResponse.Song>(liked.size)
+        liked.forEachIndexed { idx, item ->
+            networkExecutor.execute {
+                try {
+                    results[idx] = fetchSongBlocking(item.id!!)
+                } finally {
+                    latch.countDown()
+                }
+            }
         }
-        return tracks.filterNotNull().map { t ->
-            MediaItem.Builder()
-                .setMediaId("$PREFIX_SONG$CTX_DOWNLOADS:default:${t.trackUID ?: t.title ?: ""}")
-                .setUri("${SCHEME_SAAVN}://${t.trackUID ?: t.title ?: ""}")
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setIsBrowsable(false).setIsPlayable(true)
-                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                        .setTitle(t.title ?: "Unknown")
-                        .setArtist(t.artist ?: "")
-                        .build()
-                ).build()
-        }
+        latch.await(30, TimeUnit.SECONDS)
+        return results.filterNotNull()
     }
 
     // Grid / list style hint bundles
@@ -428,36 +453,41 @@ class AutoMediaLibraryService : MediaLibraryService() {
     // ------------------------------------------------------------------
 
     private fun fetchTrendingBlocking(): List<SongResponse.Song> {
-        trendingCache.let { if (it.isNotEmpty()) return it }
-        var songs: List<SongResponse.Song> = emptyList()
-        val latch = CountDownLatch(1)
-        ApiManager(this).retrieveSongSuggestions("trending", 30, object : RequestNetwork.RequestListener {
-            override fun onResponse(tag: String?, response: String?, headers: HashMap<String?, Any?>?) {
-                songs = parseSongs(response)
-                latch.countDown()
+        if (trendingCache.isNotEmpty()) return trendingCache
+        // The backend has no dedicated trending endpoint (suggestions need a real
+        // song id), so use seed search queries exactly like the phone home screen.
+        // Empty results are never cached so a later browse can retry.
+        val seeds = listOf("Trending Hits", "Top Songs", "Hits")
+        for (query in seeds) {
+            val songs = searchSongsBlocking(query)
+            if (songs.isNotEmpty()) {
+                trendingCache = songs
+                return songs
             }
-            override fun onErrorResponse(tag: String?, message: String?) { latch.countDown() }
-        })
-        latch.await(15, TimeUnit.SECONDS)
-        trendingCache = songs
-        return songs
+        }
+        return emptyList()
     }
 
     private fun fetchFeaturedPlaylistsBlocking(): List<Triple<String, String, String?>> {
+        // Empty-query searches fail on the backend; use seed queries instead.
+        val seeds = listOf("Hits", "Top", "Party", "Love")
+        for (query in seeds) {
+            val result = searchPlaylistsBlocking(query)
+            if (result.isNotEmpty()) return result
+        }
+        return emptyList()
+    }
+
+    private fun searchPlaylistsBlocking(query: String): List<Triple<String, String, String?>> {
         var result: List<Triple<String, String, String?>> = emptyList()
         val latch = CountDownLatch(1)
-        ApiManager(this).searchPlaylists("", 0, 30, object : RequestNetwork.RequestListener {
+        ApiManager(this).searchPlaylists(query, 0, 30, object : RequestNetwork.RequestListener {
             override fun onResponse(tag: String?, response: String?, headers: HashMap<String?, Any?>?) {
                 try {
-                    val root = JsonParser.parseString(response ?: "{}").asJsonObject
-                    val arr = root.getAsJsonObject("data")?.getAsJsonArray("results")
-                    result = arr?.mapNotNull { el ->
-                        val o = el.asJsonObject
-                        val id = o.get("id")?.asString ?: return@mapNotNull null
-                        val title = o.get("title")?.asString ?: o.get("name")?.asString ?: "Playlist"
-                        val img = o.getAsJsonArray("image")?.lastOrNull()?.asJsonObject
-                            ?.get("url")?.asString
-                        Triple(id, title, img)
+                    val parsed = Gson().fromJson(response, PlaylistsSearch::class.java)
+                    result = parsed?.data?.results?.mapNotNull { r ->
+                        val id = r?.id ?: return@mapNotNull null
+                        Triple(id, r.name(), r.image?.lastOrNull()?.url)
                     } ?: emptyList()
                 } catch (e: Exception) {
                     Log.e(TAG, "parse playlists", e)
@@ -471,18 +501,25 @@ class AutoMediaLibraryService : MediaLibraryService() {
     }
 
     private fun fetchPlaylistSongsBlocking(playlistId: String): List<SongResponse.Song> {
-        playlistCache[playlistId]?.let { return it }
+        playlistCache[playlistId]?.let { if (it.isNotEmpty()) return it }
         var songs: List<SongResponse.Song> = emptyList()
         val latch = CountDownLatch(1)
         ApiManager(this).retrievePlaylistById(playlistId, 0, 100, object : RequestNetwork.RequestListener {
             override fun onResponse(tag: String?, response: String?, headers: HashMap<String?, Any?>?) {
-                songs = parseSongs(response)
+                songs = try {
+                    // Playlist detail returns data.songs as a direct array.
+                    val parsed = Gson().fromJson(response, PlaylistSearch::class.java)
+                    parsed?.data?.songs?.filterNotNull()?.takeIf { it.isNotEmpty() }
+                        ?: parseSongs(response)
+                } catch (e: Exception) {
+                    parseSongs(response)
+                }
                 latch.countDown()
             }
             override fun onErrorResponse(tag: String?, message: String?) { latch.countDown() }
         })
         latch.await(15, TimeUnit.SECONDS)
-        playlistCache[playlistId] = songs
+        if (songs.isNotEmpty()) playlistCache[playlistId] = songs
         return songs
     }
 
@@ -526,10 +563,14 @@ class AutoMediaLibraryService : MediaLibraryService() {
         return try {
             val root = JsonParser.parseString(response).asJsonObject
             val data = root.getAsJsonObject("data") ?: return emptyList()
+            // NB: never call getAsJsonObject("songs") blindly: playlist detail
+            // returns "songs" as a direct array, which would throw here.
             val arr = when {
-                data.getAsJsonArray("results") != null -> data.getAsJsonArray("results")
-                data.getAsJsonObject("songs")?.getAsJsonArray("results") != null ->
-                    data.getAsJsonObject("songs")!!.getAsJsonArray("results")
+                data.get("results")?.isJsonArray == true -> data.getAsJsonArray("results")
+                data.get("songs")?.isJsonArray == true -> data.getAsJsonArray("songs")
+                data.get("songs")?.isJsonObject == true &&
+                        data.getAsJsonObject("songs").get("results")?.isJsonArray == true ->
+                    data.getAsJsonObject("songs").getAsJsonArray("results")
                 else -> null
             }
             val gson = Gson()
@@ -588,7 +629,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
             contextKey.startsWith(CTX_TRENDING) -> fetchTrendingBlocking()
             contextKey.startsWith(CTX_SEARCH) ->
                 searchCache[contextKey.removePrefix("$CTX_SEARCH:")] ?: emptyList()
-            contextKey.startsWith(CTX_DOWNLOADS) -> emptyList() // single item, resolved directly
+            contextKey.startsWith(CTX_LIKED) -> fetchLikedSongsBlocking()
             else -> emptyList()
         }
 
@@ -701,9 +742,9 @@ class AutoMediaLibraryService : MediaLibraryService() {
             .setSessionCommand(SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
             .build()
         val shuffleBtn = CommandButton.Builder()
-            .setDisplayName("Shuffle")
+            .setDisplayName(if (player.shuffleModeEnabled) "Shuffle on" else "Shuffle off")
             .setIconResId(R.drawable.shuffle_24px)
-            .setEnabled(player.shuffleModeEnabled)
+            .setEnabled(true)
             .setSessionCommand(SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY))
             .build()
         val repeatBtn = CommandButton.Builder()

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,7 @@ import androidx.core.app.NotificationCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -57,6 +59,9 @@ object MusicPlayerManager {
     const val ACTION_NEXT: String = "next"
     const val ACTION_PREV: String = "prev"
     const val ACTION_PLAY: String = "play"
+
+    /** MediaId prefix for items queued by Android Auto (see AutoMediaLibraryService). */
+    const val AUTO_QUEUE_PREFIX: String = "song:"
 
     var CURRENT_TRACK: SongResponse? = null
     var player: ExoPlayer? = null
@@ -188,6 +193,15 @@ object MusicPlayerManager {
                 isTransitioning = false
                 releaseWakeLock()
             }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // Playback started from Android Auto: mirror the car queue item into
+                // the phone-side display state so the notification, widgets and
+                // legacy media session stay correct.
+                if (mediaItem != null && mediaItem.mediaId.startsWith(AUTO_QUEUE_PREFIX)) {
+                    syncFromAutoQueueItem(mediaItem)
+                }
+            }
         })
 
         mediaSession = MediaSessionCompat(appContext!!, TAG).apply {
@@ -262,6 +276,46 @@ object MusicPlayerManager {
         updateWidget()
     }
 
+    /**
+     * Mirrors an Android Auto queue item into the phone-side display state.
+     * Called on ExoPlayer item transitions for items whose mediaId carries the
+     * Auto prefix; phone-initiated items are left untouched.
+     */
+    fun syncFromAutoQueueItem(item: MediaItem) {
+        val md = item.mediaMetadata
+        item.mediaId.substringAfterLast(":").takeIf { it.isNotEmpty() }?.let { MUSIC_ID = it }
+        MUSIC_TITLE = md.title?.toString()?.takeIf { it.isNotEmpty() } ?: MUSIC_TITLE
+        MUSIC_DESCRIPTION = md.artist?.toString() ?: ""
+        IMAGE_URL = md.artworkUri?.toString() ?: ""
+        (item.requestMetadata.mediaUri ?: item.localConfiguration?.uri)
+            ?.toString()?.takeIf { it.isNotEmpty() }?.let { SONG_URL = it }
+        CURRENT_TRACK = null
+        try {
+            val p = player
+            if (p != null && p.mediaItemCount > 0) {
+                trackQueue = (0 until p.mediaItemCount)
+                    .map { p.getMediaItemAt(it).mediaId.substringAfterLast(":") }
+                    .toMutableList()
+                track_position = p.currentMediaItemIndex
+            }
+        } catch (_: Exception) {
+        }
+        isTransitioning = false
+        releaseWakeLock()
+        showNotification(allowNoArtwork = true)
+        updateWidget()
+    }
+
+    /** True when the shared player currently holds a multi-item car queue. */
+    private fun isAutoQueueActive(p: ExoPlayer): Boolean {
+        if (p.mediaItemCount <= 1) return false
+        return try {
+            p.currentMediaItem?.mediaId?.startsWith(AUTO_QUEUE_PREFIX) == true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun cancelNotification() {
         val notificationManager = appContext?.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         notificationManager?.cancel(1)
@@ -290,9 +344,16 @@ object MusicPlayerManager {
         return if (lastUrl.startsWith("http:")) lastUrl.replace("http:", "https:") else lastUrl
     }
 
-    fun showNotification(playPauseButton: Int = if (isPlayerPlaying()) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px) {
+    fun showNotification(
+        playPauseButton: Int = if (isPlayerPlaying()) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px,
+        allowNoArtwork: Boolean = false
+    ) {
         val ctx = appContext ?: return
-        if (MUSIC_ID.isNullOrEmpty() || MUSIC_TITLE.isNullOrEmpty() || IMAGE_URL.isNullOrEmpty()) return
+        // Phone behavior is unchanged: artwork stays required unless the caller
+        // is the Auto sync path (allowNoArtwork), where tracks may have no art.
+        // Glide's onLoadFailed path posts the notification without a large icon.
+        if (MUSIC_ID.isNullOrEmpty() || MUSIC_TITLE.isNullOrEmpty()) return
+        if (!allowNoArtwork && IMAGE_URL.isNullOrEmpty()) return
 
         val position = player?.currentPosition ?: 0
         val state = PlaybackStateCompat.Builder()
@@ -430,7 +491,22 @@ object MusicPlayerManager {
         var finalUrl = SONG_URL ?: ""
         if (finalUrl.startsWith("http:")) finalUrl = finalUrl.replace("http:", "https:")
 
-        val mediaItem = MediaItem.Builder().setUri(finalUrl).setMediaId(SONG_URL ?: "").build()
+        // Carry full metadata on the player item: the Android Auto Now Playing
+        // card is rendered from the Media3 session, which reads the current
+        // player's MediaItem. Items without metadata show a blank card.
+        val mediaItem = MediaItem.Builder()
+            .setUri(finalUrl)
+            .setMediaId(MUSIC_ID ?: SONG_URL ?: "")
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(MUSIC_TITLE ?: "Unknown")
+                    .setArtist(MUSIC_DESCRIPTION ?: "")
+                    .setArtworkUri(IMAGE_URL?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) })
+                    .setIsPlayable(true)
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                    .build()
+            )
+            .build()
         isTrackDownloaded = false
         currentlyPlayingTrackId = MUSIC_ID
         p.setMediaItem(mediaItem)
@@ -585,6 +661,21 @@ object MusicPlayerManager {
         acquireWakeLock(30000L)
         isTransitioning = true
 
+        // Car queue active: advance inside it instead of rebuilding playback
+        // from the phone queue (which would wipe the Auto queue).
+        player?.let { p ->
+            if (isAutoQueueActive(p)) {
+                if (p.hasNextMediaItem()) p.seekToNextMediaItem()
+                else {
+                    p.seekTo(0)
+                    p.play()
+                }
+                isTransitioning = false
+                releaseWakeLock()
+                return
+            }
+        }
+
         if (trackQueue.isNullOrEmpty()) {
             if (!MUSIC_ID.isNullOrEmpty()) {
                 trackQueue = arrayListOf(MUSIC_ID)
@@ -665,6 +756,19 @@ object MusicPlayerManager {
     fun prevTrack() {
         acquireWakeLock(30000L)
         isTransitioning = true
+
+        // Car queue active: move inside it instead of rebuilding playback
+        // from the phone queue (which would wipe the Auto queue).
+        player?.let { p ->
+            if (isAutoQueueActive(p)) {
+                if (p.currentPosition > 3000) p.seekTo(0)
+                else p.seekToPreviousMediaItem()
+                p.play()
+                isTransitioning = false
+                releaseWakeLock()
+                return
+            }
+        }
 
         if (trackQueue.isNullOrEmpty()) {
             if (!MUSIC_ID.isNullOrEmpty()) {

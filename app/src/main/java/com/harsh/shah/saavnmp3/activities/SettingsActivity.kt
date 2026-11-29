@@ -14,6 +14,7 @@ import com.harsh.shah.saavnmp3.databinding.ActivitySettingsBinding
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch.OnCheckChangeListener
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
+import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.ThemeManager
 import androidx.core.content.edit
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -50,6 +51,8 @@ class SettingsActivity : AppCompatActivity() {
         binding!!.highQualityTrack.setOnCheckChangeListener(object : OnCheckChangeListener {
             override fun onCheckChanged(isChecked: Boolean) {
                 settingsSharedPrefManager.highQualityTrack = isChecked
+                val quality = if (isChecked) "320kbps" else "160kbps"
+                MusicPlayerManager.setTrackQuality(quality)
             }
         })
         binding!!.storeInCache.setOnCheckChangeListener(object : OnCheckChangeListener {
@@ -166,9 +169,11 @@ class SettingsActivity : AppCompatActivity() {
         binding!!.clearCache.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Clear Cache")
-                .setMessage("Are you sure you want to clear all cached data?")
+                .setMessage("Are you sure you want to clear all cached data? Your saved playlists and liked songs will be preserved.")
                 .setPositiveButton("Yes") { _: DialogInterface?, _: Int ->
-                    sharedPreferenceManager.clearOldPrefsAsync(this@SettingsActivity, null)
+                    sharedPreferenceManager.clearCacheAsync(this@SettingsActivity) {
+                        Toast.makeText(this@SettingsActivity, "Cache cleared successfully", Toast.LENGTH_SHORT).show()
+                    }
                 }
                 .setNegativeButton("No", null)
                 .show()

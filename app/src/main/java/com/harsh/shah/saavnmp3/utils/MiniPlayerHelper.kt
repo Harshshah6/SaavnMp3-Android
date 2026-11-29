@@ -88,6 +88,16 @@ object MiniPlayerHelper {
         }
     }
     
+    private data class RenderedState(
+        var coverUrl: String? = null,
+        var playState: Boolean? = null,
+        var title: String? = null,
+        var desc: String? = null,
+        var color: Int? = null
+    )
+
+    private val renderedStates = java.util.WeakHashMap<View, RenderedState>()
+
     fun updatePlayBar(activity: AppCompatActivity) {
         val playBar = activity.findViewById<View>(R.id.play_bar_background) 
             ?: activity.findViewById<View>(R.id.mini_player) 
@@ -99,6 +109,8 @@ object MiniPlayerHelper {
         } else {
             playBar.visibility = View.VISIBLE
         }
+
+        val state = renderedStates.getOrPut(playBar) { RenderedState() }
         
         val titleText = activity.findViewById<TextView>(R.id.play_bar_music_title)
         val descText = activity.findViewById<TextView>(R.id.play_bar_music_desc)
@@ -107,10 +119,17 @@ object MiniPlayerHelper {
         val prevIcon = activity.findViewById<ImageView>(R.id.play_bar_prev_icon)
         val nextIcon = activity.findViewById<ImageView>(R.id.play_bar_next_icon)
         
-        titleText?.text = MusicPlayerManager.MUSIC_TITLE
-        descText?.text = MusicPlayerManager.MUSIC_DESCRIPTION
+        if (state.title != MusicPlayerManager.MUSIC_TITLE) {
+            state.title = MusicPlayerManager.MUSIC_TITLE
+            titleText?.text = MusicPlayerManager.MUSIC_TITLE
+        }
+        if (state.desc != MusicPlayerManager.MUSIC_DESCRIPTION) {
+            state.desc = MusicPlayerManager.MUSIC_DESCRIPTION
+            descText?.text = MusicPlayerManager.MUSIC_DESCRIPTION
+        }
         
-        if (coverImage != null) {
+        if (coverImage != null && state.coverUrl != MusicPlayerManager.IMAGE_URL) {
+            state.coverUrl = MusicPlayerManager.IMAGE_URL
             if (!MusicPlayerManager.IMAGE_URL.isNullOrBlank()) {
                 try {
                     Glide.with(coverImage)
@@ -127,38 +146,51 @@ object MiniPlayerHelper {
             }
         }
         
-        val p = MusicPlayerManager.player
-        if (p != null && playPauseIcon != null) {
+        val isPlaying = MusicPlayerManager.isPlayerPlaying()
+        if (playPauseIcon != null && state.playState != isPlaying) {
+            state.playState = isPlaying
             playPauseIcon.setImageResource(
-                if (MusicPlayerManager.isPlayerPlaying()) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
+                if (isPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
             )
         }
         
-        val gradientDrawable = GradientDrawable()
-        gradientDrawable.setColor(MusicPlayerManager.IMAGE_BG_COLOR)
-        gradientDrawable.cornerRadius = 20f * activity.resources.displayMetrics.density
-        playBar.background = gradientDrawable
-        
-        titleText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)
-        descText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)
-        
-        val tintList = ColorStateList.valueOf(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
-        playPauseIcon?.imageTintList = tintList
-        prevIcon?.imageTintList = tintList
-        nextIcon?.imageTintList = tintList
-        activity.findViewById<ImageView>(R.id.play_bar_queue_icon)?.imageTintList = tintList
+        if (state.color != MusicPlayerManager.IMAGE_BG_COLOR) {
+            state.color = MusicPlayerManager.IMAGE_BG_COLOR
+            val gradientDrawable = GradientDrawable()
+            gradientDrawable.setColor(MusicPlayerManager.IMAGE_BG_COLOR)
+            gradientDrawable.cornerRadius = 20f * activity.resources.displayMetrics.density
+            playBar.background = gradientDrawable
+            
+            titleText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)
+            descText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)
+            
+            val tintList = ColorStateList.valueOf(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
+            playPauseIcon?.imageTintList = tintList
+            prevIcon?.imageTintList = tintList
+            nextIcon?.imageTintList = tintList
+            activity.findViewById<ImageView>(R.id.play_bar_queue_icon)?.imageTintList = tintList
+        }
 
         // Update the thin progress bar at the bottom of the mini-player
-        val progressBar = activity.findViewById<android.widget.ProgressBar>(R.id.play_bar_progress)
-        if (progressBar != null) {
+        val progressBar = activity.findViewById<View>(R.id.play_bar_progress)
+        if (progressBar is com.harsh.shah.saavnmp3.utils.customview.WavyProgressBar) {
+            val p = MusicPlayerManager.player
+            val progressVal = if (p != null && p.duration > 0) {
+                ((p.currentPosition.toFloat() / p.duration) * 1000).toInt()
+            } else {
+                0
+            }
+            progressBar.progress = progressVal
+            progressBar.setPlaying(isPlaying)
+            progressBar.setWaveColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
+        } else if (progressBar is android.widget.ProgressBar) {
             val p = MusicPlayerManager.player
             if (p != null && p.duration > 0) {
                 progressBar.progress = ((p.currentPosition.toFloat() / p.duration) * 1000).toInt()
             } else {
                 progressBar.progress = 0
             }
-            // Tint the progress bar to match the current album colour
-            progressBar.progressTintList = tintList
+            progressBar.progressTintList = ColorStateList.valueOf(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
         }
     }
 
@@ -173,14 +205,23 @@ object MiniPlayerHelper {
         val queueRecyclerView = dialogView.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.queue_recycler_view)
         val queueProgressBar = dialogView.findViewById<android.widget.ProgressBar>(R.id.queue_progress_bar)
         val queueEmptyTv = dialogView.findViewById<TextView>(R.id.queue_empty_tv)
+        val clearQueueBtn = dialogView.findViewById<TextView>(R.id.btn_clear_queue)
 
         // Setup Now Playing
-        nowPlayingTitle.text = MusicPlayerManager.MUSIC_TITLE
-        nowPlayingArtist.text = MusicPlayerManager.MUSIC_DESCRIPTION
+        nowPlayingTitle.text = if (MusicPlayerManager.MUSIC_TITLE.isNullOrBlank()) "Not Playing" else MusicPlayerManager.MUSIC_TITLE
+        nowPlayingArtist.text = if (MusicPlayerManager.MUSIC_DESCRIPTION.isNullOrBlank()) "Melotune" else MusicPlayerManager.MUSIC_DESCRIPTION
         if (!MusicPlayerManager.IMAGE_URL.isNullOrBlank()) {
             try {
-                Glide.with(nowPlayingCover).load(MusicPlayerManager.IMAGE_URL).into(nowPlayingCover)
-            } catch (e: Exception) {}
+                Glide.with(nowPlayingCover)
+                    .load(MusicPlayerManager.IMAGE_URL)
+                    .placeholder(R.drawable.baseline_album_24)
+                    .error(R.drawable.baseline_album_24)
+                    .into(nowPlayingCover)
+            } catch (_: Exception) {
+                nowPlayingCover.setImageResource(R.drawable.baseline_album_24)
+            }
+        } else {
+            nowPlayingCover.setImageResource(R.drawable.baseline_album_24)
         }
 
         queueRecyclerView.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(activity)
@@ -191,6 +232,17 @@ object MiniPlayerHelper {
             queue.subList(pos + 1, queue.size).filterNotNull()
         } else {
             ArrayList()
+        }
+
+        clearQueueBtn?.setOnClickListener {
+            if (pos >= 0 && pos < queue.size - 1) {
+                while (queue.size > pos + 1) {
+                    queue.removeAt(queue.size - 1)
+                }
+                queueRecyclerView.visibility = View.GONE
+                queueEmptyTv.visibility = View.VISIBLE
+                Toast.makeText(activity, "Upcoming queue cleared", Toast.LENGTH_SHORT).show()
+            }
         }
 
         if (upcomingIds.isEmpty()) {

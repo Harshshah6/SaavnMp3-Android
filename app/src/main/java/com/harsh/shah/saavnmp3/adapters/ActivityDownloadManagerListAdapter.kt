@@ -83,13 +83,13 @@ class ActivityDownloadManagerListAdapter(private val data: MutableList<Downloade
         _binding.songYear.text = track.year
         _binding.bitrate.text = track.bitrate + " kbps"
         _binding.duration.text = track.trackLength + " Seconds"
-        if (track.trackUID.isNullOrEmpty()) _binding.button.visibility = View.GONE
         _binding.button.setOnClickListener(View.OnClickListener { v: View? ->
+            val targetId = track.trackUID ?: track.title
             v!!.context.startActivity(
                 Intent(v.context, MusicOverviewActivity::class.java).putExtra(
                     "type",
                     "clear"
-                ).putExtra("id", track.trackUID)
+                ).putExtra("id", targetId)
             )
             bottomSheetDialog.dismiss()
         })

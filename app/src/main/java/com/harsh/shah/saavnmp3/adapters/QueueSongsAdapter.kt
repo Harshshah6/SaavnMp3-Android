@@ -130,12 +130,12 @@ class QueueSongsAdapter(
         moreIcon.setImageResource(R.drawable.baseline_clear_24)
         moreIcon.setOnClickListener {
             val pos = holder.bindingAdapterPosition
-            if (pos != RecyclerView.NO_ID.toInt()) onRemoveClick(pos)
+            if (pos != RecyclerView.NO_POSITION) onRemoveClick(pos)
         }
         
         holder.itemView.setOnClickListener {
             val pos = holder.bindingAdapterPosition
-            if (pos != RecyclerView.NO_ID.toInt()) onSongClick(pos)
+            if (pos != RecyclerView.NO_POSITION) onSongClick(pos)
         }
     }
 

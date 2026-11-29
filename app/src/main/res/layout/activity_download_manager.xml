@@ -35,13 +35,24 @@
             app:tint="@color/textMain" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="Downloads"
             android:fontFamily="@font/avenir_next_bold"
             android:textColor="@color/textMain"
             android:textSize="@dimen/_18ssp"
             android:paddingHorizontal="@dimen/_8sdp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_play_all_downloads"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Play All"
+            android:textSize="@dimen/_11ssp"
+            app:icon="@drawable/play_arrow_24px"
+            app:iconSize="@dimen/_14sdp" />
 
     </LinearLayout>
 

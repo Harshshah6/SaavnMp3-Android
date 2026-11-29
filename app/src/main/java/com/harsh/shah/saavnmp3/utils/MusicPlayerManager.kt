@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -80,6 +81,9 @@ object MusicPlayerManager {
     var TEXT_ON_IMAGE_COLOR: Int = IMAGE_BG_COLOR xor 0x00FFFFFF
     var TEXT_ON_IMAGE_COLOR1: Int = IMAGE_BG_COLOR xor 0x00FFFFFF
 
+    private var cachedPaletteUrl: String? = null
+    var cachedBitmap: Bitmap? = null
+
     private var appContext: Context? = null
     private var simpleCache: SimpleCache? = null
     private var sharedPreferenceManager: SharedPreferenceManager? = null
@@ -87,6 +91,13 @@ object MusicPlayerManager {
     var isTransitioning: Boolean = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var autoplayRequestId: Long = 0L
+    private val shuffleHistory: MutableList<Int> = ArrayList()
+    private var shuffleHistoryIndex: Int = -1
+
+    fun clearShuffleHistory() {
+        shuffleHistory.clear()
+        shuffleHistoryIndex = -1
+    }
 
     fun acquireWakeLock(timeoutMs: Long = 30000L) {
         try {
@@ -122,6 +133,7 @@ object MusicPlayerManager {
         if (appContext != null) return
         appContext = context.applicationContext
         sharedPreferenceManager = SharedPreferenceManager.getInstance(appContext!!)
+        TRACK_QUALITY = sharedPreferenceManager?.trackQuality ?: "320kbps"
 
         val cacheDir = File(appContext!!.cacheDir, "audio_cache")
         val databaseProvider = ExoDatabaseProvider(appContext!!)
@@ -222,6 +234,8 @@ object MusicPlayerManager {
     fun setTrackQuality(quality: String?, prefs: SharedPreferenceManager? = sharedPreferenceManager) {
         TRACK_QUALITY = quality
         prefs?.trackQuality = quality
+        val settingsPref = appContext?.let { com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(it) }
+        settingsPref?.highQualityTrack = (quality == "320kbps")
     }
 
     fun setMusicDetails(image: String?, title: String?, description: String?, id: String?) {
@@ -232,6 +246,11 @@ object MusicPlayerManager {
         Log.i(TAG, "setMusicDetails: $MUSIC_TITLE - ID: $MUSIC_ID")
 
         if (!image.isNullOrBlank()) {
+            if (cachedPaletteUrl == image && cachedBitmap != null) {
+                // already extracted and cached
+                updateWidget()
+                return
+            }
             val ctx = appContext ?: BaseApplicationClass.currentActivity
             if (ctx != null) {
                 try {
@@ -240,6 +259,8 @@ object MusicPlayerManager {
                         .load(image)
                         .into(object : CustomTarget<Bitmap>() {
                             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                                cachedPaletteUrl = image
+                                cachedBitmap = resource
                                 Palette.from(resource).generate { palette ->
                                     palette?.let {
                                         val swatch = it.darkMutedSwatch ?: it.darkVibrantSwatch ?: it.dominantSwatch
@@ -248,6 +269,7 @@ object MusicPlayerManager {
                                             TEXT_ON_IMAGE_COLOR = s.titleTextColor
                                             TEXT_ON_IMAGE_COLOR1 = s.bodyTextColor
                                         }
+                                        updateWidget()
                                     }
                                 }
                             }
@@ -318,9 +340,9 @@ object MusicPlayerManager {
         }
         val contentIntent = PendingIntent.getActivity(ctx, reqCode, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-        val prevIntent = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_PREV), PendingIntent.FLAG_IMMUTABLE)
-        val playIntent = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_PLAY), PendingIntent.FLAG_IMMUTABLE)
-        val nextIntent = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE)
+        val prevIntent = PendingIntent.getBroadcast(ctx, 101, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_PREV), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val playIntent = PendingIntent.getBroadcast(ctx, 102, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_PLAY), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val nextIntent = PendingIntent.getBroadcast(ctx, 103, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         val builder = NotificationCompat.Builder(ctx, CHANNEL_ID_1)
             .setSmallIcon(R.drawable.headphone)
@@ -334,6 +356,21 @@ object MusicPlayerManager {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(contentIntent)
             .setOnlyAlertOnce(true)
+
+        if (cachedBitmap != null && cachedPaletteUrl == IMAGE_URL) {
+            val bitmap = cachedBitmap!!
+            val metadataWithArt = MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, MUSIC_TITLE)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, MUSIC_DESCRIPTION)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration)
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bitmap)
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, bitmap)
+                .build()
+            mediaSession?.setMetadata(metadataWithArt)
+            builder.setLargeIcon(bitmap)
+            showBasicNotification(builder, playPauseButton != R.drawable.play_arrow_24px)
+            return
+        }
 
         Glide.with(ctx.applicationContext)
             .asBitmap()
@@ -427,11 +464,18 @@ object MusicPlayerManager {
         if (SONG_URL.isNullOrEmpty()) return
         acquireWakeLock(15000L)
 
-        var finalUrl = SONG_URL ?: ""
-        if (finalUrl.startsWith("http:")) finalUrl = finalUrl.replace("http:", "https:")
+        // Check if track is available locally offline
+        val localFile = TrackDownloader.findDownloadedFile(MUSIC_TITLE)
+        val finalUrl = if (localFile != null && localFile.exists()) {
+            isTrackDownloaded = true
+            Uri.fromFile(localFile).toString()
+        } else {
+            var remoteUrl = SONG_URL ?: ""
+            if (remoteUrl.startsWith("http:")) remoteUrl = remoteUrl.replace("http:", "https:")
+            remoteUrl
+        }
 
         val mediaItem = MediaItem.Builder().setUri(finalUrl).setMediaId(SONG_URL ?: "").build()
-        isTrackDownloaded = false
         currentlyPlayingTrackId = MUSIC_ID
         p.setMediaItem(mediaItem)
         p.playWhenReady = true
@@ -443,6 +487,7 @@ object MusicPlayerManager {
     fun playNext(trackId: String?) {
         if (trackId.isNullOrEmpty()) return
         cancelAutoplay()
+        clearShuffleHistory()
         val queue = trackQueue ?: ArrayList()
         queue.remove(trackId)
         
@@ -465,6 +510,7 @@ object MusicPlayerManager {
     fun addToQueue(trackId: String?) {
         if (trackId.isNullOrEmpty()) return
         cancelAutoplay()
+        clearShuffleHistory()
         val queue = trackQueue ?: ArrayList()
         if (!queue.contains(trackId)) {
             queue.add(trackId)
@@ -492,31 +538,37 @@ object MusicPlayerManager {
         val ctx = BaseApplicationClass.currentActivity ?: appContext ?: return
         ApiManager(ctx).retrieveSongById(MUSIC_ID!!, null, object : RequestNetwork.RequestListener {
             override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
-                val songResponse = Gson().fromJson(response, SongResponse::class.java)
-                if (songResponse.success && !songResponse.data.isNullOrEmpty()) {
-                    CURRENT_TRACK = songResponse
-                    val firstSong = songResponse.data[0] ?: return
-                    MUSIC_TITLE = firstSong.name()
-                    MUSIC_DESCRIPTION = "${MusicOverviewActivity.convertPlayCount(firstSong.playCount ?: 0)} plays | ${firstSong.year} | ${firstSong.copyright}"
-                    firstSong.image?.lastOrNull()?.url?.let { IMAGE_URL = it }
-                    SONG_URL = getDownloadUrl(firstSong.downloadUrl)
-                    setMusicDetails(IMAGE_URL, MUSIC_TITLE, MUSIC_DESCRIPTION, MUSIC_ID)
-                    prepareMediaPlayer()
+                try {
+                    val songResponse = Gson().fromJson(response, SongResponse::class.java)
+                    if (songResponse?.success == true && !songResponse.data.isNullOrEmpty()) {
+                        CURRENT_TRACK = songResponse
+                        val firstSong = songResponse.data[0] ?: return
+                        MUSIC_TITLE = firstSong.name()
+                        MUSIC_DESCRIPTION = "${MusicOverviewActivity.convertPlayCount(firstSong.playCount ?: 0)} plays | ${firstSong.year} | ${firstSong.copyright}"
+                        firstSong.image?.lastOrNull()?.url?.let { IMAGE_URL = it }
+                        SONG_URL = getDownloadUrl(firstSong.downloadUrl)
+                        setMusicDetails(IMAGE_URL, MUSIC_TITLE, MUSIC_DESCRIPTION, MUSIC_ID)
+                        prepareMediaPlayer()
 
-                    // Record to recently played history
-                    val primaryArtist = firstSong.artists?.primary?.firstOrNull()
-                    val artistsStr = firstSong.artists?.all?.joinToString(", ") { it?.name() ?: "" } ?: ""
-                    sharedPreferenceManager?.addRecentlyPlayed(
-                        com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library.Songs(
-                            firstSong.id,
-                            firstSong.name(),
-                            artistsStr,
-                            IMAGE_URL
-                        ),
-                        artistId = primaryArtist?.id,
-                        artistName = primaryArtist?.name()
-                    )
-                } else {
+                        // Record to recently played history
+                        val primaryArtist = firstSong.artists?.primary?.firstOrNull()
+                        val artistsStr = firstSong.artists?.all?.joinToString(", ") { it?.name() ?: "" } ?: ""
+                        sharedPreferenceManager?.addRecentlyPlayed(
+                            com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library.Songs(
+                                firstSong.id,
+                                firstSong.name(),
+                                artistsStr,
+                                IMAGE_URL
+                            ),
+                            artistId = primaryArtist?.id,
+                            artistName = primaryArtist?.name()
+                        )
+                    } else {
+                        isTransitioning = false
+                        releaseWakeLock()
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing song response in playTrack", e)
                     isTransitioning = false
                     releaseWakeLock()
                 }
@@ -607,42 +659,51 @@ object MusicPlayerManager {
             return
         }
 
-        if (track_position >= trackQueue!!.size - 1) {
-            when (p.repeatMode) {
-                Player.REPEAT_MODE_ONE -> {
-                    p.seekTo(0)
-                    p.play()
-                    isTransitioning = false
-                    releaseWakeLock()
-                    return
-                }
-                Player.REPEAT_MODE_ALL -> {
-                    track_position = 0
-                }
-                else -> {
-                    // Check Autoplay Recommended Music
-                    val prefs = sharedPreferenceManager ?: appContext?.let { SharedPreferenceManager.getInstance(it) }
-                    if (prefs?.isAutoplayEnabled == true && CURRENT_TRACK?.data?.isNotEmpty() == true) {
-                        val currentSong = CURRENT_TRACK!!.data!![0]
-                        if (currentSong != null) {
-                            fetchAndAppendAutoplayRecommendations(currentSong)
-                            return
-                        }
-                    }
-                    // If no autoplay, restart current track or seek to beginning
-                    p.seekTo(0)
-                    p.play()
-                    isTransitioning = false
-                    releaseWakeLock()
-                    return
-                }
-            }
-        } else {
-            if (p.shuffleModeEnabled && trackQueue!!.size > 1) {
+        if (p.shuffleModeEnabled && trackQueue!!.size > 1) {
+            if (shuffleHistoryIndex >= 0 && shuffleHistoryIndex < shuffleHistory.size - 1) {
+                shuffleHistoryIndex++
+                track_position = shuffleHistory[shuffleHistoryIndex]
+            } else {
                 var newPos: Int
                 do { newPos = (Math.random() * trackQueue!!.size).toInt() } while (newPos == track_position)
                 track_position = newPos
-            } else { track_position++ }
+                shuffleHistory.add(track_position)
+                shuffleHistoryIndex = shuffleHistory.size - 1
+            }
+        } else {
+            if (track_position >= trackQueue!!.size - 1) {
+                when (p.repeatMode) {
+                    Player.REPEAT_MODE_ONE -> {
+                        p.seekTo(0)
+                        p.play()
+                        isTransitioning = false
+                        releaseWakeLock()
+                        return
+                    }
+                    Player.REPEAT_MODE_ALL -> {
+                        track_position = 0
+                    }
+                    else -> {
+                        // Check Autoplay Recommended Music
+                        val prefs = sharedPreferenceManager ?: appContext?.let { SharedPreferenceManager.getInstance(it) }
+                        if (prefs?.isAutoplayEnabled == true && CURRENT_TRACK?.data?.isNotEmpty() == true) {
+                            val currentSong = CURRENT_TRACK!!.data!![0]
+                            if (currentSong != null) {
+                                fetchAndAppendAutoplayRecommendations(currentSong)
+                                return
+                            }
+                        }
+                        // If no autoplay, restart current track or seek to beginning
+                        p.seekTo(0)
+                        p.play()
+                        isTransitioning = false
+                        releaseWakeLock()
+                        return
+                    }
+                }
+            } else {
+                track_position++
+            }
         }
         
         try {
@@ -689,20 +750,27 @@ object MusicPlayerManager {
             return
         }
 
-        if (track_position <= 0) {
-            if (p.repeatMode == Player.REPEAT_MODE_ALL) {
-                track_position = trackQueue!!.size - 1
+        if (p.shuffleModeEnabled && trackQueue!!.size > 1) {
+            if (shuffleHistoryIndex > 0 && shuffleHistoryIndex <= shuffleHistory.size - 1) {
+                shuffleHistoryIndex--
+                track_position = shuffleHistory[shuffleHistoryIndex]
             } else {
-                p.seekTo(0)
-                p.play()
-                isTransitioning = false
-                releaseWakeLock()
-                return
+                track_position = (Math.random() * trackQueue!!.size).toInt()
             }
         } else {
-            if (p.shuffleModeEnabled && trackQueue!!.size > 1) {
-                track_position = (Math.random() * trackQueue!!.size).toInt()
-            } else { track_position-- }
+            if (track_position <= 0) {
+                if (p.repeatMode == Player.REPEAT_MODE_ALL) {
+                    track_position = trackQueue!!.size - 1
+                } else {
+                    p.seekTo(0)
+                    p.play()
+                    isTransitioning = false
+                    releaseWakeLock()
+                    return
+                }
+            } else {
+                track_position--
+            }
         }
         
         MUSIC_ID = trackQueue!![track_position]

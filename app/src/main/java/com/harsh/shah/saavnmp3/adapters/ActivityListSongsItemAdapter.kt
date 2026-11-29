@@ -44,24 +44,18 @@ class ActivityListSongsItemAdapter(
 
         val song = data[position]
 
-        holder.itemView.findViewById<View>(R.id.title).isSelected = true
-        holder.itemView.findViewById<View>(R.id.artist).isSelected = true
+        holder.titleView?.isSelected = true
+        holder.artistView?.isSelected = true
+        holder.titleView?.text = song.name()
 
-        (holder.itemView.findViewById<View?>(R.id.title) as TextView).text = song.name()
-        val artistsNames = StringBuilder()
         val artistsList = song.artists?.all ?: emptyList()
-        for (i in artistsList.indices) {
-            val artistName = artistsList[i]?.name() ?: continue
-            if (artistsNames.toString().contains(artistName)) continue
-            artistsNames.append(artistName)
-            artistsNames.append(", ")
-        }
-        (holder.itemView.findViewById<View?>(R.id.artist) as TextView).text = artistsNames.toString()
+        val artistNames = artistsList.mapNotNull { it?.name() }.distinct().joinToString(", ")
+        holder.artistView?.text = artistNames
 
         val images = song.image
         val imgUrl = if (!images.isNullOrEmpty()) images[images.size - 1]?.url ?: ""
                      else fallbackCoverUrl ?: ""
-        val coverView = holder.itemView.findViewById<ImageView?>(R.id.coverImage)
+        val coverView = holder.coverView
         if (coverView != null) {
             if (imgUrl.isNotEmpty()) {
                 Glide.with(holder.itemView)
@@ -74,8 +68,7 @@ class ActivityListSongsItemAdapter(
             }
         }
 
-        val moreIcon = holder.itemView.findViewById<ImageView>(R.id.more)
-        moreIcon.setOnClickListener { v ->
+        holder.moreIcon?.setOnClickListener { v ->
             val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
             popup.menu.add("Play Next")
             popup.menu.add("Add to Queue")
@@ -131,5 +124,10 @@ class ActivityListSongsItemAdapter(
         return if (data[position].id == "<shimmer>") 1 else 0
     }
 
-    class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView)
+    class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val titleView: TextView? = itemView.findViewById(R.id.title)
+        val artistView: TextView? = itemView.findViewById(R.id.artist)
+        val coverView: ImageView? = itemView.findViewById(R.id.coverImage)
+        val moreIcon: ImageView? = itemView.findViewById(R.id.more)
+    }
 }

@@ -123,6 +123,9 @@ class SearchActivity : AppCompatActivity() {
     }
     // ─────────────────────────────────────────────────────────────────────────
 
+    private var searchPage = 0
+    private var isSearchLoading = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
         super.onCreate(savedInstanceState)
@@ -138,6 +141,19 @@ class SearchActivity : AppCompatActivity() {
             1
         }
         binding!!.recyclerView.setLayoutManager(GridLayoutManager(this, spanCount))
+        binding!!.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                if (dy > 0 && !isSearchLoading && currentQuery.isNotBlank()) {
+                    val layoutManager = recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+                    val totalItemCount = layoutManager?.itemCount ?: 0
+                    val lastVisibleItem = layoutManager?.findLastVisibleItemPosition() ?: 0
+                    if (totalItemCount <= lastVisibleItem + 4) {
+                        loadMoreResults()
+                    }
+                }
+            }
+        })
 
         binding!!.edittext.requestFocus()
 
@@ -217,7 +233,111 @@ class SearchActivity : AppCompatActivity() {
         inputMethodManager?.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
+    private fun loadMoreResults() {
+        val query = currentQuery
+        if (query.isBlank() || isSearchLoading) return
+        val checkedChipId = binding?.chipGroup?.checkedChipId ?: return
+        if (checkedChipId == R.id.chip_all) return
+
+        isSearchLoading = true
+        searchPage++
+        val nextPage = searchPage
+
+        val adapter = binding?.recyclerView?.adapter as? ActivitySearchListItemAdapter ?: run {
+            isSearchLoading = false
+            return
+        }
+
+        when (checkedChipId) {
+            R.id.chip_song -> {
+                ApiManager(this).searchSongs(query, nextPage, 20, object : RequestNetwork.RequestListener {
+                    override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                        isSearchLoading = false
+                        if (query != currentQuery) return
+                        val songSearch = Gson().fromJson(response, SongSearch::class.java)
+                        val results = songSearch?.data?.results?.filterNotNull() ?: emptyList()
+                        val allowExplicit = com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(this@SearchActivity).explicit
+                        val newItems = results.filter { allowExplicit || !it.explicitContent }.map {
+                            SearchListItem(it.id, it.name(), "${it.language ?: ""} ${it.year ?: ""}".trim(), it.image?.lastOrNull()?.url ?: "", SearchListItem.Type.SONG)
+                        }
+                        if (newItems.isNotEmpty()) {
+                            adapter.data.addAll(newItems)
+                            adapter.notifyItemRangeInserted(adapter.data.size - newItems.size, newItems.size)
+                        }
+                    }
+                    override fun onErrorResponse(tag: String?, message: String?) {
+                        isSearchLoading = false
+                    }
+                })
+            }
+            R.id.chip_albums -> {
+                ApiManager(this).searchAlbums(query, nextPage, 20, object : RequestNetwork.RequestListener {
+                    override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                        isSearchLoading = false
+                        if (query != currentQuery) return
+                        val albumSearch = Gson().fromJson(response, AlbumsSearch::class.java)
+                        val results = albumSearch?.data?.results?.filterNotNull() ?: emptyList()
+                        val newItems = results.map {
+                            SearchListItem(it.id, it.name(), "${it.language ?: ""} ${it.year ?: ""}".trim(), it.image?.lastOrNull()?.url ?: "", SearchListItem.Type.ALBUM)
+                        }
+                        if (newItems.isNotEmpty()) {
+                            adapter.data.addAll(newItems)
+                            adapter.notifyItemRangeInserted(adapter.data.size - newItems.size, newItems.size)
+                        }
+                    }
+                    override fun onErrorResponse(tag: String?, message: String?) {
+                        isSearchLoading = false
+                    }
+                })
+            }
+            R.id.chip_playlists -> {
+                ApiManager(this).searchPlaylists(query, nextPage, 20, object : RequestNetwork.RequestListener {
+                    override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                        isSearchLoading = false
+                        if (query != currentQuery) return
+                        val playlistSearch = Gson().fromJson(response, PlaylistsSearch::class.java)
+                        val results = playlistSearch?.data?.results?.filterNotNull() ?: emptyList()
+                        val newItems = results.map {
+                            SearchListItem(it.id, it.name(), "", it.image?.lastOrNull()?.url ?: "", SearchListItem.Type.PLAYLIST)
+                        }
+                        if (newItems.isNotEmpty()) {
+                            adapter.data.addAll(newItems)
+                            adapter.notifyItemRangeInserted(adapter.data.size - newItems.size, newItems.size)
+                        }
+                    }
+                    override fun onErrorResponse(tag: String?, message: String?) {
+                        isSearchLoading = false
+                    }
+                })
+            }
+            R.id.chip_artists -> {
+                ApiManager(this).searchArtists(query, nextPage, 20, object : RequestNetwork.RequestListener {
+                    override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                        isSearchLoading = false
+                        if (query != currentQuery) return
+                        val artistSearch = Gson().fromJson(response, ArtistsSearch::class.java)
+                        val results = artistSearch?.data?.results?.filterNotNull() ?: emptyList()
+                        val newItems = results.map {
+                            SearchListItem(it.id, it.name(), it.role ?: "Artist", it.image?.lastOrNull()?.url ?: "", SearchListItem.Type.ARTIST)
+                        }
+                        if (newItems.isNotEmpty()) {
+                            adapter.data.addAll(newItems)
+                            adapter.notifyItemRangeInserted(adapter.data.size - newItems.size, newItems.size)
+                        }
+                    }
+                    override fun onErrorResponse(tag: String?, message: String?) {
+                        isSearchLoading = false
+                    }
+                })
+            }
+            else -> {
+                isSearchLoading = false
+            }
+        }
+    }
+
     private fun showData(query: String) {
+        searchPage = 0
         addToHistory(query)
         currentQuery = query
         showShimmerData()
@@ -282,6 +402,7 @@ class SearchActivity : AppCompatActivity() {
         val data: MutableList<SearchListItem?> = ArrayList()
         val checkedChipId = binding!!.chipGroup.checkedChipId
         val query = currentQuery
+        val allowExplicit = com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(this).explicit
 
         if (checkedChipId == R.id.chip_all) {
             globalSearch?.data?.topQuery?.results?.forEach { item: TopQuery.Results? ->
@@ -345,7 +466,10 @@ class SearchActivity : AppCompatActivity() {
                         val songSearch = Gson().fromJson(response, SongSearch::class.java)
                         if (songSearch?.success == true) {
                             val results = songSearch.data?.results ?: emptyList()
-                            val songItems = results.filterNotNull().map { item ->
+                            val allowExplicitSong = com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(this@SearchActivity).explicit
+                            val songItems = results.filterNotNull()
+                                .filter { allowExplicitSong || !it.explicitContent }
+                                .map { item ->
                                 val img = item.image?.lastOrNull()?.url ?: ""
                                 SearchListItem(item.id, item.name(), "${item.language ?: ""} ${item.year ?: ""}".trim(), img, SearchListItem.Type.SONG)
                             }
@@ -411,8 +535,10 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun addSongsData(data: MutableList<SearchListItem?>) {
+        val allowExplicit = com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(this).explicit
         globalSearch!!.data?.songs?.results?.forEach { item: GlobalSearch.Data.Songs.Results? ->
                 if (item == null) return@forEach
+                if (!allowExplicit && item.description().contains("(Explicit)", ignoreCase = true)) return@forEach
                 val images = item.image
                 val imageUrl = if (!images.isNullOrEmpty()) images[images.size - 1]?.url ?: "" else ""
             data.add(

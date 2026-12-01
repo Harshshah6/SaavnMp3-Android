@@ -257,7 +257,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
         })
 
-        binding!!.seekbar.max = 100
+        binding!!.seekbar.max = 1000
 
         binding!!.seekbar.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, i: Int, b: Boolean) {
@@ -269,9 +269,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 val p = MusicPlayerManager.player
                 if (p != null) {
-                    val playPosition = ((p.duration / 100)
-                            * binding!!.seekbar.progress).toInt()
-                    p.seekTo(playPosition.toLong())
+                    val playPosition = ((p.duration.toDouble() / 1000.0)
+                            * binding!!.seekbar.progress).toLong()
+                    p.seekTo(playPosition)
                     binding!!.elapsedDuration.text = convertDuration(p.currentPosition)
                 }
             }
@@ -954,6 +954,24 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         if ((ID.startsWith("http") || ID.startsWith("www")) && ID.contains("jiosaavn.com")) {
             apiManager.retrieveSongByLink(ID, requestListener)
         } else {
+            val localTrackFile = TrackDownloader.findDownloadedFile(ID)
+            if (localTrackFile != null && localTrackFile.exists()) {
+                val downloadedTrack = TrackDownloader.getDownloadedTracks(this)
+                    .firstOrNull { it?.title.equals(ID, ignoreCase = true) || it?.trackUID == ID }
+                if (downloadedTrack != null) {
+                    binding!!.title.text = downloadedTrack.title ?: ID
+                    binding!!.description.text = "${downloadedTrack.artist} | Offline"
+                    if (downloadedTrack.coverImage != null) {
+                        binding!!.coverImage.setImageBitmap(downloadedTrack.coverImage)
+                    }
+                    MusicPlayerManager.MUSIC_TITLE = downloadedTrack.title ?: ID
+                    MusicPlayerManager.MUSIC_DESCRIPTION = "${downloadedTrack.artist} | Offline"
+                    MusicPlayerManager.MUSIC_ID = ID
+                    prepareMediaPLayer()
+                    return
+                }
+            }
+
             val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(ID)
             if (cached != null) {
                 onSongFetched(cached)
@@ -1072,6 +1090,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                         val sentencesMap = com.samyak.lrclib.LrcLib.Lyrics(fetchedLyrics).sentences
                         if (!sentencesMap.isNullOrEmpty()) {
                             currentLyricsList = sentencesMap.toList()
+                        } else {
+                            // Plain unsynced lyrics fallback
+                            val lines = fetchedLyrics.lines().filter { it.isNotBlank() }
+                            currentLyricsList = lines.mapIndexed { index, line -> Pair(index * 4000L, line) }
+                        }
+                        if (!currentLyricsList.isNullOrEmpty()) {
                             Log.i(TAG, "Fetched ${currentLyricsList?.size} lyric lines")
                             
                             lyricsAdapter = LyricsAdapter(currentLyricsList!!)
@@ -1091,8 +1115,31 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                         }
                     } else {
                         Log.i(TAG, "No lyrics found for this song")
-                        // Optional: Toast or hint to user
-                        // Toast.makeText(this@MusicOverviewActivity, "Lyrics not found", Toast.LENGTH_SHORT).show()
+                        // Try reading embedded lyrics from local downloaded file if available
+                        val localFile = TrackDownloader.findDownloadedFile(song.name())
+                        if (localFile != null && localFile.exists()) {
+                            runCatching {
+                                val audioFile = org.jaudiotagger.audio.AudioFileIO.read(localFile)
+                                val tag = audioFile.tag
+                                val embeddedLyrics = tag?.getFirst(org.jaudiotagger.tag.FieldKey.LYRICS)
+                                if (!embeddedLyrics.isNullOrBlank()) {
+                                    val parsed = com.samyak.lrclib.LrcLib.Lyrics(embeddedLyrics).sentences
+                                    val list = if (!parsed.isNullOrEmpty()) parsed.toList() else embeddedLyrics.lines().filter { it.isNotBlank() }.mapIndexed { idx, l -> Pair(idx * 4000L, l) }
+                                    currentLyricsList = list
+                                    lyricsAdapter = LyricsAdapter(list)
+                                    val rv = binding!!.lyricsRecycler
+                                    rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
+                                    rv.adapter = lyricsAdapter
+                                    currentLyricsRecyclerView = rv
+                                    binding!!.lyricsIcon.visibility = View.VISIBLE
+                                    if (wasVisible) {
+                                        binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
+                                        rv.visibility = View.VISIBLE
+                                        binding!!.coverImageCard.visibility = View.GONE
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -1361,9 +1408,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             
             val duration: Long = p.duration
             val currentPosition: Long = p.currentPosition
+            binding?.seekbar?.setPlaying(MusicPlayerManager.isPlayerPlaying())
 
             if (duration > 0) {
-                val progress = ((currentPosition.toFloat() / duration) * 100).toInt()
+                val progress = ((currentPosition.toDouble() / duration.toDouble()) * 1000).toInt()
                 binding!!.seekbar.progress = progress
                 binding!!.elapsedDuration.text = convertDuration(currentPosition)
                 
@@ -1404,9 +1452,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
         val p = MusicPlayerManager.player ?: return
-        binding!!.seekbar.progress = ((p.currentPosition.toFloat() / p.duration) * 100).toInt()
+        binding!!.seekbar.progress = ((p.currentPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
 
-        binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toFloat() / p.duration) * 100).toInt()
+        binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
 
         val currentDuration: Long = p.currentPosition
         binding!!.elapsedDuration.text = convertDuration(currentDuration)
@@ -1717,6 +1765,39 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private fun openEqualizer() {
         try {
             val sessionId = MusicPlayerManager.player?.audioSessionId ?: 0
+            if (sessionId != 0) {
+                val eq = android.media.audiofx.Equalizer(0, sessionId).apply { enabled = true }
+                val numBands = eq.numberOfBands
+                val minLevel = eq.bandLevelRange[0]
+                val maxLevel = eq.bandLevelRange[1]
+                val presets = (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) }.toTypedArray()
+
+                val eqDialog = MaterialAlertDialogBuilder(this)
+                    .setTitle("Equalizer Presets")
+                    .setItems(presets) { _, which ->
+                        try {
+                            eq.usePreset(which.toShort())
+                            Toast.makeText(this, "Preset applied: ${presets[which]}", Toast.LENGTH_SHORT).show()
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error applying preset", e)
+                        }
+                    }
+                    .setNeutralButton("System EQ") { _, _ ->
+                        launchSystemEqualizer(sessionId)
+                    }
+                    .setPositiveButton("Close", null)
+                    .create()
+                eqDialog.show()
+                return
+            }
+            launchSystemEqualizer(sessionId)
+        } catch (e: Exception) {
+            launchSystemEqualizer(MusicPlayerManager.player?.audioSessionId ?: 0)
+        }
+    }
+
+    private fun launchSystemEqualizer(sessionId: Int) {
+        try {
             val intent = Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
                 putExtra("android.media.extra.AUDIO_SESSION_ID", sessionId)
                 putExtra("android.media.extra.PACKAGE_NAME", packageName)
@@ -1727,7 +1808,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             } else {
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Equalizer")
-                    .setMessage("No system audio equalizer found on this device. You can install an equalizer app like Wavelet or Poweramp Equalizer for system-wide DSP controls.")
+                    .setMessage("No system audio equalizer panel found. You can install an audio control app like Wavelet or Poweramp Equalizer for system-wide DSP.")
                     .setPositiveButton("OK", null)
                     .show()
             }

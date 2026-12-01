@@ -218,10 +218,11 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_6sdp">
 
-            <SeekBar
+            <com.harsh.shah.saavnmp3.utils.customview.WavySeekBar
                 android:id="@+id/seekbar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="32dp"
                 android:progressTint="?attr/colorPrimary"
                 android:thumbTint="?attr/colorPrimary"
                 app:layout_constraintEnd_toEndOf="parent"

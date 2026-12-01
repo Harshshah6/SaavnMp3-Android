@@ -139,17 +139,11 @@
 
     </LinearLayout>
 
-    <!-- Thin Material 3 Progress Bar at the bottom -->
-    <ProgressBar
+    <!-- Thin Material 3 Expressive Wavy Progress Bar at the bottom -->
+    <com.harsh.shah.saavnmp3.utils.customview.WavyProgressBar
         android:id="@+id/play_bar_progress"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:layout_gravity="bottom"
-        android:max="1000"
-        android:progress="0"
-        android:progressBackgroundTint="@android:color/transparent"
-        android:progressTint="?attr/colorPrimary"
-        android:indeterminate="false" />
+        android:layout_height="6dp"
+        android:layout_gravity="bottom" />
 
 </FrameLayout>

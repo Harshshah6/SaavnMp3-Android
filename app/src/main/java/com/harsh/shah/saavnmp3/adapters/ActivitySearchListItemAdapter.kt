@@ -19,7 +19,7 @@ import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.bumptech.glide.Glide
 import androidx.core.net.toUri
 
-class ActivitySearchListItemAdapter(private val data: MutableList<SearchListItem>) :
+class ActivitySearchListItemAdapter(val data: MutableList<SearchListItem>) :
     RecyclerView.Adapter<ActivitySearchListItemAdapter.ViewHolder?>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val _v = View.inflate(
@@ -124,11 +124,12 @@ class ActivitySearchListItemAdapter(private val data: MutableList<SearchListItem
                     MusicPlayerManager.trackQueue?.clear()
                     var clickIndex = 0
                     var validIndex = 0
+                    val adapterPos = holder.bindingAdapterPosition
                     for (i in data.indices) {
                         val searchItem = data[i]
                         if (searchItem.type == SearchListItem.Type.SONG && !searchItem.id.isNullOrEmpty() && searchItem.id != "<shimmer>") {
                             MusicPlayerManager.trackQueue?.add(searchItem.id)
-                            if (i == position) {
+                            if (i == adapterPos) {
                                 clickIndex = validIndex
                             }
                             validIndex++

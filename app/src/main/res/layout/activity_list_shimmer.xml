@@ -72,6 +72,7 @@
                 </LinearLayout>
 
                 <ImageView
+                    android:id="@+id/more"
                     android:layout_width="@dimen/_40sdp"
                     android:layout_height="@dimen/_40sdp"
                     android:src="@drawable/more_vert_24px"

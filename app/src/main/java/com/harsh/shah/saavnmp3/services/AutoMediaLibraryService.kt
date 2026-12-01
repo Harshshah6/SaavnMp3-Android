@@ -4,8 +4,11 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -25,6 +28,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListenableFutureTask
 import com.google.gson.Gson
 import com.harsh.shah.saavnmp3.R
+import com.harsh.shah.saavnmp3.activities.SettingsActivity
 import com.harsh.shah.saavnmp3.network.ApiManager
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.records.PlaylistSearch
@@ -34,11 +38,14 @@ import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Media3 MediaLibraryService powering the complete Android Auto experience:
@@ -91,8 +98,19 @@ class AutoMediaLibraryService : MediaLibraryService() {
 
     /** Cached browse/search context used for full-queue construction. */
     private var trendingCache: List<SongResponse.Song> = emptyList()
+    private var trendingCacheLang: String = ""
     private val playlistCache = ConcurrentHashMap<String, List<SongResponse.Song>>()
     private val searchCache = ConcurrentHashMap<String, List<SongResponse.Song>>()
+
+    /**
+     * Tap generation: each onSetMediaItems bumps it on the callback thread,
+     * and a queue built for an older generation is discarded instead of
+     * clobbering the newer tap's playback.
+     */
+    private val queueGeneration = AtomicInteger(0)
+
+    /** First-connect autoplay latch: at most one autoplay attempt per process. */
+    private val autoplayDone = AtomicBoolean(false)
 
     private var retryInProgress = false
 
@@ -157,6 +175,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
                 .add(SessionCommand(ACTION_CYCLE_REPEAT, Bundle.EMPTY))
                 .build()
             updateCustomLayout(session)
+            maybeAutoplayOnConnect()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(sessionCommands)
                 .build()
@@ -229,7 +248,9 @@ class AutoMediaLibraryService : MediaLibraryService() {
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
             val futureTask = ListenableFutureTask.create<LibraryResult<ImmutableList<MediaItem>>> {
                 try {
-                    LibraryResult.ofItemList(ImmutableList.copyOf(childrenBlocking(parentId)), params)
+                    val kids = childrenBlocking(parentId)
+                    Log.d(TAG, "DIAG browse: parent=$parentId count=${kids.size} ids0=${kids.take(3).map { it.mediaId }}")
+                    LibraryResult.ofItemList(ImmutableList.copyOf(kids), params)
                 } catch (e: Exception) {
                     Log.e(TAG, "children failed: $parentId", e)
                     LibraryResult.ofError(SessionError.ERROR_IO)
@@ -282,6 +303,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> {
+            Log.d(TAG, "DIAG onAddMediaItems: count=${mediaItems.size} ids0=${mediaItems.take(3).map { it.mediaId }}")
             val futureTask = ListenableFutureTask.create<MutableList<MediaItem>> {
                 resolveItemsBlocking(mediaItems)
             }
@@ -296,8 +318,10 @@ class AutoMediaLibraryService : MediaLibraryService() {
             startIndex: Int,
             startPositionMs: Long
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            Log.d(TAG, "DIAG onSetMediaItems: ids=${mediaItems.map { it.mediaId }} startIndex=$startIndex startPosMs=$startPositionMs")
+            val gen = queueGeneration.incrementAndGet()
             val futureTask = ListenableFutureTask.create<MediaSession.MediaItemsWithStartPosition> {
-                buildFullQueueBlocking(mediaItems, startIndex, startPositionMs)
+                buildFullQueueBlocking(mediaItems, startIndex, startPositionMs, gen)
             }
             networkExecutor.execute(futureTask)
             return futureTask
@@ -310,29 +334,111 @@ class AutoMediaLibraryService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val futureTask = ListenableFutureTask.create<MediaSession.MediaItemsWithStartPosition> {
-                val prefs = SharedPreferenceManager.getInstance(this@AutoMediaLibraryService)
-                val idsJson = prefs.getJson(KEY_LAST_QUEUE)
-                if (idsJson.isNullOrEmpty()) throw IllegalStateException("No saved queue")
-                // Stored values are full mediaIds ("song:<ctx>:<songId>") or, from older
-                // builds, raw stream URLs. Reduce to plain song ids and drop URLs.
-                val ids = AutoMediaIds.normalizeResumptionIds(
-                    Gson().fromJson(idsJson, Array<String>::class.java).toList()
-                )
-                if (ids.isEmpty()) throw IllegalStateException("No resumable queue")
-                val index = prefs.getJson(KEY_LAST_INDEX)?.toIntOrNull() ?: 0
-                val position = prefs.getJson(KEY_LAST_POS)?.toLongOrNull() ?: 0L
-
-                val resolved = resolveSongIdsBlocking(ids)
-                if (resolved.isEmpty()) throw IllegalStateException("Queue unresolvable")
-                MediaSession.MediaItemsWithStartPosition(
-                    resolved,
-                    index.coerceIn(0, resolved.size - 1),
-                    position
-                )
+                readSavedQueueBlocking() ?: throw IllegalStateException("No resumable queue")
             }
             networkExecutor.execute(futureTask)
             return futureTask
         }
+    }
+
+    /**
+     * Last queue persisted across drives, or null when there is nothing
+     * resumable. Shared by resumption and autoplay-on-connect.
+     */
+    private fun readSavedQueueBlocking(): MediaSession.MediaItemsWithStartPosition? {
+        val prefs = SharedPreferenceManager.getInstance(this@AutoMediaLibraryService)
+        val idsJson = prefs.getJson(KEY_LAST_QUEUE)
+        if (idsJson.isNullOrEmpty()) return null
+        // Stored values are full mediaIds ("song:<ctx>:<songId>") or, from older
+        // builds, raw stream URLs. Reduce to plain song ids and drop URLs.
+        val ids = AutoMediaIds.normalizeResumptionIds(
+            Gson().fromJson(idsJson, Array<String>::class.java).toList()
+        )
+        if (ids.isEmpty()) return null
+        val index = prefs.getJson(KEY_LAST_INDEX)?.toIntOrNull() ?: 0
+        val position = prefs.getJson(KEY_LAST_POS)?.toLongOrNull() ?: 0L
+
+        val resolved = resolveSongIdsBlocking(ids)
+        if (resolved.isEmpty()) return null
+        return MediaSession.MediaItemsWithStartPosition(
+            resolved,
+            index.coerceIn(0, resolved.size - 1),
+            position
+        )
+    }
+
+    /**
+     * Opt-in autoplay on car connect: with an empty, silent player, resume
+     * the last queue if there is one, else start a trending mix — so audio
+     * begins without any tap. Fire-and-forget: all work runs off the
+     * callback thread, the tap generation keeps a racing tap authoritative,
+     * and player calls hop to the main thread.
+     */
+    private fun maybeAutoplayOnConnect() {
+        networkExecutor.execute {
+            try {
+                val player = MusicPlayerManager.player ?: return@execute
+                val settingOn = try {
+                    SettingsActivity.SettingsSharedPrefManager(this).autoplayOnCarConnect
+                } catch (e: Exception) {
+                    false
+                }
+                if (!AutoplayPolicy.shouldAutoplay(
+                        settingOn, autoplayDone.get(), player.mediaItemCount, player.isPlaying
+                    )
+                ) {
+                    Log.d(
+                        TAG,
+                        "DIAG autoplay: skip setting=$settingOn done=${autoplayDone.get()} " +
+                            "count=${player.mediaItemCount} playing=${player.isPlaying}"
+                    )
+                    return@execute
+                }
+                // Latch first: concurrent connects must not build twice, and a
+                // failed attempt must not retry on every later connect.
+                if (!autoplayDone.compareAndSet(false, true)) return@execute
+                val gen = queueGeneration.incrementAndGet()
+                Log.d(TAG, "DIAG autoplay: starting gen=$gen")
+                val queue = buildAutoplayQueueBlocking(gen) ?: return@execute
+                if (gen != queueGeneration.get()) {
+                    Log.i(TAG, "DIAG autoplay: stale gen=$gen, discarding")
+                    return@execute
+                }
+                Handler(Looper.getMainLooper()).post {
+                    try {
+                        if (gen != queueGeneration.get()) return@post
+                        player.setMediaItems(queue.mediaItems, queue.startIndex, queue.startPositionMs)
+                        player.prepare()
+                        player.play()
+                        persistQueue(queue.mediaItems.map { it.mediaId }, queue.startIndex)
+                        Log.d(TAG, "DIAG autoplay: playing idx=${queue.startIndex} count=${queue.mediaItems.size}")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "DIAG autoplay: set/play failed", e)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "DIAG autoplay failed", e)
+            }
+        }
+    }
+
+    /**
+     * Autoplay content: the saved queue when resumable, else a trending
+     * mix (which honors the phone's language filter). Null when nothing
+     * is playable, or when a newer tap superseded this attempt.
+     */
+    private fun buildAutoplayQueueBlocking(gen: Int): MediaSession.MediaItemsWithStartPosition? {
+        readSavedQueueBlocking()?.let { return it }
+        if (gen != queueGeneration.get()) return null
+        val songs = fetchTrendingBlocking()
+        if (songs.isEmpty()) return null
+        if (gen != queueGeneration.get()) return null
+        val items = songs.map { song ->
+            songItem("$PREFIX_SONG$CTX_TRENDING:default:${song.id}", song, embeddedStreamUrl(song))
+        }
+        val resolved = resolveItemsBlocking(items.toMutableList())
+        if (resolved.isEmpty()) return null
+        return MediaSession.MediaItemsWithStartPosition(resolved, 0, C.TIME_UNSET)
     }
 
     // ------------------------------------------------------------------
@@ -389,11 +495,15 @@ class AutoMediaLibraryService : MediaLibraryService() {
                     .build()
             ).build()
 
-    private fun songItem(mediaId: String, song: SongResponse.Song): MediaItem {
+    private fun songItem(
+        mediaId: String,
+        song: SongResponse.Song,
+        preResolvedUrl: String? = null
+    ): MediaItem {
         val artwork = song.image?.lastOrNull()?.url
         return MediaItem.Builder()
             .setMediaId(mediaId)
-            .setUri("${SCHEME_SAAVN}://${song.id}")
+            .setUri(preResolvedUrl ?: "${SCHEME_SAAVN}://${song.id}")
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setIsBrowsable(false).setIsPlayable(true)
@@ -451,15 +561,17 @@ class AutoMediaLibraryService : MediaLibraryService() {
     // ------------------------------------------------------------------
 
     private fun fetchTrendingBlocking(): List<SongResponse.Song> {
-        if (trendingCache.isNotEmpty()) return trendingCache
+        val lang = homeLanguage()
+        if (trendingCache.isNotEmpty() && trendingCacheLang.equals(lang, ignoreCase = true)) return trendingCache
         // The backend has no dedicated trending endpoint (suggestions need a real
         // song id), so use seed search queries exactly like the phone home screen.
         // Empty results are never cached so a later browse can retry.
-        val seeds = listOf("Trending Hits", "Top Songs", "Hits")
-        for (query in seeds) {
+        for (query in AutoSeeds.trendingSeeds(lang)) {
             val songs = searchSongsBlocking(query)
             if (songs.isNotEmpty()) {
+                Log.d(TAG, "DIAG trending: lang=$lang query=$query count=${songs.size}")
                 trendingCache = songs
+                trendingCacheLang = lang
                 return songs
             }
         }
@@ -468,13 +580,24 @@ class AutoMediaLibraryService : MediaLibraryService() {
 
     private fun fetchFeaturedPlaylistsBlocking(): List<Triple<String, String, String?>> {
         // Empty-query searches fail on the backend; use seed queries instead.
-        val seeds = listOf("Hits", "Top", "Party", "Love")
-        for (query in seeds) {
+        val lang = homeLanguage()
+        for (query in AutoSeeds.playlistSeeds(lang)) {
             val result = searchPlaylistsBlocking(query)
-            if (result.isNotEmpty()) return result
+            if (result.isNotEmpty()) {
+                Log.d(TAG, "DIAG playlists: lang=$lang query=$query count=${result.size}")
+                return result
+            }
         }
         return emptyList()
     }
+
+    /** Phone's persisted home language filter ("All" when unset). */
+    private fun homeLanguage(): String =
+        try {
+            SharedPreferenceManager.getInstance(this).homeLanguageFilter
+        } catch (e: Exception) {
+            "All"
+        }
 
     private fun searchPlaylistsBlocking(query: String): List<Triple<String, String, String?>> {
         var result: List<Triple<String, String, String?>> = emptyList()
@@ -563,32 +686,39 @@ class AutoMediaLibraryService : MediaLibraryService() {
     /** Resolves a list of song ids to playable MediaItems (concurrently). */
     private fun resolveSongIdsBlocking(ids: List<String>): List<MediaItem> {
         val latch = CountDownLatch(ids.size.coerceAtLeast(1))
-        val results = arrayOfNulls<MediaItem>(ids.size)
+        val results = arrayOfNulls<SongResponse.Song>(ids.size)
         ids.forEachIndexed { idx, songId ->
             networkExecutor.execute {
                 try {
-                    val song = fetchSongBlocking(songId)
-                    if (song != null) results[idx] = songItem("$PREFIX_SONG$CTX_TRENDING:default:$songId", song)
+                    results[idx] = fetchSongBlocking(songId)
                 } finally {
                     latch.countDown()
                 }
             }
         }
         latch.await(30, TimeUnit.SECONDS)
-        return results.filterNotNull()
+        val items = results.filterNotNull().map { song ->
+            songItem("$PREFIX_SONG$CTX_TRENDING:default:${song.id}", song, embeddedStreamUrl(song))
+        }
+        // Resumption must hand the player playable https/file URIs (plus the
+        // downloaded-file override), never raw saavn:// ids: ExoPlayer has
+        // no such protocol handler and errors the whole queue.
+        return resolveItemsBlocking(items.toMutableList())
     }
 
     /** Builds the full surrounding queue for a tapped item (queue-on-tap). */
     private fun buildFullQueueBlocking(
         mediaItems: MutableList<MediaItem>,
         startIndex: Int,
-        startPositionMs: Long
+        startPositionMs: Long,
+        gen: Int
     ): MediaSession.MediaItemsWithStartPosition {
         val tapped = mediaItems.firstOrNull()
             ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, startPositionMs)
 
         val songId = AutoMediaIds.songIdOf(tapped.mediaId)
         val contextKey = AutoMediaIds.contextOf(tapped.mediaId)
+        Log.d(TAG, "DIAG queue: tapped=${tapped.mediaId} songId=$songId ctx=$contextKey")
 
         val queueSongs: List<SongResponse.Song> = when {
             contextKey.startsWith("$CTX_PLAYLIST_PREFIX") ->
@@ -600,8 +730,13 @@ class AutoMediaLibraryService : MediaLibraryService() {
             else -> emptyList()
         }
 
+        // A newer tap arrived while we were fetching: abort so this stale
+        // queue can never clobber it (Media3 ignores the failed future).
+        if (gen != queueGeneration.get()) throw CancellationException("superseded tap")
+
         val tappedIndex = queueSongs.indexOfFirst { it.id == songId }
         val finalIndex = if (tappedIndex >= 0) tappedIndex else startIndex
+        Log.d(TAG, "DIAG queue: size=${queueSongs.size} tappedIndex=$tappedIndex startIndex=$startIndex finalIndex=$finalIndex ids0=${queueSongs.take(3).map { it.id }}")
 
         val resolvedItems = if (queueSongs.isEmpty()) {
             resolveItemsBlocking(arrayListOf(tapped))
@@ -612,7 +747,11 @@ class AutoMediaLibraryService : MediaLibraryService() {
             queueSongs.forEachIndexed { idx, song ->
                 networkExecutor.execute {
                     try {
-                        mediaItemsArr[idx] = songItem("$PREFIX_SONG$contextKey:${song.id}", song)
+                        mediaItemsArr[idx] = songItem(
+                            "$PREFIX_SONG$contextKey:${song.id}",
+                            song,
+                            embeddedStreamUrl(song)
+                        )
                     } finally {
                         latch.countDown()
                     }
@@ -623,72 +762,115 @@ class AutoMediaLibraryService : MediaLibraryService() {
             resolveItemsBlocking(queueItems.toMutableList())
         }
 
-        persistQueue(resolvedItems.map { it.mediaId }, finalIndex)
+        if (gen != queueGeneration.get()) {
+            Log.i(TAG, "DIAG queue: discarding stale queue gen=$gen current=${queueGeneration.get()}")
+            throw CancellationException("superseded tap")
+        }
+        // Nothing playable (dead network, no embedded URLs): fail so the car
+        // shows an error and the current playback is left untouched.
+        if (resolvedItems.isEmpty()) throw IllegalStateException("Queue unresolvable")
+        val retIndex = AutoMediaIds.remapStartIndex(
+            songId, resolvedItems.map { it.mediaId }, finalIndex
+        )
+        Log.d(TAG, "DIAG queue: resolved=${resolvedItems.size} retIndex=$retIndex retId0=${resolvedItems.take(3).map { it.mediaId }}")
+        persistQueue(resolvedItems.map { it.mediaId }, retIndex)
         return MediaSession.MediaItemsWithStartPosition(
             resolvedItems,
-            finalIndex.coerceAtMost(resolvedItems.size - 1).coerceAtLeast(0),
+            retIndex,
             startPositionMs
         )
     }
 
     /**
+     * Stream URL already carried by list payloads: playlist detail, search
+     * and song detail all embed full downloadUrl lists, so a cold tap
+     * resolves without one network fetch per song. Null when the song
+     * carries none → the caller falls back to fetching the song detail.
+     */
+    private fun embeddedStreamUrl(song: SongResponse.Song): String? =
+        MusicPlayerManager.getDownloadUrl(song.downloadUrl).takeIf { it.isNotBlank() }
+
+    /**
      * Resolves each item's URI: downloaded tracks -> local file URI,
      * saavn:// ids -> freshly fetched stream URL, otherwise pass through.
+     * Items resolve concurrently (order-preserving); unplayable ones are
+     * dropped so the car never receives a half-broken queue.
      */
     private fun resolveItemsBlocking(mediaItems: MutableList<MediaItem>): MutableList<MediaItem> {
-        val resolved = mutableListOf<MediaItem>()
-        for (item in mediaItems) {
-            val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri
-            val mediaId = item.mediaId
-            val songId = AutoMediaIds.songIdOf(mediaId).takeIf { it.isNotEmpty() } ?: mediaId
-
-            // Downloaded track?
-            val downloaded = findDownloadedFile(mediaId)
-            if (downloaded != null) {
-                resolved.add(
-                    item.buildUpon().setUri(Uri.fromFile(downloaded)).setMediaId(mediaId).build()
-                )
-                continue
-            }
-
-            if (uri != null && uri.scheme == SCHEME_SAAVN) {
-                val id = uri.schemeSpecificPart
-                val url = urlCache[id] ?: fetchStreamUrlBlocking(id)
-                if (!url.isNullOrEmpty()) {
-                    urlCache[id] = url
-                    resolved.add(item.buildUpon().setUri(url).setMediaId(mediaId).build())
-                    continue
+        if (mediaItems.isEmpty()) return mediaItems
+        // One downloads scan per call, not one per item: the walk + tag
+        // parse is far too heavy to repeat for every queue entry.
+        val downloadedTracks: List<TrackDownloader.DownloadedTrack?> = try {
+            TrackDownloader.getDownloadedTracks(this)
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val latch = CountDownLatch(mediaItems.size)
+        val out = arrayOfNulls<MediaItem>(mediaItems.size)
+        mediaItems.forEachIndexed { idx, item ->
+            networkExecutor.execute {
+                try {
+                    out[idx] = resolveOneBlocking(item, downloadedTracks)
+                } finally {
+                    latch.countDown()
                 }
-            } else if (uri != null && (uri.scheme == "http" || uri.scheme == "https" || uri.scheme == "file")) {
-                resolved.add(item)
-                continue
-            }
-
-            // Try resolving via media id (search/queue items may carry plain id)
-            val url = urlCache[songId] ?: fetchStreamUrlBlocking(songId)
-            if (!url.isNullOrEmpty()) {
-                urlCache[songId] = url
-                resolved.add(item.buildUpon().setUri(url).setMediaId(mediaId).build())
             }
         }
+        latch.await(60, TimeUnit.SECONDS)
+        val resolved = out.filterNotNull().toMutableList()
+        Log.d(TAG, "DIAG resolve: in=${mediaItems.size} out=${resolved.size}")
         return resolved
     }
 
-    private fun findDownloadedFile(mediaId: String): java.io.File? {
-        val uid = AutoMediaIds.songIdOf(mediaId)
-        return try {
-            TrackDownloader.getDownloadedTracks(this).firstOrNull {
-                it?.trackUID == uid || it?.title == uid
-            }?.file
-        } catch (e: Exception) {
-            null
+    /** Resolves a single item; null when it has no playable URI. */
+    private fun resolveOneBlocking(
+        item: MediaItem,
+        downloadedTracks: List<TrackDownloader.DownloadedTrack?>
+    ): MediaItem? {
+        val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri
+        val mediaId = item.mediaId
+        val songId = AutoMediaIds.songIdOf(mediaId).takeIf { it.isNotEmpty() } ?: mediaId
+
+        // Downloaded track?
+        val downloaded = downloadedTracks.firstOrNull {
+            it?.trackUID == songId || it?.title == songId
+        }?.file
+        if (downloaded != null) {
+            Log.d(TAG, "DIAG resolve: downloadedMatch mediaId=$mediaId file=${downloaded.absolutePath} exists=${downloaded.exists()}")
+            return item.buildUpon().setUri(Uri.fromFile(downloaded)).setMediaId(mediaId).build()
         }
+
+        if (uri != null && uri.scheme == SCHEME_SAAVN) {
+            val id = AutoMediaIds.songIdFromSaavnSchemePart(uri.schemeSpecificPart)
+            val url = urlCache[id] ?: fetchStreamUrlBlocking(id)
+            if (!url.isNullOrEmpty()) {
+                urlCache[id] = url
+                return item.buildUpon().setUri(url).setMediaId(mediaId).build()
+            }
+            Log.d(TAG, "DIAG resolve: saavnMiss mediaId=$mediaId ssp=$id songId=$songId")
+        } else if (uri != null && (uri.scheme == "http" || uri.scheme == "https" || uri.scheme == "file")) {
+            return item
+        }
+
+        // Try resolving via media id (search/queue items may carry plain id)
+        val url = urlCache[songId] ?: fetchStreamUrlBlocking(songId)
+        if (!url.isNullOrEmpty()) {
+            urlCache[songId] = url
+            return item.buildUpon().setUri(url).setMediaId(mediaId).build()
+        }
+        Log.w(TAG, "DIAG resolve: DROPPED mediaId=$mediaId songId=$songId uri=$uri")
+        return null
     }
 
     private fun fetchStreamUrlBlocking(songId: String): String? {
         urlCache[songId]?.let { return it }
-        val song = fetchSongBlocking(songId) ?: return null
+        val song = fetchSongBlocking(songId)
+        if (song == null) {
+            Log.w(TAG, "DIAG streamUrl: $songId songFetchNULL")
+            return null
+        }
         val url = MusicPlayerManager.getDownloadUrl(song.downloadUrl)
+        if (url.isBlank()) Log.w(TAG, "DIAG streamUrl: $songId EMPTY qualities=${song.downloadUrl?.map { it?.quality }}")
         return url.takeIf { it.isNotBlank() }
     }
 
@@ -779,6 +961,7 @@ class AutoMediaLibraryService : MediaLibraryService() {
 
     private fun handlePlayerError(error: PlaybackException) {
         val player = MusicPlayerManager.player ?: return
+        Log.e(TAG, "DIAG playerError: code=${error.errorCode} msg=${error.message} cause=${error.cause?.message} idx=${player.currentMediaItemIndex} id=${player.currentMediaItem?.mediaId}")
         val retryable = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                 error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
         if (!retryable || retryInProgress) return

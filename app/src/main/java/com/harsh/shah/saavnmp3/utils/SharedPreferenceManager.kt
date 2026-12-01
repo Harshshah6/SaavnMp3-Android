@@ -61,6 +61,9 @@ internal interface KeyValueDao {
     @Query("DELETE FROM key_value WHERE key = :key")
     fun deleteByKey(key: String?)
 
+    @Query("DELETE FROM key_value WHERE key LIKE 'search://%' OR key LIKE 'artistData://%' OR (key NOT IN ('saved_libraries', 'user_liked_songs', 'user_recently_played_songs', 'track_quality', 'autoplay_recommendations', 'home_language_filter', 'last_played_artist_id', 'last_played_artist_name') AND key NOT LIKE 'user_%' AND key NOT LIKE '#%')")
+    fun clearCacheData(): Int
+
     @Query("SELECT * FROM key_value")
     fun getAll(): List<KeyValue>
 }
@@ -179,10 +182,12 @@ class SharedPreferenceManager private constructor(context: Context) {
     fun getSongResponseById(id: String?): SongResponse? {
         if (id == null) return null
         val json = getJson(id)
-        return if (json.isNullOrEmpty()) null else gson.fromJson(
-            json,
-            SongResponse::class.java
-        )
+        if (json.isNullOrEmpty()) return null
+        return try {
+            gson.fromJson(json, SongResponse::class.java)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun isSongResponseById(id: String?): Boolean {
@@ -199,10 +204,12 @@ class SharedPreferenceManager private constructor(context: Context) {
     fun getAlbumResponseById(id: String?): AlbumSearch? {
         if (id == null) return null
         val json = getJson(id)
-        return if (json.isNullOrEmpty()) null else gson.fromJson(
-            json,
-            AlbumSearch::class.java
-        )
+        if (json.isNullOrEmpty()) return null
+        return try {
+            gson.fromJson(json, AlbumSearch::class.java)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     // playlist response by id
@@ -214,10 +221,12 @@ class SharedPreferenceManager private constructor(context: Context) {
     fun getPlaylistResponseById(id: String?): PlaylistSearch? {
         if (id == null) return null
         val json = getJson(id)
-        return if (json.isNullOrEmpty()) null else gson.fromJson(
-            json,
-            PlaylistSearch::class.java
-        )
+        if (json.isNullOrEmpty()) return null
+        return try {
+            gson.fromJson(json, PlaylistSearch::class.java)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     var trackQuality: String?
@@ -496,11 +505,29 @@ class SharedPreferenceManager private constructor(context: Context) {
      * Call this only after you verified migration succeeded and Room contains your data.
      */
     fun clearOldPrefsAsync(context: Context, onComplete: Runnable?) {
-        // This is synchronous operation on prefs but cheap; run it directly
         val prefs = context.applicationContext
             .getSharedPreferences(OLD_PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit { clear() }
         onComplete?.run()
+    }
+
+    fun clearCacheAsync(context: Context, onComplete: Runnable? = null) {
+        Thread {
+            try {
+                dao.clearCacheData()
+                clearOldPrefsAsync(context, null)
+                // Clear Glide disk cache
+                runCatching {
+                    com.bumptech.glide.Glide.get(context.applicationContext).clearDiskCache()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("SharedPreferenceManager", "Error clearing cache", e)
+            } finally {
+                onComplete?.let {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post(it)
+                }
+            }
+        }.start()
     }
 
     companion object {

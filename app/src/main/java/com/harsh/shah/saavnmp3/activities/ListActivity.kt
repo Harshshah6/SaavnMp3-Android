@@ -258,6 +258,7 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun updateAlbumInLibraryStatus() {
+        val currentAlbum = albumItem ?: return
         val sharedPreferenceManager: SharedPreferenceManager =
             SharedPreferenceManager.getInstance(this@ListActivity)
         if (sharedPreferenceManager.savedLibrariesData == null) binding!!.addToLibrary.setImageResource(
@@ -267,7 +268,7 @@ class ListActivity : AppCompatActivity() {
             val savedLibraries = sharedPreferenceManager.savedLibrariesData
             binding!!.addToLibrary.setImageResource(
                 if (savedLibraries != null && isAlbumInLibrary(
-                        albumItem!!,
+                        currentAlbum,
                         savedLibraries
                     )
                 ) R.drawable.round_done_24 else R.drawable.round_add_24
@@ -393,16 +394,31 @@ class ListActivity : AppCompatActivity() {
                         response: String?,
                         responseHeaders: HashMap<String?, Any?>?
                     ) {
-                        val albumSearch =
-                            Gson().fromJson(response, AlbumSearch::class.java)
-                        Log.i("ListActivity", "onResponse: $albumSearch")
-                        if (albumSearch.success) {
-                            val data = albumSearch.data ?: return
-                            sharedPreferenceManager.setAlbumResponseById(
-                                data.id ?: effectiveId,
-                                albumSearch
-                            )
-                            onAlbumFetched(albumSearch)
+                        try {
+                            val albumSearch =
+                                Gson().fromJson(response, AlbumSearch::class.java)
+                            Log.i("ListActivity", "onResponse: $albumSearch")
+                            if (albumSearch?.success == true) {
+                                val data = albumSearch.data ?: return
+                                sharedPreferenceManager.setAlbumResponseById(
+                                    data.id ?: effectiveId,
+                                    albumSearch
+                                )
+                                onAlbumFetched(albumSearch)
+                            } else {
+                                Toast.makeText(
+                                    this@ListActivity,
+                                    "Failed to fetch Album",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        } catch (e: Exception) {
+                            Log.e("ListActivity", "Error parsing album response", e)
+                            Toast.makeText(
+                                this@ListActivity,
+                                "Failed to load Album",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
 
@@ -431,16 +447,20 @@ class ListActivity : AppCompatActivity() {
                     response: String?,
                     responseHeaders: HashMap<String?, Any?>?
                 ) {
-                    Log.i("API_RESPONSE", "onResponse: $response")
-                    val playlistSearch =
-                        Gson().fromJson(response, PlaylistSearch::class.java)
-                    if (playlistSearch.success) {
-                        val data = playlistSearch.data ?: return
-                        sharedPreferenceManager.setPlaylistResponseById(
-                            data.id ?: "",
-                            playlistSearch
-                        )
-                        onPlaylistFetched(playlistSearch)
+                    try {
+                        Log.i("API_RESPONSE", "onResponse: $response")
+                        val playlistSearch =
+                            Gson().fromJson(response, PlaylistSearch::class.java)
+                        if (playlistSearch?.success == true) {
+                            val data = playlistSearch.data ?: return
+                            sharedPreferenceManager.setPlaylistResponseById(
+                                data.id ?: "",
+                                playlistSearch
+                            )
+                            onPlaylistFetched(playlistSearch)
+                        }
+                    } catch (e: Exception) {
+                        Log.e("ListActivity", "Error parsing playlist response", e)
                     }
                 }
 

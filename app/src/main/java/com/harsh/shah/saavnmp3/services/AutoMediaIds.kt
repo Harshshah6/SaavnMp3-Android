@@ -41,4 +41,30 @@ object AutoMediaIds {
     fun normalizeResumptionIds(ids: List<String>): List<String> =
         ids.map(::songIdOf)
             .filter { it.isNotEmpty() && "://" !in it && !it.startsWith("/") }
+
+    /**
+     * Reduces a `saavn://` scheme-specific part to a bare song id.
+     * `android.net.Uri` keeps the `//` of hierarchical URIs
+     * (`Uri.parse("saavn://abc").schemeSpecificPart == "//abc"`), which must
+     * never reach the song lookup; opaque forms (`saavn:abc`) pass through.
+     */
+    fun songIdFromSaavnSchemePart(schemeSpecificPart: String): String =
+        schemeSpecificPart.trimStart('/')
+
+    /**
+     * Remaps the tapped position onto the *resolved* queue: resolution drops
+     * unplayable items, so the pre-resolution index can point at the wrong
+     * song (or out of bounds). Finds the tapped song by id, else clamps the
+     * fallback into the resolved bounds (0 when empty).
+     */
+    fun remapStartIndex(
+        tappedSongId: String,
+        resolvedMediaIds: List<String>,
+        fallbackIndex: Int
+    ): Int {
+        val found = resolvedMediaIds.indexOfFirst { songIdOf(it) == tappedSongId }
+        if (found >= 0) return found
+        if (resolvedMediaIds.isEmpty()) return 0
+        return fallbackIndex.coerceIn(0, resolvedMediaIds.size - 1)
+    }
 }

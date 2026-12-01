@@ -111,4 +111,37 @@ class AutoMediaIdsTest {
     fun normalizeResumptionIds_emptyStaysEmpty() {
         assertTrue(AutoMediaIds.normalizeResumptionIds(emptyList()).isEmpty())
     }
+
+    @Test
+    fun saavnSchemePart_stripsHierarchicalSlashes() {
+        // Uri.parse("saavn://abc").schemeSpecificPart is "//abc": the lookup
+        // must see the bare id or every queue item burns a doomed fetch.
+        assertEquals("abc123", AutoMediaIds.songIdFromSaavnSchemePart("//abc123"))
+        assertEquals("abc123", AutoMediaIds.songIdFromSaavnSchemePart("abc123"))
+        assertEquals("", AutoMediaIds.songIdFromSaavnSchemePart("//"))
+    }
+
+    @Test
+    fun remapStartIndex_findsTappedSongAfterDrops() {
+        // Tapped s3 sat at pre-resolution index 2; s1 was dropped, so the
+        // resolved position is 1, not 2.
+        val resolved = listOf(
+            "song:playlist:p:s2",
+            "song:playlist:p:s3",
+            "song:playlist:p:s4"
+        )
+        assertEquals(1, AutoMediaIds.remapStartIndex("s3", resolved, 2))
+    }
+
+    @Test
+    fun remapStartIndex_clampsFallbackWhenTappedDropped() {
+        val resolved = listOf("song:playlist:p:s2", "song:playlist:p:s3")
+        assertEquals(1, AutoMediaIds.remapStartIndex("s9", resolved, 7))
+        assertEquals(0, AutoMediaIds.remapStartIndex("s9", resolved, -1))
+    }
+
+    @Test
+    fun remapStartIndex_emptyQueueReturnsZero() {
+        assertEquals(0, AutoMediaIds.remapStartIndex("s1", emptyList(), 0))
+    }
 }

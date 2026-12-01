@@ -212,8 +212,6 @@ class MainActivity : AppCompatActivity() {
             binding!!.refreshLayout.isRefreshing = false
         }
 
-        MiniPlayerHelper.initMiniPlayer(this)
-
         showShimmerData()
         //showOfflineData()
         showData()
@@ -436,7 +434,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        MusicPlayerManager.cancelNotification()
         super.onDestroy()
     }
 
@@ -482,7 +479,10 @@ class MainActivity : AppCompatActivity() {
                 val songSearch = Gson().fromJson(response, SongSearch::class.java)
                 Log.i(TAG, "onResponse: $response")
                 if (songSearch.success) {
-                    val resultsList = songSearch.data?.results ?: emptyList()
+                    val allowExplicit = com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(this@MainActivity).explicit
+                    val resultsList = (songSearch.data?.results ?: emptyList())
+                        .filterNotNull()
+                        .filter { allowExplicit || !it.explicitContent }
                     for (results in resultsList) {
                         if (results == null) continue
                         val imageList = results.image
@@ -710,6 +710,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun showOfflineData() {
         val prefManager = BaseApplicationClass.sharedPreferenceManager ?: return
+        songs.clear()
+        artists.clear()
+        albums.clear()
+        playlists.clear()
+
         val songSearch: SongSearch? = prefManager.homeSongsRecommended
         if (songSearch != null) {
             val resultsList = songSearch.data?.results ?: emptyList()

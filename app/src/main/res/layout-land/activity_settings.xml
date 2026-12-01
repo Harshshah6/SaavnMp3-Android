@@ -159,6 +159,21 @@
                             android:background="?attr/colorOutlineVariant" />
 
                         <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                            android:id="@+id/autoplay_on_car_connect"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:textHead="Autoplay on Android Auto"
+                            app:textOff="Music waits for you to press play in the car."
+                            app:textOn="Music starts automatically when the car connects." />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:background="?attr/colorOutlineVariant" />
+
+                        <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
                             android:id="@+id/player_gestures"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

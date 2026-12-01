@@ -14,6 +14,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.google.gson.Gson
@@ -54,6 +56,65 @@ object TrackDownloader {
             .trim()
             .trim { it == '.' || it.isWhitespace() }
         return if (sanitized.isBlank()) "Collection" else sanitized
+    }
+
+    private fun checkCellularDownloadAllowed(context: Context): Boolean {
+        val prefs = com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(context)
+        if (prefs.downloadOverCellular) return true
+
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+        val activeNetwork = cm.activeNetwork ?: return true
+        val capabilities = cm.getNetworkCapabilities(activeNetwork) ?: return true
+
+        val isCellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        val isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        if (isCellular || isMetered) {
+            return false
+        }
+        return true
+    }
+
+    fun findDownloadedFile(title: String?, subfolder: String? = null): File? {
+        if (title.isNullOrBlank()) return null
+        val musicDir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+            "Melotune"
+        )
+        if (!musicDir.exists()) return null
+        val safeTitle = sanitizeFilename(title)
+
+        if (!subfolder.isNullOrBlank()) {
+            val safeSubfolder = sanitizeFilename(subfolder)
+            val subDir = File(musicDir, safeSubfolder)
+            if (subDir.exists() && subDir.isDirectory) {
+                for (ext in SUPPORTED_AUDIO_EXTENSIONS) {
+                    val f1 = File(subDir, "$safeTitle.$ext")
+                    if (f1.exists()) return f1
+                    val f2 = File(subDir, "$title.$ext")
+                    if (f2.exists()) return f2
+                }
+            }
+        }
+
+        for (ext in SUPPORTED_AUDIO_EXTENSIONS) {
+            val f1 = File(musicDir, "$safeTitle.$ext")
+            if (f1.exists()) return f1
+            val f2 = File(musicDir, "$title.$ext")
+            if (f2.exists()) return f2
+        }
+
+        val subdirs = musicDir.listFiles { f -> f.isDirectory }
+        if (subdirs != null) {
+            for (dir in subdirs) {
+                for (ext in SUPPORTED_AUDIO_EXTENSIONS) {
+                    val f1 = File(dir, "$safeTitle.$ext")
+                    if (f1.exists()) return f1
+                    val f2 = File(dir, "$title.$ext")
+                    if (f2.exists()) return f2
+                }
+            }
+        }
+        return null
     }
 
     fun isAlreadyDownloaded(title: String?, subfolder: String? = null): Boolean {
@@ -169,9 +230,21 @@ object TrackDownloader {
                 }
 
                 val coverImage = if (tag != null) tag.firstArtwork?.binaryData else null
-                val bitmap = if (coverImage != null) BitmapFactory.decodeByteArray(
-                    coverImage, 0, coverImage.size
-                ) else null
+                val bitmap = if (coverImage != null) {
+                    val opts = BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
+                    }
+                    BitmapFactory.decodeByteArray(coverImage, 0, coverImage.size, opts)
+                    val targetSize = 256
+                    var sample = 1
+                    while (opts.outWidth / (sample * 2) >= targetSize && opts.outHeight / (sample * 2) >= targetSize) {
+                        sample *= 2
+                    }
+                    val decodeOpts = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                    }
+                    BitmapFactory.decodeByteArray(coverImage, 0, coverImage.size, decodeOpts)
+                } else null
 
                 val downloadedTrack = DownloadedTrack(
                     file, title, artist, album, year, bitrate, trackLength, bitmap, trackUID
@@ -577,6 +650,15 @@ object TrackDownloader {
         subfolder: String? = null,
         listener: TrackDownloadListener
     ) {
+        if (!checkCellularDownloadAllowed(context)) {
+            val msg = "Download blocked: Cellular downloads disabled in settings"
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                listener.onError(msg)
+            }
+            return
+        }
+
         isCancelled = false
         val thread = Thread {
             Handler(Looper.getMainLooper()).post { listener.onStarted() }
@@ -634,6 +716,15 @@ object TrackDownloader {
             Handler(Looper.getMainLooper()).post {
                 Toast.makeText(context, "No songs to download in collection", Toast.LENGTH_SHORT).show()
                 listener?.onError("Empty songs list")
+            }
+            return
+        }
+
+        if (!checkCellularDownloadAllowed(context)) {
+            val msg = "Download blocked: Cellular downloads disabled in settings"
+            Handler(Looper.getMainLooper()).post {
+                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                listener?.onError(msg)
             }
             return
         }

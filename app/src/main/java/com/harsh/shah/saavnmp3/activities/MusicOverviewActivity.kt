@@ -1200,6 +1200,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         finish()
     }
 
+    override fun finish() {
+        super.finish()
+        com.harsh.shah.saavnmp3.utils.IosBackGestureHelper.applyModalCloseTransition(this)
+    }
+
     @OptIn(markerClass = [UnstableApi::class])
     fun prepareMediaPLayer() {
         try {

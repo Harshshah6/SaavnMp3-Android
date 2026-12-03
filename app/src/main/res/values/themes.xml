@@ -52,6 +52,9 @@
 
         <!-- Bottom Sheet style -->
         <item name="bottomSheetDialogTheme">@style/MyBottomSheetDialogTheme</item>
+
+        <!-- iOS-style Activity navigation transitions -->
+        <item name="android:windowAnimationStyle">@style/MelotuneIosWindowAnimations</item>
     </style>
 
     <!-- Default Theme -->

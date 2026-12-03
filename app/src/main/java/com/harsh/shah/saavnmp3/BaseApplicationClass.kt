@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
 import com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager
+import com.harsh.shah.saavnmp3.utils.IosBackGestureHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 
@@ -15,6 +16,7 @@ open class BaseApplicationClass : Application() {
 
         sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
         com.harsh.shah.saavnmp3.utils.ThemeManager.init(this)
+        IosBackGestureHelper.init(this)
         MusicPlayerManager.init(this)
 
         sharedPreferenceManager!!.migrateFromOldPrefs(this) { sharedPreferenceManager!!.clearOldPrefsAsync(this, null) }

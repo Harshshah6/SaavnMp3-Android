@@ -17,4 +17,11 @@
         <item name="colorControlNormal">@color/textMain</item>
     </style>
 
+    <style name="MelotuneIosWindowAnimations" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/ios_slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/ios_slide_out_left_parallax</item>
+        <item name="android:activityCloseEnterAnimation">@anim/ios_slide_in_left_parallax</item>
+        <item name="android:activityCloseExitAnimation">@anim/ios_slide_out_right</item>
+    </style>
+
 </resources>

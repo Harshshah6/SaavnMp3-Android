@@ -81,6 +81,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private var currentLyricsList: List<Pair<Long, String>>? = null
     private var lyricsAdapter: LyricsAdapter? = null
     private var currentLyricsRecyclerView: androidx.recyclerview.widget.RecyclerView? = null
+    // Last values pushed by the per-second updateTrackInfo() tick — re-setting
+    // the title/description text (even to an equal string) restarts the
+    // marquee, and re-loading the cover / swapping the play icon every tick
+    // needlessly re-lays-out the Now Playing hierarchy.
+    private var lastNowPlayingCoverUrl: String? = null
+    private var lastPlayPauseIconRes: Int = 0
 
     inner class LyricsAdapter(private val lyrics: List<Pair<Long, String>>) : androidx.recyclerview.widget.RecyclerView.Adapter<LyricsAdapter.ViewHolder>() {
         var activeIndex = -1
@@ -186,6 +192,17 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         binding!!.seekbar.progressTintList = ColorStateList.valueOf(primaryColor)
         binding!!.seekbar.thumbTintList = ColorStateList.valueOf(primaryColor)
         binding!!.trackQuality.setTextColor(primaryColor)
+
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            // TV: small transport buttons need an obvious focus state — scale
+            // up on focus on top of the tv_control_focus ring from the layout.
+            val tvButtonScale = 1.12f
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.shuffleIcon, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.prevIcon, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.playPauseImage, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.nextIcon, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.repeatIcon, tvButtonScale)
+        }
 
         binding!!.title.isSelected = true
         binding!!.description.isSelected = true
@@ -463,12 +480,24 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         })
 
         binding!!.moreIcon.setOnClickListener(View.OnClickListener {
-            val bottomSheetDialog = BottomSheetDialog(
-                this@MusicOverviewActivity,
-                R.style.MyBottomSheetDialogTheme
-            )
+            // TV: use a framework list dialog — native D-pad highlight/select.
+            if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this@MusicOverviewActivity)) {
+                showMoreOptionsTvDialog()
+                return@OnClickListener
+            }
             val _binding = MusicOverviewMoreInfoBottomSheetBinding
                 .inflate(layoutInflater)
+
+            // TV: show as a large centered dialog instead of a bottom sheet card
+            val tvDialog = com.harsh.shah.saavnmp3.utils.TvFocusHelper
+                .showCenteredDialogOrNull(this@MusicOverviewActivity, _binding.root)
+            val bottomSheetDialog = if (tvDialog == null) {
+                BottomSheetDialog(
+                    this@MusicOverviewActivity,
+                    R.style.MyBottomSheetDialogTheme
+                ).apply { setContentView(_binding.root) }
+            } else null
+            val dismissSheet = { tvDialog?.dismiss() ?: bottomSheetDialog?.dismiss() }
             _binding.albumTitle.text = binding!!.title.text.toString()
             _binding.albumSubTitle.text = binding!!.description.text.toString()
             Glide.with(_binding.coverImage)
@@ -560,22 +589,22 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             })
 
             _binding.recommendations.setOnClickListener {
-                bottomSheetDialog.dismiss()
+                dismissSheet()
                 showRecommendationsBottomSheet()
             }
 
             _binding.sleepTimer.setOnClickListener {
-                bottomSheetDialog.dismiss()
+                dismissSheet()
                 showSleepTimerBottomSheet()
             }
 
             _binding.playbackSpeed.setOnClickListener {
-                bottomSheetDialog.dismiss()
+                dismissSheet()
                 showPlaybackSpeedDialog()
             }
 
             _binding.equalizer.setOnClickListener {
-                bottomSheetDialog.dismiss()
+                dismissSheet()
                 openEqualizer()
             }
 
@@ -608,9 +637,13 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     Log.e(TAG, "BottomSheetDialog: ", e)
                 }
             }
-            bottomSheetDialog.setContentView(_binding.getRoot())
-            bottomSheetDialog.create()
-            bottomSheetDialog.show()
+            if (tvDialog != null) {
+                tvDialog.show()
+            } else {
+                bottomSheetDialog!!.setContentView(_binding.getRoot())
+                bottomSheetDialog.create()
+                bottomSheetDialog.show()
+            }
         })
 
         binding!!.trackQuality.setOnClickListener { view: View? ->
@@ -637,6 +670,115 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         showData()
 
         updateTrackInfo()
+    }
+
+    /**
+     * TV-only "More options" as a framework list dialog. Framework list
+     * dialogs have native D-pad highlight/selection — no custom focus code.
+     */
+    private fun showMoreOptionsTvDialog() {
+        val song = mSongResponse?.data?.getOrNull(0) ?: run {
+            Toast.makeText(this, "Song details not loaded yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val currentId = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
+        val isLiked = !currentId.isNullOrEmpty() &&
+                SharedPreferenceManager.getInstance(this).isSongLiked(currentId)
+        val isDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
+
+        val options = mutableListOf(
+            song.album?.let { "Go to Album: ${it.name()}" } ?: "Go to Album",
+            if (isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
+            "Add to Library",
+            if (isDownloaded) "Downloaded \u2713" else "Download",
+            "Recommendations",
+            "Sleep Timer",
+            "Playback Speed",
+            "Equalizer"
+        )
+        // Append artists
+        artistsList.filterNotNull().forEach { artist ->
+            options.add("Artist: ${artist.name()}")
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(binding?.title?.text ?: "More Options")
+            .setItems(options.toTypedArray()) { dialog, which ->
+                val album = song.album
+                when {
+                    which == 0 && album != null -> startActivity(
+                        Intent(this@MusicOverviewActivity, ListActivity::class.java)
+                            .putExtra("type", "album")
+                            .putExtra("id", album.id)
+                            .putExtra(
+                                "data",
+                                Gson().toJson(AlbumItem(album.name(), "", "", album.id))
+                            )
+                    )
+                    which == 1 -> {
+                        if (currentId.isNullOrEmpty()) return@setItems
+                        val title = song.name()
+                        val desc = song.artists?.all?.joinToString(
+                            ", ",
+                        ) { it?.name() ?: "" } ?: binding?.description?.text?.toString() ?: ""
+                        val img = IMAGE_URL ?: ""
+                        val songItem = SavedLibraries.Library.Songs(currentId, title, desc, img)
+                        val nowLiked = SharedPreferenceManager.getInstance(this)
+                            .toggleLikedSong(songItem)
+                        Snackbar.make(
+                            binding!!.root,
+                            if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs",
+                            Snackbar.LENGTH_SHORT
+                        ).show()
+                    }
+                    which == 2 -> {
+                        val sharedPreferenceManager =
+                            SharedPreferenceManager.getInstance(this)
+                        var savedLibraries = sharedPreferenceManager.savedLibrariesData
+                        if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
+                        val lists = savedLibraries.lists ?: emptyList()
+                        if (lists.isEmpty()) {
+                            Snackbar.make(binding!!.root, "No Libraries Found", Snackbar.LENGTH_SHORT)
+                                .show()
+                            return@setItems
+                        }
+                        val userCreated = lists.filterNotNull()
+                            .filter { it.isCreatedByUser }
+                            .map { it.name }
+                        getMaterialAlertDialogBuilder(
+                            userCreated.toMutableList() as MutableList<String?>,
+                            savedLibraries,
+                            sharedPreferenceManager
+                        ).show()
+                    }
+                    which == 3 -> {
+                        if (!isDownloaded) {
+                            startDownloadTrack(song, null)
+                        }
+                    }
+                    which == 4 -> showRecommendationsBottomSheet()
+                    which == 5 -> showSleepTimerBottomSheet()
+                    which == 6 -> showPlaybackSpeedDialog()
+                    which == 7 -> openEqualizer()
+                    else -> {
+                        val artistIndex = which - 8
+                        artistsList.getOrNull(artistIndex)?.let { artist ->
+                            val images = artist.image
+                            val imgUrl = if (images.isNullOrEmpty()) ""
+                            else images[images.size - 1]?.url ?: ""
+                            startActivity(
+                                Intent(this@MusicOverviewActivity, ArtistProfileActivity::class.java)
+                                    .putExtra(
+                                        "data",
+                                        Gson().toJson(BasicDataRecord(artist.id, artist.name(), "", imgUrl))
+                                    )
+                            )
+                        }
+                    }
+                }
+                dialog.dismiss()
+            }
+            .show()
     }
 
     private fun getMaterialAlertDialogBuilder(
@@ -707,6 +849,33 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         } catch (e: Exception) {
             Log.e(TAG, "Error unbinding service", e)
         }
+    }
+
+    /**
+     * TV support: route remote media keys (play/pause/next/prev/FF/RW) to the
+     * player (TV-PP), and make D-pad center on the play/pause button toggle
+     * playback (TV-PC). Touch behavior is unchanged.
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            // D-pad center on the focused play/pause button acts as click already,
+            // but when nothing is focused, OK toggles playback (TV-PC).
+            if (event.action == android.view.KeyEvent.ACTION_DOWN &&
+                event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER &&
+                currentFocus == null
+            ) {
+                binding?.playPauseImage?.performClick()
+                return true
+            }
+            if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
+                    event, MusicPlayerManager.player
+                )
+            ) {
+                updateSeekbar()
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {
@@ -1282,26 +1451,40 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private fun updateTrackInfo() {
         mHandler.removeCallbacks(mUpdateTimeTask)
         
-        val currentTitle = binding!!.title.text.toString()
-        if (currentTitle != MusicPlayerManager.MUSIC_TITLE) {
-            binding!!.title.text = MusicPlayerManager.MUSIC_TITLE
-            
+        // This tick runs every second: only push text when it really changed.
+        // setText() restarts the marquee even for whitespace-only differences,
+        // which is the "scrolls a few pixels then resets" stutter.
+        val currentTitle = binding!!.title.text.toString().trim()
+        val newTitle = MusicPlayerManager.MUSIC_TITLE?.trim().orEmpty()
+        if (currentTitle != newTitle) {
+            binding!!.title.text = MusicPlayerManager.MUSIC_TITLE?.trim()
+            binding!!.title.isSelected = true
+
             val currentTrackData = MusicPlayerManager.CURRENT_TRACK?.data?.getOrNull(0)
             if (currentTrackData != null && currentTitle.isNotEmpty()) {
                 fetchLyricsForCurrentSong(currentTrackData)
             }
         }
-        
-        if (binding!!.description.text.toString() != MusicPlayerManager.MUSIC_DESCRIPTION) {
-            binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION
+
+        val newDescription = MusicPlayerManager.MUSIC_DESCRIPTION?.trim().orEmpty()
+        if (binding!!.description.text.toString().trim() != newDescription) {
+            binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION?.trim()
+            binding!!.description.isSelected = true
         }
-        if (!MusicPlayerManager.IMAGE_URL.isNullOrBlank()) {
-            Glide.with(binding!!.coverImage)
-                .load(MusicPlayerManager.IMAGE_URL)
-                .placeholder(R.drawable.baseline_album_24)
-                .error(R.drawable.baseline_album_24)
-                .into(binding!!.coverImage)
+        // Same for the cover: Glide re-bind every second re-lays-out the
+        // whole pane, so only load when the URL actually changed.
+        val newCoverUrl = MusicPlayerManager.IMAGE_URL
+        if (!newCoverUrl.isNullOrBlank()) {
+            if (lastNowPlayingCoverUrl != newCoverUrl) {
+                lastNowPlayingCoverUrl = newCoverUrl
+                Glide.with(binding!!.coverImage)
+                    .load(newCoverUrl)
+                    .placeholder(R.drawable.baseline_album_24)
+                    .error(R.drawable.baseline_album_24)
+                    .into(binding!!.coverImage)
+            }
         } else {
+            lastNowPlayingCoverUrl = null
             binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
         val p = MusicPlayerManager.player ?: return
@@ -1316,10 +1499,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             != convertDuration(p.duration)
         ) binding!!.totalDuration.text = convertDuration(p.duration)
 
-        if (p.isPlaying) binding!!.playPauseImage.setImageResource(
-            R.drawable.baseline_pause_24
-        )
-        else binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
+        // Unconditional drawable swaps every second also re-lay-out the
+        // focused play button — only swap on actual state change.
+        val playIconRes =
+            if (p.isPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
+        if (lastPlayPauseIconRes != playIconRes) {
+            lastPlayPauseIconRes = playIconRes
+            binding!!.playPauseImage.setImageResource(playIconRes)
+        }
 
         // ((ApplicationClass)getApplicationContext()).showNotification();
 
@@ -1453,9 +1640,15 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             return
         }
 
-        val bottomSheet = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
         val sheetBinding = RecommendationsBottomSheetBinding.inflate(layoutInflater)
-        bottomSheet.setContentView(sheetBinding.root)
+        val tvDialog = com.harsh.shah.saavnmp3.utils.TvFocusHelper
+            .showCenteredDialogOrNull(this, sheetBinding.root)
+        val bottomSheet = if (tvDialog == null) {
+            BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme).apply {
+                setContentView(sheetBinding.root)
+            }
+        } else null
+        val dismissSheet = { tvDialog?.dismiss() ?: bottomSheet?.dismiss() }
 
         sheetBinding.recSubtitle.text = "Similar to ${currentSong.name()}"
         sheetBinding.loadingProgress.visibility = View.VISIBLE
@@ -1489,18 +1682,27 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                         MusicPlayerManager.MUSIC_ID = MusicPlayerManager.trackQueue!![0]
                         MusicPlayerManager.playTrack()
                     }
-                    bottomSheet.dismiss()
+                    dismissSheet()
                 }
             }
         }
 
-        bottomSheet.show()
+        if (tvDialog != null) {
+            tvDialog.show()
+        } else {
+            bottomSheet!!.show()
+        }
     }
 
     private fun showSleepTimerBottomSheet() {
-        val bottomSheet = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
         val sheetBinding = SleepTimerBottomSheetBinding.inflate(layoutInflater)
-        bottomSheet.setContentView(sheetBinding.root)
+        val tvDialog = com.harsh.shah.saavnmp3.utils.TvFocusHelper
+            .showCenteredDialogOrNull(this, sheetBinding.root)
+        val bottomSheet = if (tvDialog == null) {
+            BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme).apply {
+                setContentView(sheetBinding.root)
+            }
+        } else null
 
         fun refreshTimerUI() {
             if (SleepTimerManager.isTimerActive) {
@@ -1528,7 +1730,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
 
         SleepTimerManager.addListener(timerListener)
-        bottomSheet.setOnDismissListener {
+        tvDialog?.setOnDismissListener {
+            SleepTimerManager.removeListener(timerListener)
+        }
+        bottomSheet?.setOnDismissListener {
             SleepTimerManager.removeListener(timerListener)
         }
 
@@ -1564,7 +1769,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             Toast.makeText(this, "Sleep timer turned off", Toast.LENGTH_SHORT).show()
         }
 
-        bottomSheet.show()
+        if (tvDialog != null) {
+            tvDialog.show()
+        } else {
+            bottomSheet!!.show()
+        }
     }
 
     private fun showPlaybackSpeedDialog() {

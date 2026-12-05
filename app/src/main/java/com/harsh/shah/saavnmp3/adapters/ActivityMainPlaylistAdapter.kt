@@ -44,6 +44,11 @@ class ActivityMainPlaylistAdapter(private val data: MutableList<AlbumItem?>) :
         }
 
         (holder.itemView.findViewById<View?>(R.id.title) as TextView).text = data[position]!!.albumTitle()
+
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
+        }
+
         val imageView = holder.itemView.findViewById<ImageView?>(R.id.imageView)
         val coverUrl = data[position]?.albumCover
         if (imageView != null) {

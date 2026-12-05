@@ -95,6 +95,14 @@ class SettingsActivity : AppCompatActivity() {
             }
         })
 
+        // Autoplay on Android Auto connect
+        binding!!.autoplayOnCarConnect?.setChecked(settingsSharedPrefManager.autoplayOnCarConnect)
+        binding!!.autoplayOnCarConnect?.setOnCheckChangeListener(object : OnCheckChangeListener {
+            override fun onCheckChanged(isChecked: Boolean) {
+                settingsSharedPrefManager.autoplayOnCarConnect = isChecked
+            }
+        })
+
         // Sleep Timer Launcher
         updateSleepTimerText()
         binding!!.sleepTimerSetting?.setOnClickListener {
@@ -335,5 +343,22 @@ class SettingsActivity : AppCompatActivity() {
             set(value) {
                 sharedPreferences.edit { putBoolean("tap_album_lyrics_toggle", value) }
             }
+
+        var autoplayOnCarConnect: Boolean
+            get() = sharedPreferences.getBoolean("autoplay_on_car_connect", false)
+            set(value) {
+                sharedPreferences.edit { putBoolean("autoplay_on_car_connect", value) }
+            }
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
+                event, com.harsh.shah.saavnmp3.utils.MusicPlayerManager.player
+            )
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 }

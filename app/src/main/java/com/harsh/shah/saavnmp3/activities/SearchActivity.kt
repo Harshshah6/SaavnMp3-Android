@@ -633,4 +633,15 @@ class SearchActivity : AppCompatActivity() {
     fun backPress(view: View?) {
         finish()
     }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
+                event, com.harsh.shah.saavnmp3.utils.MusicPlayerManager.player
+            )
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 }

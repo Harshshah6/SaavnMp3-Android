@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dedicated Android TV dimensions (10-foot UI).
+     Used automatically on Leanback/television devices via the
+     values-television qualifier. Phone layouts keep using sdp/ssp;
+     TV layouts use these fixed dp/sp sizes so cards stay consistent
+     on 720p, 1080p and 4K panels (density scaling handles the rest). -->
+<resources>
+    <!-- TV-safe overscan padding for full-screen rows -->
+    <dimen name="tv_screen_padding_horizontal">48dp</dimen>
+    <dimen name="tv_screen_padding_vertical">32dp</dimen>
+    <dimen name="tv_section_spacing">32dp</dimen>
+    <dimen name="tv_row_spacing">24dp</dimen>
+
+    <!-- Music cards: one consistent family across songs / albums / artists.
+         Footprint math (all rows): 188 total = 172 visible card + 8dp gap
+         on each side; 172 = 148 artwork + 12dp padding on each side.
+         Only the artwork treatment differs (rounded square vs circle). -->
+    <dimen name="tv_card_width">188dp</dimen>
+    <dimen name="tv_card_visible_width">172dp</dimen>
+    <dimen name="tv_card_artwork">148dp</dimen>
+    <dimen name="tv_card_radius">16dp</dimen>
+    <dimen name="tv_card_art_radius">14dp</dimen>
+    <dimen name="tv_card_padding">12dp</dimen>
+    <dimen name="tv_card_gap">8dp</dimen>
+    <dimen name="tv_card_title_size">15sp</dimen>
+    <dimen name="tv_card_subtitle_size">13sp</dimen>
+
+    <!-- Playlist rows (two-column grid on TV) -->
+    <dimen name="tv_playlist_thumb">64dp</dimen>
+    <dimen name="tv_playlist_radius">16dp</dimen>
+    <dimen name="tv_playlist_title_size">16sp</dimen>
+    <dimen name="tv_playlist_padding">12dp</dimen>
+
+    <!-- Section headers: readable at 10-foot distance -->
+    <dimen name="tv_section_title_size">20sp</dimen>
+    <dimen name="tv_section_subtitle_size">14sp</dimen>
+
+    <!-- Toolbar: larger than phone so D-pad highlight is obvious -->
+    <dimen name="tv_toolbar_button">48dp</dimen>
+    <dimen name="tv_toolbar_icon_padding">10dp</dimen>
+    <dimen name="tv_app_title_size">22sp</dimen>
+    <dimen name="tv_app_subtitle_size">13sp</dimen>
+
+    <!-- Now Playing (TV): hero artwork + large controls -->
+    <dimen name="tv_now_playing_artwork">400dp</dimen>
+    <dimen name="tv_now_playing_radius">28dp</dimen>
+    <dimen name="tv_now_playing_title">26sp</dimen>
+    <dimen name="tv_now_playing_subtitle">16sp</dimen>
+    <dimen name="tv_now_playing_control">64dp</dimen>
+    <dimen name="tv_now_playing_play">76dp</dimen>
+    <dimen name="tv_now_playing_time">14sp</dimen>
+
+    <!-- Focus animation scale (applied in code, kept here as contract) -->
+    <dimen name="tv_focus_elevation">8dp</dimen>
+</resources>

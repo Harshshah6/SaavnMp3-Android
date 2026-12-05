@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: this app provides audio playback -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

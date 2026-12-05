@@ -88,23 +88,38 @@ class MainActivity : AppCompatActivity() {
         BaseApplicationClass.currentActivity = this
         BaseApplicationClass.updateTheme()
 
-        slidingRootNavBuilder = SlidingRootNavBuilder(this)
-            .withMenuLayout(R.layout.main_drawer_layout)
-            .withContentClickableWhenMenuOpened(false)
-            .withDragDistance(250)
-            .inject()
-        registerBackNavigation()
+        val isTv = com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)
 
-        // Set version text in the drawer layout
-        updateVersionTextInDrawer()
+        if (isTv) {
+            // TV UX: skip the touch-oriented hamburger drawer entirely and use
+            // a top navigation row of standard focusable views instead.
+            setupTvNavigation()
+        } else {
+            slidingRootNavBuilder = SlidingRootNavBuilder(this)
+                .withMenuLayout(R.layout.main_drawer_layout)
+                .withContentClickableWhenMenuOpened(false)
+                .withDragDistance(250)
+                .inject()
+            registerBackNavigation()
 
-        onDrawerItemsClicked()
+            // Set version text in the drawer layout
+            updateVersionTextInDrawer()
+
+            onDrawerItemsClicked()
+        }
+
         setupLanguageFilterChips()
 
-        binding!!.profileIcon.setOnClickListener {
-            slidingRootNavBuilder!!.openMenu(
-                true
-            )
+        if (!isTv) {
+            binding!!.profileIcon.setOnClickListener {
+                slidingRootNavBuilder!!.openMenu(
+                    true
+                )
+            }
+        } else {
+            // On TV the hamburger has no drawer behind it — hide it (and its
+            // card container so no empty circle is left in the toolbar).
+            (binding!!.profileIcon.parent as? View)?.visibility = View.GONE
         }
 
         val span: Int = calculateNoOfColumns(this, 200f)
@@ -202,6 +217,13 @@ class MainActivity : AppCompatActivity() {
         showData()
 
         showSavedLibrariesData()
+
+        if (isTv) {
+            // TV: give the D-pad a visible starting point once rows exist.
+            binding!!.getRoot().post {
+                com.harsh.shah.saavnmp3.utils.TvFocusHelper.requestInitialFocus(binding!!.getRoot())
+            }
+        }
 
         askNotificationPermission()
 
@@ -344,6 +366,40 @@ class MainActivity : AppCompatActivity() {
             }
         } catch (e: PackageManager.NameNotFoundException) {
             Log.e(TAG, "Error getting app version: " + e.message)
+        }
+    }
+
+    /**
+     * TV support: route remote media keys (play/pause/next/prev/FF/RW) to the
+     * player so playback is controllable from the home screen (TV-PP, TV-DP).
+     * No drawer focus interception needed anymore — the TV nav row is part of
+     * the normal view hierarchy so the framework handles D-pad focus natively.
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
+                event, MusicPlayerManager.player
+            )
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * TV-only toolbar buttons — Library and Settings placed after Search so
+     * everything is reachable with the D-pad in one row. Downloads and the
+     * hamburger drawer are not used on TV.
+     */
+    private fun setupTvNavigation() {
+        binding?.tvLibraryButton?.visibility = View.VISIBLE
+        binding?.tvSettingsButton?.visibility = View.VISIBLE
+
+        binding?.tvLibraryButton?.setOnClickListener {
+            startActivity(android.content.Intent(this, SavedLibrariesActivity::class.java))
+        }
+        binding?.tvSettingsButton?.setOnClickListener {
+            startActivity(android.content.Intent(this, SettingsActivity::class.java))
         }
     }
 

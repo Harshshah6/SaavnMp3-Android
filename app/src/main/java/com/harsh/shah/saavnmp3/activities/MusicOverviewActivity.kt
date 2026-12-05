@@ -81,6 +81,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private var currentLyricsList: List<Pair<Long, String>>? = null
     private var lyricsAdapter: LyricsAdapter? = null
     private var currentLyricsRecyclerView: androidx.recyclerview.widget.RecyclerView? = null
+    // Last values pushed by the per-second updateTrackInfo() tick — re-setting
+    // the title/description text (even to an equal string) restarts the
+    // marquee, and re-loading the cover / swapping the play icon every tick
+    // needlessly re-lays-out the Now Playing hierarchy.
+    private var lastNowPlayingCoverUrl: String? = null
+    private var lastPlayPauseIconRes: Int = 0
 
     inner class LyricsAdapter(private val lyrics: List<Pair<Long, String>>) : androidx.recyclerview.widget.RecyclerView.Adapter<LyricsAdapter.ViewHolder>() {
         var activeIndex = -1
@@ -186,6 +192,17 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         binding!!.seekbar.progressTintList = ColorStateList.valueOf(primaryColor)
         binding!!.seekbar.thumbTintList = ColorStateList.valueOf(primaryColor)
         binding!!.trackQuality.setTextColor(primaryColor)
+
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            // TV: small transport buttons need an obvious focus state — scale
+            // up on focus on top of the tv_control_focus ring from the layout.
+            val tvButtonScale = 1.12f
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.shuffleIcon, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.prevIcon, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.playPauseImage, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.nextIcon, tvButtonScale)
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.repeatIcon, tvButtonScale)
+        }
 
         binding!!.title.isSelected = true
         binding!!.description.isSelected = true
@@ -1429,26 +1446,40 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private fun updateTrackInfo() {
         mHandler.removeCallbacks(mUpdateTimeTask)
         
-        val currentTitle = binding!!.title.text.toString()
-        if (currentTitle != MusicPlayerManager.MUSIC_TITLE) {
-            binding!!.title.text = MusicPlayerManager.MUSIC_TITLE
-            
+        // This tick runs every second: only push text when it really changed.
+        // setText() restarts the marquee even for whitespace-only differences,
+        // which is the "scrolls a few pixels then resets" stutter.
+        val currentTitle = binding!!.title.text.toString().trim()
+        val newTitle = MusicPlayerManager.MUSIC_TITLE?.trim().orEmpty()
+        if (currentTitle != newTitle) {
+            binding!!.title.text = MusicPlayerManager.MUSIC_TITLE?.trim()
+            binding!!.title.isSelected = true
+
             val currentTrackData = MusicPlayerManager.CURRENT_TRACK?.data?.getOrNull(0)
             if (currentTrackData != null && currentTitle.isNotEmpty()) {
                 fetchLyricsForCurrentSong(currentTrackData)
             }
         }
-        
-        if (binding!!.description.text.toString() != MusicPlayerManager.MUSIC_DESCRIPTION) {
-            binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION
+
+        val newDescription = MusicPlayerManager.MUSIC_DESCRIPTION?.trim().orEmpty()
+        if (binding!!.description.text.toString().trim() != newDescription) {
+            binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION?.trim()
+            binding!!.description.isSelected = true
         }
-        if (!MusicPlayerManager.IMAGE_URL.isNullOrBlank()) {
-            Glide.with(binding!!.coverImage)
-                .load(MusicPlayerManager.IMAGE_URL)
-                .placeholder(R.drawable.baseline_album_24)
-                .error(R.drawable.baseline_album_24)
-                .into(binding!!.coverImage)
+        // Same for the cover: Glide re-bind every second re-lays-out the
+        // whole pane, so only load when the URL actually changed.
+        val newCoverUrl = MusicPlayerManager.IMAGE_URL
+        if (!newCoverUrl.isNullOrBlank()) {
+            if (lastNowPlayingCoverUrl != newCoverUrl) {
+                lastNowPlayingCoverUrl = newCoverUrl
+                Glide.with(binding!!.coverImage)
+                    .load(newCoverUrl)
+                    .placeholder(R.drawable.baseline_album_24)
+                    .error(R.drawable.baseline_album_24)
+                    .into(binding!!.coverImage)
+            }
         } else {
+            lastNowPlayingCoverUrl = null
             binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
         val p = MusicPlayerManager.player ?: return
@@ -1463,10 +1494,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             != convertDuration(p.duration)
         ) binding!!.totalDuration.text = convertDuration(p.duration)
 
-        if (p.isPlaying) binding!!.playPauseImage.setImageResource(
-            R.drawable.baseline_pause_24
-        )
-        else binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
+        // Unconditional drawable swaps every second also re-lay-out the
+        // focused play button — only swap on actual state change.
+        val playIconRes =
+            if (p.isPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
+        if (lastPlayPauseIconRes != playIconRes) {
+            lastPlayPauseIconRes = playIconRes
+            binding!!.playPauseImage.setImageResource(playIconRes)
+        }
 
         // ((ApplicationClass)getApplicationContext()).showNotification();
 

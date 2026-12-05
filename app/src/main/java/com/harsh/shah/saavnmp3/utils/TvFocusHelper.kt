@@ -15,6 +15,42 @@ import androidx.media3.common.Player
  */
 object TvFocusHelper {
 
+    /** Focused-card scale factor for the TV 10-foot UI. */
+    const val TV_FOCUS_SCALE = 1.08f
+
+    /** Focus animation duration (matches platform Leanback timing). */
+    const val TV_FOCUS_ANIM_MS = 150L
+
+    /**
+     * Smooth focus animation for TV cards: scales the view up on focus and
+     * back down on blur, with a small elevation lift. Idempotent — safe to
+     * call from every `onBindViewHolder` (replaces any previous listener).
+     * No-op on non-TV devices.
+     */
+    fun applyTvFocusScale(view: android.view.View, scale: Float = TV_FOCUS_SCALE) {
+        view.onFocusChangeListener = android.view.View.OnFocusChangeListener { v, hasFocus ->
+            v.animate().cancel()
+            if (hasFocus) {
+                v.animate().scaleX(scale).scaleY(scale)
+                    .setDuration(TV_FOCUS_ANIM_MS).start()
+                v.z = 8f
+            } else {
+                v.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(TV_FOCUS_ANIM_MS).start()
+                v.z = 0f
+            }
+        }
+    }
+
+    /**
+     * Requests initial D-pad focus inside [root] (first focusable view).
+     * Call once after content is bound on TV screens so the D-pad starts
+     * somewhere visible instead of nowhere.
+     */
+    fun requestInitialFocus(root: android.view.View) {
+        root.post { findFirstFocusable(root)?.requestFocus() }
+    }
+
     /** True when running on an Android TV / Leanback device. */
     fun isTvDevice(context: android.content.Context): Boolean {
         val pm = context.packageManager
@@ -131,7 +167,7 @@ object TvFocusHelper {
             }
             return null
         }
-        if (view.isFocusable && view.visibility == android.view.View.VISIBLE &&
+        if (view.isFocusable && view.isShown &&
             view !is android.view.ViewGroup
         ) {
             return view

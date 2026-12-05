@@ -218,6 +218,13 @@ class MainActivity : AppCompatActivity() {
 
         showSavedLibrariesData()
 
+        if (isTv) {
+            // TV: give the D-pad a visible starting point once rows exist.
+            binding!!.getRoot().post {
+                com.harsh.shah.saavnmp3.utils.TvFocusHelper.requestInitialFocus(binding!!.getRoot())
+            }
+        }
+
         askNotificationPermission()
 
         requestStoragePermission =

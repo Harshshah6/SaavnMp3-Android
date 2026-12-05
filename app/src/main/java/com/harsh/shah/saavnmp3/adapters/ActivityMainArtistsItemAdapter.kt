@@ -43,6 +43,10 @@ class ActivityMainArtistsItemAdapter(private val data: MutableList<ArtistsSearch
 
         holder.itemView.findViewById<View>(R.id.artist_name).isSelected = true
         (holder.itemView.findViewById<View?>(R.id.artist_name) as TextView).text = data[position]!!.name()
+
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
+        }
         val imageView = holder.itemView.findViewById<ImageView?>(R.id.artist_img)
         val images = data[position]?.image
         val url = if (images.isNullOrEmpty()) "" else images[images.size - 1]?.url ?: ""

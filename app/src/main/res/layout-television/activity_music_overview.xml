@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dedicated Android TV Now Playing (layout-television qualifier).
+     Same view IDs as phone layouts so MusicOverviewActivity works unchanged:
+     45/55 two-pane, 400dp hero artwork, 26sp title, 64-76dp controls with
+     explicit D-pad focus chains. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:background="?attr/colorSurface"
+    android:paddingHorizontal="@dimen/tv_screen_padding_horizontal"
+    tools:context=".activities.MusicOverviewActivity">
+
+    <LinearLayout
+        android:id="@+id/__toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingVertical="16dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:layout_width="@dimen/tv_toolbar_button"
+            android:layout_height="@dimen/tv_toolbar_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/tv_control_focus"
+            android:onClick="backPress"
+            android:padding="@dimen/tv_toolbar_icon_padding"
+            android:src="@drawable/round_keyboard_arrow_down_24"
+            app:tint="@color/textMain"
+            android:contentDescription="Collapse Player"
+            android:nextFocusDown="@id/shuffle_icon" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/lyrics_icon"
+            android:visibility="gone"
+            android:layout_width="@dimen/tv_toolbar_button"
+            android:layout_height="@dimen/tv_toolbar_button"
+            android:layout_marginStart="8dp"
+            android:padding="@dimen/tv_toolbar_icon_padding"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/tv_control_focus"
+            android:src="@drawable/baseline_lyrics_24"
+            app:tint="@color/textMain"
+            android:contentDescription="Lyrics" />
+
+        <ImageView
+            android:id="@+id/share_icon"
+            android:layout_width="@dimen/tv_toolbar_button"
+            android:layout_height="@dimen/tv_toolbar_button"
+            android:layout_marginStart="8dp"
+            android:padding="@dimen/tv_toolbar_icon_padding"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/tv_control_focus"
+            android:src="@drawable/share_24px"
+            app:tint="@color/textMain"
+            android:contentDescription="Share" />
+
+        <ImageView
+            android:id="@+id/queue_icon"
+            android:layout_width="@dimen/tv_toolbar_button"
+            android:layout_height="@dimen/tv_toolbar_button"
+            android:layout_marginStart="8dp"
+            android:padding="@dimen/tv_toolbar_icon_padding"
+            android:src="@drawable/ic_queue_music"
+            android:contentDescription="Queue"
+            android:focusable="true"
+            android:clickable="true"
+            android:background="@drawable/tv_control_focus"
+            app:tint="@color/textMain" />
+
+        <ImageView
+            android:id="@+id/more_icon"
+            android:layout_width="@dimen/tv_toolbar_button"
+            android:layout_height="@dimen/tv_toolbar_button"
+            android:layout_marginStart="8dp"
+            android:padding="@dimen/tv_toolbar_icon_padding"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/tv_control_focus"
+            android:src="@drawable/more_vert_24px"
+            app:tint="@color/textMain"
+            android:contentDescription="More Options" />
+
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guideline_vertical_50"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.45" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/coverImageCard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_margin="24dp"
+        android:focusable="true"
+        android:clickable="true"
+        android:nextFocusRight="@id/title"
+        android:nextFocusDown="@id/shuffle_icon"
+        app:cardCornerRadius="@dimen/tv_now_playing_radius"
+        app:cardElevation="8dp"
+        app:strokeWidth="0dp"
+        app:cardBackgroundColor="@android:color/transparent"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constrainedWidth="true"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintWidth_max="@dimen/tv_now_playing_artwork"
+        app:layout_constraintHeight_max="@dimen/tv_now_playing_artwork"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintVertical_bias="0.5"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/guideline_vertical_50"
+        app:layout_constraintTop_toBottomOf="@id/__toolbar"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <ImageView
+            android:id="@+id/coverImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:contentDescription="Album Art" />
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/lyrics_recycler"
+        android:visibility="gone"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_margin="24dp"
+        android:clipToPadding="false"
+        android:paddingTop="32dp"
+        android:paddingBottom="32dp"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none"
+        android:overScrollMode="never"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/guideline_vertical_50"
+        app:layout_constraintTop_toBottomOf="@id/__toolbar"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/right_pane_scroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:overScrollMode="never"
+        app:layout_constraintStart_toEndOf="@id/guideline_vertical_50"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/__toolbar"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:paddingVertical="24dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintWidth_max="560dp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="start"
+                    android:maxLines="2"
+                    android:text="loading..."
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/tv_now_playing_title"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:nextFocusLeft="@id/coverImageCard"
+                    android:nextFocusDown="@id/description" />
+
+                <TextView
+                    android:id="@+id/description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:gravity="start"
+                    android:maxLines="2"
+                    android:text="..."
+                    android:textColor="@color/textSec"
+                    android:textSize="@dimen/tv_now_playing_subtitle"
+                    android:fontFamily="@font/avenir_next_regular"
+                    android:nextFocusUp="@id/title"
+                    android:nextFocusDown="@id/seekbar" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardCornerRadius="999dp"
+                    app:strokeWidth="0dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest">
+
+                    <TextView
+                        android:id="@+id/track_quality"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:focusable="true"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="8dp"
+                        android:fontFamily="@font/avenir_next_bold"
+                        android:text="320 KBPS"
+                        android:textColor="?attr/colorPrimary"
+                        android:textSize="@dimen/tv_now_playing_time" />
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.harsh.shah.saavnmp3.utils.customview.WavySeekBar
+                    android:id="@+id/seekbar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:minHeight="48dp"
+                    android:focusable="true"
+                    android:progressTint="?attr/colorPrimary"
+                    android:thumbTint="?attr/colorPrimary"
+                    android:nextFocusUp="@id/description"
+                    android:nextFocusDown="@id/shuffle_icon" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="4dp">
+
+                    <TextView
+                        android:id="@+id/elapsedDuration"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="00:00"
+                        android:fontFamily="@font/avenir_next_regular"
+                        android:textColor="@color/textSec"
+                        android:textSize="@dimen/tv_now_playing_time" />
+
+                    <TextView
+                        android:id="@+id/totalDuration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="00:00"
+                        android:fontFamily="@font/avenir_next_regular"
+                        android:textColor="@color/textSec"
+                        android:textSize="@dimen/tv_now_playing_time" />
+
+                </LinearLayout>
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp">
+
+                    <ImageView
+                        android:id="@+id/shuffle_icon"
+                        android:layout_width="@dimen/tv_now_playing_control"
+                        android:layout_height="@dimen/tv_now_playing_control"
+                        android:padding="14dp"
+                        android:src="@drawable/shuffle_24px"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:background="@drawable/tv_control_focus"
+                        app:tint="@color/textSec"
+                        android:contentDescription="Shuffle"
+                        android:nextFocusUp="@id/seekbar"
+                        android:nextFocusRight="@id/prevIcon"
+                        android:layout_marginEnd="12dp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/prevIcon"
+                        app:layout_constraintHorizontal_chainStyle="packed"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <ImageView
+                        android:id="@+id/prevIcon"
+                        android:layout_width="@dimen/tv_now_playing_control"
+                        android:layout_height="@dimen/tv_now_playing_control"
+                        android:padding="14dp"
+                        android:src="@drawable/skip_previous_24px"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/tv_control_focus"
+                        app:tint="@color/textMain"
+                        android:contentDescription="Previous Track"
+                        android:nextFocusLeft="@id/shuffle_icon"
+                        android:nextFocusRight="@id/play_pause_image"
+                        android:layout_marginEnd="12dp"
+                        app:layout_constraintBottom_toBottomOf="@id/__play_pause_icon_bg"
+                        app:layout_constraintEnd_toStartOf="@id/__play_pause_icon_bg"
+                        app:layout_constraintStart_toEndOf="@id/shuffle_icon"
+                        app:layout_constraintTop_toTopOf="@id/__play_pause_icon_bg" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/__play_pause_icon_bg"
+                        android:layout_width="@dimen/tv_now_playing_play"
+                        android:layout_height="@dimen/tv_now_playing_play"
+                        android:layout_marginEnd="12dp"
+                        app:cardElevation="8dp"
+                        app:cardBackgroundColor="?attr/colorPrimary"
+                        app:cardCornerRadius="999dp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/nextIcon"
+                        app:layout_constraintStart_toEndOf="@id/prevIcon"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:id="@+id/play_pause_image"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:focusable="true"
+                            android:padding="18dp"
+                            android:src="@drawable/play_arrow_24px"
+                            android:clickable="true"
+                            android:background="@drawable/tv_play_focus"
+                            android:nextFocusLeft="@id/prevIcon"
+                            android:nextFocusRight="@id/nextIcon"
+                            app:tint="?attr/colorOnPrimary"
+                            android:contentDescription="Play/Pause" />
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <ImageView
+                        android:id="@+id/nextIcon"
+                        android:layout_width="@dimen/tv_now_playing_control"
+                        android:layout_height="@dimen/tv_now_playing_control"
+                        android:padding="14dp"
+                        android:src="@drawable/skip_next_24px"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/tv_control_focus"
+                        app:tint="@color/textMain"
+                        android:contentDescription="Next Track"
+                        android:nextFocusLeft="@id/play_pause_image"
+                        android:nextFocusRight="@id/repeat_icon"
+                        android:layout_marginEnd="12dp"
+                        app:layout_constraintBottom_toBottomOf="@id/__play_pause_icon_bg"
+                        app:layout_constraintEnd_toStartOf="@id/repeat_icon"
+                        app:layout_constraintStart_toEndOf="@id/__play_pause_icon_bg"
+                        app:layout_constraintTop_toTopOf="@id/__play_pause_icon_bg" />
+
+                    <ImageView
+                        android:id="@+id/repeat_icon"
+                        android:layout_width="@dimen/tv_now_playing_control"
+                        android:layout_height="@dimen/tv_now_playing_control"
+                        android:padding="14dp"
+                        android:src="@drawable/repeat_24px"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/tv_control_focus"
+                        app:tint="@color/textSec"
+                        android:contentDescription="Repeat"
+                        android:nextFocusLeft="@id/nextIcon"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toEndOf="@id/nextIcon"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

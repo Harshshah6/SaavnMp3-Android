@@ -220,6 +220,53 @@
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
+                <!-- Trending Today Section -->
+                <LinearLayout
+                    android:id="@+id/trending_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_12sdp"
+                    android:orientation="vertical"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:includeFontPadding="false"
+                            android:text="Trending Today"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_16ssp" />
+
+                        <ImageView
+                            android:layout_width="@dimen/_18sdp"
+                            android:layout_height="@dimen/_18sdp"
+                            android:contentDescription="Trending"
+                            android:src="@drawable/bolt_24px"
+                            app:tint="?attr/colorPrimary" />
+
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/trending_recycler_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:orientation="horizontal"
+                        android:scrollbars="none"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                        tools:listitem="@layout/activity_main_songs_item" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/recently_played_section"
                     android:layout_width="match_parent"
@@ -230,7 +277,7 @@
                     tools:visibility="visible"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
+                    app:layout_constraintTop_toBottomOf="@id/trending_section">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -445,6 +492,52 @@
                         app:spanCount="3"
                         tools:itemCount="10"
                         tools:listitem="@layout/activity_main_playlist_item" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/top_charts_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:layout_marginBottom="@dimen/_16sdp"
+                    android:orientation="vertical"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/__popular_playlists_section">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:includeFontPadding="false"
+                            android:text="Top Charts"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_16ssp" />
+
+                        <ImageView
+                            android:layout_width="@dimen/_18sdp"
+                            android:layout_height="@dimen/_18sdp"
+                            android:contentDescription="Charts"
+                            android:src="@drawable/ic_history"
+                            app:tint="?attr/colorPrimary" />
+
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/charts_recycler_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:orientation="horizontal"
+                        android:scrollbars="none"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                        tools:listitem="@layout/activity_main_songs_item" />
                 </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>

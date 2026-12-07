@@ -1,23 +1,18 @@
 package com.harsh.shah.saavnmp3.network
 
 import android.content.Context
-import android.net.Uri
+import android.util.Log
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.network.utility.RequestNetworkController
+import org.json.JSONObject
 
-class ApiManager(context: Context?) {
+class ApiManager(private val context: Context?) {
     private val requestNetwork: RequestNetwork = RequestNetwork(context)
 
     fun globalSearch(text: String?, listener: RequestNetwork.RequestListener?) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["query"] = Uri.encode(text)
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SEARCH_URL,
-            "",
-            listener
-        )
+        queryMap["query"] = text ?: ""
+        request("search", queryMap, listener)
     }
 
     fun searchSongs(
@@ -25,16 +20,10 @@ class ApiManager(context: Context?) {
         listener: RequestNetwork.RequestListener
     ) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["query"] = Uri.encode(query)
+        queryMap["query"] = query
         if (page != null) queryMap["page"] = page
         if (limit != null) queryMap["limit"] = limit
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SEARCH_URL + SONGS,
-            "",
-            listener
-        )
+        request("search/songs", queryMap, listener)
     }
 
     fun searchAlbums(
@@ -42,16 +31,10 @@ class ApiManager(context: Context?) {
         listener: RequestNetwork.RequestListener
     ) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["query"] = Uri.encode(query)
+        queryMap["query"] = query
         if (page != null) queryMap["page"] = page
         if (limit != null) queryMap["limit"] = limit
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SEARCH_URL + ALBUMS,
-            "",
-            listener
-        )
+        request("search/albums", queryMap, listener)
     }
 
     fun searchArtists(
@@ -59,16 +42,10 @@ class ApiManager(context: Context?) {
         listener: RequestNetwork.RequestListener
     ) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["query"] = Uri.encode(query)
+        queryMap["query"] = query
         if (page != null) queryMap["page"] = page
         if (limit != null) queryMap["limit"] = limit
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SEARCH_URL + ARTISTS,
-            "",
-            listener
-        )
+        request("search/artists", queryMap, listener)
     }
 
     fun searchPlaylists(
@@ -76,59 +53,32 @@ class ApiManager(context: Context?) {
         listener: RequestNetwork.RequestListener
     ) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["query"] = Uri.encode(query)
+        queryMap["query"] = query
         if (page != null) queryMap["page"] = page
         if (limit != null) queryMap["limit"] = limit
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SEARCH_URL + PLAYLISTS,
-            "",
-            listener
-        )
+        request("search/playlists", queryMap, listener)
     }
 
     fun retrieveSongsByIds(ids: String, listener: RequestNetwork.RequestListener?) {
         val queryMap = HashMap<String?, Any?>()
         queryMap["ids"] = ids
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SONGS_URL,
-            "",
-            listener
-        )
+        request("songs", queryMap, listener)
     }
 
     fun retrieveSongByLink(link: String, listener: RequestNetwork.RequestListener?) {
         val queryMap = HashMap<String?, Any?>()
         queryMap["link"] = link
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            SONGS_URL,
-            "",
-            listener
-        )
+        request("songs", queryMap, listener)
     }
 
     fun retrieveSongById(id: String, lyrics: Boolean?, listener: RequestNetwork.RequestListener?) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["lyrics"] = lyrics
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            "$SONGS_URL/$id",
-            "",
-            listener
-        )
+        if (lyrics != null) queryMap["lyrics"] = lyrics
+        request("songs/$id", queryMap, listener)
     }
 
     fun retrieveLyricsById(id: String, listener: RequestNetwork.RequestListener?) {
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET, "$SONGS_URL/$id/lyrics", "",
-            listener
-        )
+        request("songs/$id/lyrics", null, listener)
     }
 
     fun retrieveSongSuggestions(
@@ -137,36 +87,20 @@ class ApiManager(context: Context?) {
         listener: RequestNetwork.RequestListener?
     ) {
         val queryMap = HashMap<String?, Any?>()
-        queryMap["limit"] = limit
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET, "$SONGS_URL/$id/suggestions", "",
-            listener
-        )
+        if (limit != null) queryMap["limit"] = limit
+        request("songs/$id/suggestions", queryMap, listener)
     }
 
     fun retrieveAlbumById(id: String, listener: RequestNetwork.RequestListener?) {
         val queryMap = HashMap<String?, Any?>()
         queryMap["id"] = id
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            ALBUMS_URL,
-            "",
-            listener
-        )
+        request("albums", queryMap, listener)
     }
 
     fun retrieveAlbumByLink(link: String, listener: RequestNetwork.RequestListener?) {
         val queryMap = HashMap<String?, Any?>()
         queryMap["link"] = link
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            ALBUMS_URL,
-            "",
-            listener
-        )
+        request("albums", queryMap, listener)
     }
 
     fun retrieveArtistsById(
@@ -182,13 +116,7 @@ class ApiManager(context: Context?) {
         if (sortBy != null) queryMap["sortBy"] = sortBy
         if (sortOrder != null) queryMap["sortOrder"] = sortOrder
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            ARTISTS_URL,
-            "",
-            listener
-        )
+        request("artists", queryMap, listener)
     }
 
     fun retrieveArtistsByLink(
@@ -202,14 +130,9 @@ class ApiManager(context: Context?) {
         if (songCount != null) queryMap["songCount"] = songCount
         if (albumCount != null) queryMap["albumCount"] = albumCount
         if (sortBy != null) queryMap["sortBy"] = sortBy
+        if (sortOrder != null) queryMap["sortOrder"] = sortOrder
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            ARTISTS_URL,
-            "",
-            listener
-        )
+        request("artists", queryMap, listener)
     }
 
     fun retrieveArtistById(
@@ -224,13 +147,7 @@ class ApiManager(context: Context?) {
         if (sortBy != null) queryMap["sortBy"] = sortBy.name
         if (sortOrder != null) queryMap["sortOrder"] = sortOrder.name
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            "$ARTISTS_URL/$id",
-            "",
-            listener
-        )
+        request("artists/$id", queryMap, listener)
     }
 
     fun retrieveArtistSongs(
@@ -241,11 +158,7 @@ class ApiManager(context: Context?) {
         if (page != null) queryMap["page"] = page
         if (sortBy != null) queryMap["sortBy"] = sortBy.name
         if (sortOrder != null) queryMap["sortOrder"] = sortOrder.name
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET, "$ARTISTS_URL/$id/songs", "",
-            listener
-        )
+        request("artists/$id/songs", queryMap, listener)
     }
 
     fun retrieveArtistAlbums(
@@ -256,12 +169,7 @@ class ApiManager(context: Context?) {
         if (page != null) queryMap["page"] = page
         if (sortBy != null) queryMap["sortBy"] = sortBy.name
         if (sortOrder != null) queryMap["sortOrder"] = sortOrder.name
-
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET, "$ARTISTS_URL/$id/albums", "",
-            listener
-        )
+        request("artists/$id/albums", queryMap, listener)
     }
 
     fun retrievePlaylistById(
@@ -273,13 +181,7 @@ class ApiManager(context: Context?) {
         if (page != null) queryMap["page"] = page
         if (limit != null) queryMap["limit"] = limit
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            PLAYLISTS_URL,
-            "",
-            listener
-        )
+        request("playlists", queryMap, listener)
     }
 
     fun retrievePlaylistByLink(
@@ -291,10 +193,49 @@ class ApiManager(context: Context?) {
         if (page != null) queryMap["page"] = page
         if (limit != null) queryMap["limit"] = limit
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
+        request("playlists", queryMap, listener)
+    }
+
+    /**
+     * Currently trending content. `language` is required by the API.
+     * @param type one of "song", "album" or "playlist" (defaults to "song")
+     */
+    fun retrieveTrending(
+        type: String?,
+        language: String,
+        listener: RequestNetwork.RequestListener?
+    ) {
+        val queryMap = HashMap<String?, Any?>()
+        queryMap["language"] = language
+        if (!type.isNullOrBlank()) queryMap["type"] = type
+        request("trending", queryMap, listener)
+    }
+
+    /** Editorial charts. Each chart can be opened as a playlist by its id. */
+    fun retrieveCharts(listener: RequestNetwork.RequestListener?) {
+        request("charts", null, listener)
+    }
+
+    /**
+     * Pings a server without any failover so the settings screen can report
+     * whether a URL is actually reachable.
+     */
+    fun testServer(baseUrl: String, listener: RequestNetwork.RequestListener?) {
+        if (listener == null) return
+        if (!ServerConfig.isValidBaseUrl(baseUrl)) {
+            listener.onErrorResponse(null, "Invalid server URL")
+            return
+        }
+
+        val queryMap = HashMap<String?, Any?>()
+        queryMap["query"] = "test"
+        queryMap["limit"] = 1
+
+        val testNetwork = RequestNetwork(context)
+        testNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
+        testNetwork.startRequestNetwork(
             RequestNetworkController.GET,
-            PLAYLISTS_URL,
+            ServerConfig.normalizeBaseUrl(baseUrl) + "search/songs",
             "",
             listener
         )
@@ -313,11 +254,7 @@ class ApiManager(context: Context?) {
         if (sortBy != null) queryMap["sortBy"] = sortBy.name
         if (sortOrder != null) queryMap["sortOrder"] = sortOrder.name
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            "$ARTISTS_URL/$artistId/songs", "", requestListener
-        )
+        request("artists/$artistId/songs", queryMap, requestListener)
     }
 
     fun retrieveArtistSongs(artistId: String, requestListener: RequestNetwork.RequestListener?) {
@@ -333,11 +270,7 @@ class ApiManager(context: Context?) {
         if (sortBy != null) queryMap["sortBy"] = sortBy.name
         if (sortOrder != null) queryMap["sortOrder"] = sortOrder.name
 
-        requestNetwork.setParams(queryMap, RequestNetworkController.REQUEST_PARAM)
-        requestNetwork.startRequestNetwork(
-            RequestNetworkController.GET,
-            "$ARTISTS_URL/$artistId/albums", "", requestListener
-        )
+        request("artists/$artistId/albums", queryMap, requestListener)
     }
 
     fun retrieveArtistAlbums(
@@ -346,6 +279,101 @@ class ApiManager(context: Context?) {
         requestListener: RequestNetwork.RequestListener?
     ) {
         retrieveArtistAlbums(artistId, page, null, null, requestListener)
+    }
+
+    private fun request(
+        path: String,
+        params: HashMap<String?, Any?>?,
+        listener: RequestNetwork.RequestListener?
+    ) {
+        if (listener == null) {
+            Log.w(TAG, "Skipping request without a listener: $path")
+            return
+        }
+
+        val baseUrls = ServerConfig.getBaseUrls(context)
+        if (baseUrls.isEmpty()) {
+            listener.onErrorResponse(null, "No API server configured")
+            return
+        }
+        executeWithFailover(path, params, baseUrls, 0, listener)
+    }
+
+    /**
+     * Tries [path] against [baseUrls] in order. A server is skipped when the
+     * request throws, when the body is not JSON at all, or when the API reports
+     * `success: false`. On the last server a valid JSON error is forwarded to
+     * the caller so its existing error UI can still show the server message,
+     * while a broken (non-JSON/blank) body is reported as an error instead of
+     * being handed to Gson.
+     */
+    private fun executeWithFailover(
+        path: String,
+        params: HashMap<String?, Any?>?,
+        baseUrls: List<String>,
+        index: Int,
+        listener: RequestNetwork.RequestListener
+    ) {
+        val baseUrl = baseUrls[index]
+        val wrappedListener = object : RequestNetwork.RequestListener {
+            override fun onResponse(
+                tag: String?,
+                response: String?,
+                responseHeaders: HashMap<String?, Any?>?
+            ) {
+                val json = parseApiResponse(response)
+                val success = json?.optBoolean("success", false) == true
+
+                if ((json == null || !success) && index < baseUrls.lastIndex) {
+                    Log.w(TAG, "Server $baseUrl returned an unusable response, trying next")
+                    if (json == null) ServerConfig.markBaseUrlFailure(baseUrl)
+                    executeWithFailover(path, params, baseUrls, index + 1, listener)
+                    return
+                }
+
+                if (json == null) {
+                    ServerConfig.markBaseUrlFailure(baseUrl)
+                    listener.onErrorResponse(tag, "Server returned an invalid response")
+                    return
+                }
+
+                if (success) {
+                    ServerConfig.markBaseUrlSuccess(baseUrl)
+                }
+                listener.onResponse(tag, response, responseHeaders)
+            }
+
+            override fun onErrorResponse(tag: String?, message: String?) {
+                if (index < baseUrls.lastIndex) {
+                    Log.w(TAG, "Server $baseUrl failed ($message), trying next")
+                    ServerConfig.markBaseUrlFailure(baseUrl)
+                    executeWithFailover(path, params, baseUrls, index + 1, listener)
+                } else {
+                    listener.onErrorResponse(tag, message)
+                }
+            }
+        }
+
+        requestNetwork.setParams(params, RequestNetworkController.REQUEST_PARAM)
+        requestNetwork.startRequestNetwork(
+            RequestNetworkController.GET,
+            baseUrl + path,
+            "",
+            wrappedListener
+        )
+    }
+
+    /**
+     * Returns the parsed JSON object for a response body, or null when the body
+     * is empty, HTML, or otherwise not a JSON object.
+     */
+    private fun parseApiResponse(response: String?): JSONObject? {
+        if (response.isNullOrBlank()) return null
+        return try {
+            JSONObject(response.trim())
+        } catch (e: Exception) {
+            null
+        }
     }
 
     enum class SortBy {
@@ -360,15 +388,14 @@ class ApiManager(context: Context?) {
     }
 
     companion object {
-        const val BASE_URL = "https://melotune.harshbits.com/api/"
-        const val SEARCH_URL: String = BASE_URL + "search"
-        const val SONGS = "/songs"
-        const val ALBUMS = "/albums"
-        const val ARTISTS = "/artists"
-        const val PLAYLISTS = "/playlists"
-        const val SONGS_URL: String = BASE_URL + "songs"
-        const val ALBUMS_URL: String = BASE_URL + "albums"
-        const val ARTISTS_URL: String = BASE_URL + "artists"
-        const val PLAYLISTS_URL: String = BASE_URL + "playlists"
+        private const val TAG = "ApiManager"
+
+        @Deprecated("Use ServerConfig.DEFAULT_BASE_URL")
+        const val BASE_URL = ServerConfig.DEFAULT_BASE_URL
+
+        const val SONGS = "songs"
+        const val ALBUMS = "albums"
+        const val ARTISTS = "artists"
+        const val PLAYLISTS = "playlists"
     }
 }

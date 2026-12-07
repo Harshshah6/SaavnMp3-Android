@@ -401,7 +401,100 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3. Storage & Cache Card -->
+            <!-- 3. Network & API Card -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Network &amp; API"
+                android:paddingHorizontal="@dimen/_4sdp"
+                android:paddingTop="@dimen/_4sdp"
+                android:paddingBottom="@dimen/_6sdp"
+                android:textColor="?attr/colorPrimary"
+                android:fontFamily="@font/avenir_next_bold"
+                android:textSize="@dimen/_13ssp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                android:layout_marginBottom="@dimen/_12sdp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="@dimen/_6sdp">
+
+                    <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                        android:id="@+id/auto_server_failover"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:textHead="Automatic Server Failover"
+                        app:textOff="Only the primary server is used."
+                        app:textOn="Switches to your backup and Melotune's default server when the primary is unreachable." />
+
+                    <com.google.android.material.divider.MaterialDivider
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        app:dividerColor="?attr/colorOutlineVariant"
+                        android:layout_marginVertical="@dimen/_4sdp"
+                        android:layout_marginHorizontal="@dimen/_12sdp" />
+
+                    <LinearLayout
+                        android:id="@+id/server_settings"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_14sdp"
+                        android:paddingVertical="@dimen/_10sdp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="API Server"
+                                android:fontFamily="@font/avenir_next_bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="@dimen/_13ssp" />
+
+                            <TextView
+                                android:id="@+id/server_status_text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="@font/avenir_next_regular"
+                                android:text="https://melotune.harshbits.com/api/"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:textSize="@dimen/_10ssp" />
+
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="API Server"
+                            android:src="@drawable/website"
+                            app:tint="?attr/colorPrimary" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 4. Storage & Cache Card -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

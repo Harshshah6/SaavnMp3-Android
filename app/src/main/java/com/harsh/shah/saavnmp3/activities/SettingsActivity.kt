@@ -11,16 +11,22 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.harsh.shah.saavnmp3.BaseApplicationClass
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.databinding.ActivitySettingsBinding
+import com.harsh.shah.saavnmp3.databinding.DialogServerSettingsBinding
+import com.harsh.shah.saavnmp3.network.ApiManager
+import com.harsh.shah.saavnmp3.network.ServerConfig
+import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch.OnCheckChangeListener
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.ThemeManager
 import androidx.core.content.edit
+import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.harsh.shah.saavnmp3.databinding.SleepTimerBottomSheetBinding
 import com.harsh.shah.saavnmp3.utils.SleepTimerManager
 import android.widget.Toast
+import org.json.JSONObject
 
 class SettingsActivity : AppCompatActivity() {
     var binding: ActivitySettingsBinding? = null
@@ -94,6 +100,19 @@ class SettingsActivity : AppCompatActivity() {
                 settingsSharedPrefManager.tapAlbumLyricsToggle = isChecked
             }
         })
+
+        // Server & API failover
+        binding!!.autoServerFailover?.setChecked(ServerConfig.isAutoFailoverEnabled(this))
+        binding!!.autoServerFailover?.setOnCheckChangeListener(object : OnCheckChangeListener {
+            override fun onCheckChanged(isChecked: Boolean) {
+                ServerConfig.setAutoFailoverEnabled(this@SettingsActivity, isChecked)
+                updateServerSettingsSummary()
+            }
+        })
+        binding!!.serverSettings?.setOnClickListener {
+            showServerSettingsDialog()
+        }
+        updateServerSettingsSummary()
 
         // Sleep Timer Launcher
         updateSleepTimerText()
@@ -260,9 +279,130 @@ class SettingsActivity : AppCompatActivity() {
         bottomSheet.show()
     }
 
+    private fun updateServerSettingsSummary() {
+        val primary = ServerConfig.getPrimaryBaseUrl(this)
+        val backup = ServerConfig.getBackupBaseUrl(this)
+        val auto = ServerConfig.isAutoFailoverEnabled(this)
+
+        val summary = buildString {
+            append(primary)
+            if (backup != null) {
+                append("\nBackup: ")
+                append(backup)
+            }
+            append("\n")
+            append(if (auto) "Automatic failover is on" else "Automatic failover is off")
+        }
+        binding?.serverStatusText?.text = summary
+        binding?.autoServerFailover?.setChecked(auto)
+    }
+
+    private fun showServerSettingsDialog() {
+        val dialogBinding = DialogServerSettingsBinding.inflate(layoutInflater)
+        dialogBinding.primaryUrlInput.setText(ServerConfig.getPrimaryBaseUrl(this))
+        dialogBinding.backupUrlInput.setText(ServerConfig.getBackupBaseUrl(this) ?: "")
+        dialogBinding.autoFailoverSwitch.isChecked = ServerConfig.isAutoFailoverEnabled(this)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("API Server & Fallback")
+            .setView(dialogBinding.root)
+            .setPositiveButton("Save", null)
+            .setNegativeButton("Cancel", null)
+            .create()
+
+        fun showStatus(message: String, isError: Boolean) {
+            dialogBinding.testStatusText.text = message
+            val colorRes = if (isError) android.R.color.holo_red_dark
+            else android.R.color.holo_green_dark
+            dialogBinding.testStatusText.setTextColor(
+                ContextCompat.getColor(this@SettingsActivity, colorRes)
+            )
+        }
+
+        dialogBinding.resetServerButton.setOnClickListener {
+            dialogBinding.primaryUrlInput.setText(ServerConfig.DEFAULT_BASE_URL)
+            dialogBinding.backupUrlInput.setText("")
+            dialogBinding.autoFailoverSwitch.isChecked = true
+            dialogBinding.primaryUrlLayout.error = null
+            dialogBinding.backupUrlLayout.error = null
+            showStatus("Defaults restored. Tap Save to apply.", false)
+        }
+
+        dialogBinding.testServerButton.setOnClickListener {
+            val url = dialogBinding.primaryUrlInput.text?.toString()
+            val error = ServerConfig.validateBaseUrl(url)
+            if (error != null) {
+                dialogBinding.primaryUrlLayout.error = error
+                return@setOnClickListener
+            }
+            dialogBinding.primaryUrlLayout.error = null
+            showStatus("Testing ${ServerConfig.normalizeBaseUrl(url)} ...", false)
+
+            ApiManager(this).testServer(
+                url.orEmpty(),
+                object : RequestNetwork.RequestListener {
+                    override fun onResponse(
+                        tag: String?,
+                        response: String?,
+                        responseHeaders: HashMap<String?, Any?>?
+                    ) {
+                        val ok = runCatching {
+                            JSONObject(response.orEmpty()).optBoolean("success", false)
+                        }.getOrDefault(false)
+                        if (ok) {
+                            showStatus("Connected successfully.", false)
+                        } else {
+                            showStatus("Server responded, but the API payload was not valid.", true)
+                        }
+                    }
+
+                    override fun onErrorResponse(tag: String?, message: String?) {
+                        showStatus("Connection failed: ${message ?: "unknown error"}", true)
+                    }
+                })
+        }
+
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                .setOnClickListener {
+                    val primaryError = ServerConfig.validateBaseUrl(
+                        dialogBinding.primaryUrlInput.text?.toString()
+                    )
+                    if (primaryError != null) {
+                        dialogBinding.primaryUrlLayout.error = primaryError
+                        return@setOnClickListener
+                    }
+
+                    val backup = dialogBinding.backupUrlInput.text?.toString()?.trim().orEmpty()
+                    val backupError = if (backup.isEmpty()) null
+                    else ServerConfig.validateBaseUrl(backup)
+                    if (backupError != null) {
+                        dialogBinding.backupUrlLayout.error = backupError
+                        return@setOnClickListener
+                    }
+
+                    ServerConfig.setPrimaryBaseUrl(
+                        this,
+                        dialogBinding.primaryUrlInput.text?.toString().orEmpty()
+                    )
+                    ServerConfig.setBackupBaseUrl(this, backup)
+                    ServerConfig.setAutoFailoverEnabled(
+                        this,
+                        dialogBinding.autoFailoverSwitch.isChecked
+                    )
+                    updateServerSettingsSummary()
+                    Toast.makeText(this, "Server settings saved", Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                }
+        }
+
+        dialog.show()
+    }
+
     override fun onResume() {
         super.onResume()
         updateSleepTimerText()
+        updateServerSettingsSummary()
         MiniPlayerHelper.onActivityResume(this)
     }
 

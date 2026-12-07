@@ -20,7 +20,7 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.google.gson.Gson
 import com.harsh.shah.saavnmp3.R
-import com.harsh.shah.saavnmp3.network.ApiManager
+import com.harsh.shah.saavnmp3.network.ServerConfig
 import com.harsh.shah.saavnmp3.records.SongResponse
 import com.harsh.shah.saavnmp3.records.SongResponse.Song
 import com.harsh.shah.saavnmp3.services.DownloadCancelReceiver
@@ -496,21 +496,24 @@ object TrackDownloader {
 
         // If audioUrl is blank and song id is available, resolve it synchronously
         if (audioUrl.isBlank() && !song.id.isNullOrBlank()) {
-            runCatching {
-                val url = "${ApiManager.SONGS_URL}/${song.id}"
-                val connection = URL(url).openConnection()
-                connection.connectTimeout = 8000
-                connection.readTimeout = 8000
-                val json = connection.getInputStream().bufferedReader().use { it.readText() }
-                val fetchedResponse = Gson().fromJson(json, SongResponse::class.java)
-                val fetchedSong = fetchedResponse.data?.firstOrNull()
-                if (fetchedSong != null) {
-                    resolvedSong = fetchedSong
-                    audioUrl = fetchedSong.downloadUrl?.lastOrNull()?.url ?: ""
-                    if (imageUrl.isBlank()) {
-                        imageUrl = fetchedSong.image?.lastOrNull()?.url ?: ""
+            for (baseUrl in ServerConfig.getBaseUrls(context)) {
+                runCatching {
+                    val url = "${baseUrl}songs/${song.id}"
+                    val connection = URL(url).openConnection()
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 8000
+                    val json = connection.getInputStream().bufferedReader().use { it.readText() }
+                    val fetchedResponse = Gson().fromJson(json, SongResponse::class.java)
+                    val fetchedSong = fetchedResponse.data?.firstOrNull()
+                    if (fetchedSong != null) {
+                        resolvedSong = fetchedSong
+                        audioUrl = fetchedSong.downloadUrl?.lastOrNull()?.url ?: ""
+                        if (imageUrl.isBlank()) {
+                            imageUrl = fetchedSong.image?.lastOrNull()?.url ?: ""
+                        }
                     }
                 }
+                if (audioUrl.isNotBlank()) break
             }
         }
 

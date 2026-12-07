@@ -17,11 +17,13 @@ import com.harsh.shah.saavnmp3.records.AlbumSearch
 import com.harsh.shah.saavnmp3.records.AlbumsSearch
 import com.harsh.shah.saavnmp3.records.ArtistSearch
 import com.harsh.shah.saavnmp3.records.ArtistsSearch
+import com.harsh.shah.saavnmp3.records.ChartsResponse
 import com.harsh.shah.saavnmp3.records.GlobalSearch
 import com.harsh.shah.saavnmp3.records.PlaylistSearch
 import com.harsh.shah.saavnmp3.records.PlaylistsSearch
 import com.harsh.shah.saavnmp3.records.SongResponse
 import com.harsh.shah.saavnmp3.records.SongSearch
+import com.harsh.shah.saavnmp3.records.TrendingSongsResponse
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
 import androidx.core.content.edit
@@ -171,6 +173,30 @@ class SharedPreferenceManager private constructor(context: Context) {
         // home playlists recommended
         set(playlistsSearch) {
             putJson("home_playlists_recommended", gson.toJson(playlistsSearch))
+        }
+
+    var homeTrendingSongs: TrendingSongsResponse?
+        get() {
+            val json = getJson("home_trending_songs")
+            return if (json.isNullOrEmpty()) null else gson.fromJson(
+                json,
+                TrendingSongsResponse::class.java
+            )
+        }
+        set(trendingSongs) {
+            putJson("home_trending_songs", gson.toJson(trendingSongs))
+        }
+
+    var homeCharts: ChartsResponse?
+        get() {
+            val json = getJson("home_charts")
+            return if (json.isNullOrEmpty()) null else gson.fromJson(
+                json,
+                ChartsResponse::class.java
+            )
+        }
+        set(charts) {
+            putJson("home_charts", gson.toJson(charts))
         }
 
     // song response by id

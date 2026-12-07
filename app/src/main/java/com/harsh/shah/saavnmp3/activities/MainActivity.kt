@@ -24,6 +24,7 @@ import com.harsh.shah.saavnmp3.BaseApplicationClass
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.adapters.ActivityMainAlbumItemAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainArtistsItemAdapter
+import com.harsh.shah.saavnmp3.adapters.ActivityMainChartAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainPlaylistAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainPopularSongs
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
@@ -32,11 +33,14 @@ import com.harsh.shah.saavnmp3.model.AlbumItem
 import com.harsh.shah.saavnmp3.network.ApiManager
 import com.harsh.shah.saavnmp3.network.NetworkChangeReceiver
 import com.harsh.shah.saavnmp3.network.NetworkChangeReceiver.NetworkStatusListener
+import com.harsh.shah.saavnmp3.network.ServerConfig
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.records.AlbumsSearch
 import com.harsh.shah.saavnmp3.records.ArtistsSearch
+import com.harsh.shah.saavnmp3.records.ChartsResponse
 import com.harsh.shah.saavnmp3.records.PlaylistsSearch
 import com.harsh.shah.saavnmp3.records.SongSearch
+import com.harsh.shah.saavnmp3.records.TrendingSongsResponse
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
@@ -58,15 +62,17 @@ class MainActivity : AppCompatActivity() {
     val artists: MutableList<ArtistsSearch.Data.Results?> = ArrayList()
     val albums: MutableList<AlbumItem?> = ArrayList()
     val playlists: MutableList<AlbumItem?> = ArrayList()
+    val trendingSongs: MutableList<AlbumItem?> = ArrayList()
+    val charts: MutableList<AlbumItem?> = ArrayList()
 
     var networkChangeReceiver: NetworkChangeReceiver =
         NetworkChangeReceiver(object : NetworkStatusListener {
             override fun onNetworkConnected() {
-                if (songs.isEmpty() || artists.isEmpty() || albums.isEmpty() || playlists.isEmpty()) showData()
+                if (songs.isEmpty() || artists.isEmpty() || albums.isEmpty() || playlists.isEmpty() || trendingSongs.isEmpty() || charts.isEmpty()) showData()
             }
 
             override fun onNetworkDisconnected() {
-                if (songs.isEmpty() || artists.isEmpty() || albums.isEmpty() || playlists.isEmpty()) showOfflineData()
+                if (songs.isEmpty() || artists.isEmpty() || albums.isEmpty() || playlists.isEmpty() || trendingSongs.isEmpty() || charts.isEmpty()) showOfflineData()
                 Snackbar.make(binding!!.getRoot(), "No Internet Connection", Snackbar.LENGTH_LONG)
                     .show()
             }
@@ -75,6 +81,7 @@ class MainActivity : AppCompatActivity() {
     private var slidingRootNavBuilder: SlidingRootNav? = null
 
     private var currentThemeConfig: String? = null
+    private var lastServerConfigRevision: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
@@ -110,6 +117,20 @@ class MainActivity : AppCompatActivity() {
         val span: Int = calculateNoOfColumns(this, 200f)
         binding!!.playlistRecyclerView.setLayoutManager(GridLayoutManager(this, span))
 
+        binding!!.trendingRecyclerView.setLayoutManager(
+            LinearLayoutManager(
+                this,
+                LinearLayoutManager.HORIZONTAL,
+                false
+            )
+        )
+        binding!!.chartsRecyclerView.setLayoutManager(
+            LinearLayoutManager(
+                this,
+                LinearLayoutManager.HORIZONTAL,
+                false
+            )
+        )
         binding!!.popularSongsRecyclerView.setLayoutManager(
             LinearLayoutManager(
                 this,
@@ -157,6 +178,8 @@ class MainActivity : AppCompatActivity() {
         // Snap helpers — smooth magnetic scroll on all horizontal lists
         binding!!.recentlyPlayedRecyclerView.attachSnapHelper()
         binding!!.recommendedRecyclerView.attachSnapHelper()
+        binding!!.trendingRecyclerView.attachSnapHelper()
+        binding!!.chartsRecyclerView.attachSnapHelper()
         binding!!.popularSongsRecyclerView.attachSnapHelper()
         binding!!.popularArtistsRecyclerView.attachSnapHelper()
         binding!!.popularAlbumsRecyclerView.attachSnapHelper()
@@ -176,6 +199,14 @@ class MainActivity : AppCompatActivity() {
         }
         OverScrollDecoratorHelper.setUpOverScroll(
             binding!!.popularSongsRecyclerView,
+            OverScrollDecoratorHelper.ORIENTATION_HORIZONTAL
+        )
+        OverScrollDecoratorHelper.setUpOverScroll(
+            binding!!.trendingRecyclerView,
+            OverScrollDecoratorHelper.ORIENTATION_HORIZONTAL
+        )
+        OverScrollDecoratorHelper.setUpOverScroll(
+            binding!!.chartsRecyclerView,
             OverScrollDecoratorHelper.ORIENTATION_HORIZONTAL
         )
         OverScrollDecoratorHelper.setUpOverScroll(
@@ -200,6 +231,7 @@ class MainActivity : AppCompatActivity() {
         showShimmerData()
         //showOfflineData()
         showData()
+        lastServerConfigRevision = ServerConfig.revision(this)
 
         showSavedLibrariesData()
 
@@ -302,29 +334,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onDrawerItemsClicked() {
-        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.settings).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-            slidingRootNavBuilder!!.closeMenu()
-        }
-
         slidingRootNavBuilder!!.layout.findViewById<View>(R.id.logo)
             .setOnClickListener { slidingRootNavBuilder!!.closeMenu() }
 
+        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.settings).setOnClickListener {
+            slidingRootNavBuilder!!.closeMenu(false)
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
         slidingRootNavBuilder!!.layout.findViewById<View>(R.id.library).setOnClickListener {
+            slidingRootNavBuilder!!.closeMenu(false)
             startActivity(Intent(this@MainActivity, SavedLibrariesActivity::class.java))
-            slidingRootNavBuilder!!.closeMenu()
         }
 
         slidingRootNavBuilder!!.layout.findViewById<View>(R.id.about)
             .setOnClickListener {
+                slidingRootNavBuilder!!.closeMenu(false)
                 startActivity(Intent(this@MainActivity, AboutActivity::class.java))
-                slidingRootNavBuilder!!.closeMenu()
             }
 
         slidingRootNavBuilder!!.layout.findViewById<View>(R.id.download_manager)
             .setOnClickListener {
+                slidingRootNavBuilder!!.closeMenu(false)
                 startActivity(Intent(this@MainActivity, DownloadManagerActivity::class.java))
-                slidingRootNavBuilder!!.closeMenu()
             }
     }
 
@@ -354,6 +386,17 @@ class MainActivity : AppCompatActivity() {
         showRecentlyPlayedData()
         showRecommendedData()
         MiniPlayerHelper.onActivityResume(this)
+
+        val serverRevision = ServerConfig.revision(this)
+        val previousRevision = lastServerConfigRevision
+        if (previousRevision != null && previousRevision != serverRevision) {
+            lastServerConfigRevision = serverRevision
+            showShimmerData()
+            showData()
+        } else if (previousRevision == null) {
+            lastServerConfigRevision = serverRevision
+        }
+
         val config = ThemeManager.getThemeConfig(this)
         if (currentThemeConfig != null && currentThemeConfig != config) {
             currentThemeConfig = config
@@ -363,6 +406,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (slidingRootNavBuilder?.isMenuOpened == true) {
+            slidingRootNavBuilder?.closeMenu(false)
+        }
         NetworkChangeReceiver.unregisterReceiver(this, networkChangeReceiver)
         MiniPlayerHelper.onActivityPause(this)
     }
@@ -393,8 +439,12 @@ class MainActivity : AppCompatActivity() {
         artists.clear()
         albums.clear()
         playlists.clear()
+        trendingSongs.clear()
+        charts.clear()
         showRecentlyPlayedData()
         showRecommendedData()
+        showTrendingData()
+        showChartsData()
 
         val selectedLang = SharedPreferenceManager.getInstance(this).homeLanguageFilter
         val songSeeds: List<String>
@@ -603,6 +653,126 @@ class MainActivity : AppCompatActivity() {
             })
     }
 
+    private fun currentApiLanguage(): String {
+        val selected = SharedPreferenceManager.getInstance(this).homeLanguageFilter
+        return if (selected.equals("All", ignoreCase = true)) "hindi" else selected.lowercase()
+    }
+
+    private fun showTrendingData() {
+        ApiManager(this).retrieveTrending(
+            "song",
+            currentApiLanguage(),
+            object : RequestNetwork.RequestListener {
+                override fun onResponse(
+                    tag: String?,
+                    response: String?,
+                    responseHeaders: HashMap<String?, Any?>?
+                ) {
+                    val trending = runCatching {
+                        Gson().fromJson(response, TrendingSongsResponse::class.java)
+                    }.getOrNull()
+                    if (trending?.success == true) {
+                        BaseApplicationClass.sharedPreferenceManager?.homeTrendingSongs = trending
+                        renderTrending(trending)
+                    } else {
+                        showOfflineTrendingData()
+                    }
+                }
+
+                override fun onErrorResponse(tag: String?, message: String?) {
+                    showOfflineTrendingData()
+                }
+            })
+    }
+
+    private fun renderTrending(trending: TrendingSongsResponse?) {
+        if (isFinishing || isDestroyed) return
+        val allowExplicit = SettingsActivity.SettingsSharedPrefManager(this).explicit
+        val results = trending?.data
+            ?.filterNotNull()
+            ?.filter { allowExplicit || !it.explicitContent }
+            ?: emptyList()
+
+        trendingSongs.clear()
+        results.forEach { song ->
+            val imageUrl = song.image?.lastOrNull()?.url ?: ""
+            trendingSongs.add(
+                AlbumItem(
+                    song.name(),
+                    "${song.language ?: ""} ${song.year ?: ""}".trim(),
+                    imageUrl,
+                    song.id
+                )
+            )
+        }
+
+        if (trendingSongs.isEmpty()) {
+            binding?.trendingSection?.visibility = View.GONE
+            return
+        }
+        binding?.trendingRecyclerView?.adapter = ActivityMainPopularSongs(trendingSongs)
+        binding?.trendingSection?.visibility = View.VISIBLE
+    }
+
+    private fun showOfflineTrendingData() {
+        renderTrending(BaseApplicationClass.sharedPreferenceManager?.homeTrendingSongs)
+    }
+
+    private fun showChartsData() {
+        ApiManager(this).retrieveCharts(object : RequestNetwork.RequestListener {
+            override fun onResponse(
+                tag: String?,
+                response: String?,
+                responseHeaders: HashMap<String?, Any?>?
+            ) {
+                val chartsResponse = runCatching {
+                    Gson().fromJson(response, ChartsResponse::class.java)
+                }.getOrNull()
+                if (chartsResponse?.success == true) {
+                    BaseApplicationClass.sharedPreferenceManager?.homeCharts = chartsResponse
+                    renderCharts(chartsResponse)
+                } else {
+                    showOfflineChartsData()
+                }
+            }
+
+            override fun onErrorResponse(tag: String?, message: String?) {
+                showOfflineChartsData()
+            }
+        })
+    }
+
+    private fun renderCharts(chartsResponse: ChartsResponse?) {
+        if (isFinishing || isDestroyed) return
+        val results = chartsResponse?.data?.filterNotNull() ?: emptyList()
+
+        charts.clear()
+        results.forEach { chart ->
+            val imageUrl = chart.image?.lastOrNull()?.url ?: ""
+            val language = chart.language
+            val subtitle = buildString {
+                append(chart.songCount ?: 0)
+                append(" songs")
+                if (!language.isNullOrBlank()) {
+                    append(" • ")
+                    append(language)
+                }
+            }
+            charts.add(AlbumItem(chart.name(), subtitle, imageUrl, chart.id))
+        }
+
+        if (charts.isEmpty()) {
+            binding?.topChartsSection?.visibility = View.GONE
+            return
+        }
+        binding?.chartsRecyclerView?.adapter = ActivityMainChartAdapter(charts)
+        binding?.topChartsSection?.visibility = View.VISIBLE
+    }
+
+    private fun showOfflineChartsData() {
+        renderCharts(BaseApplicationClass.sharedPreferenceManager?.homeCharts)
+    }
+
     private fun showShimmerData() {
         val dataShimmer: MutableList<AlbumItem?> = ArrayList()
         val artistsShimmer: MutableList<ArtistsSearch.Data.Results?> =
@@ -621,6 +791,10 @@ class MainActivity : AppCompatActivity() {
             )
         }
         binding!!.recommendedRecyclerView.setAdapter(ActivityMainAlbumItemAdapter(dataShimmer))
+        binding!!.trendingRecyclerView.setAdapter(ActivityMainPopularSongs(dataShimmer))
+        binding!!.chartsRecyclerView.setAdapter(ActivityMainChartAdapter(dataShimmer))
+        binding!!.trendingSection.visibility = View.VISIBLE
+        binding!!.topChartsSection.visibility = View.VISIBLE
         binding!!.popularSongsRecyclerView.setAdapter(ActivityMainAlbumItemAdapter(dataShimmer))
         binding!!.popularAlbumsRecyclerView.setAdapter(ActivityMainAlbumItemAdapter(dataShimmer))
         binding!!.popularArtistsRecyclerView.setAdapter(
@@ -665,6 +839,8 @@ class MainActivity : AppCompatActivity() {
         artists.clear()
         albums.clear()
         playlists.clear()
+        showOfflineTrendingData()
+        showOfflineChartsData()
 
         val songSearch: SongSearch? = prefManager.homeSongsRecommended
         if (songSearch != null) {

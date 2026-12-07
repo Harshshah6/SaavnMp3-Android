@@ -1,0 +1,2496 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "version": "1.0.0",
+    "title": "JioSaavn API",
+    "description": "# Introduction\n        \nJioSaavn API, accessible at [melotune.harshbits.com](https://melotune.harshbits.com), is an unofficial API that allows users to download high-quality songs from [JioSaavn](https://jiosaavn.com).\n        It offers a fast, reliable, and easy-to-use API for developers. \n"
+  },
+  "servers": [
+    {
+      "url": "https://melotune.harshbits.com",
+      "description": "Current environment"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Link": {
+        "type": "object",
+        "properties": {
+          "quality": {
+            "type": "string",
+            "description": "Quality label, e.g. \"320kbps\" or \"500x500\"",
+            "example": "320kbps"
+          },
+          "url": {
+            "type": "string",
+            "description": "Direct URL for this quality",
+            "example": "https://aac.saavncdn.com/..."
+          }
+        },
+        "required": [
+          "quality",
+          "url"
+        ]
+      },
+      "ArtistCredit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "type",
+          "image",
+          "url"
+        ]
+      },
+      "Song": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "releaseDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "explicitContent": {
+            "type": "boolean"
+          },
+          "playCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "hasLyrics": {
+            "type": "boolean"
+          },
+          "lyricsId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "copyright": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "album": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "url"
+            ]
+          },
+          "artists": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              },
+              "featured": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              },
+              "all": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              }
+            },
+            "required": [
+              "primary",
+              "featured",
+              "all"
+            ]
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "downloadUrl": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "year",
+          "releaseDate",
+          "duration",
+          "label",
+          "explicitContent",
+          "playCount",
+          "language",
+          "hasLyrics",
+          "lyricsId",
+          "url",
+          "copyright",
+          "album",
+          "artists",
+          "image",
+          "downloadUrl"
+        ]
+      },
+      "Lyrics": {
+        "type": "object",
+        "properties": {
+          "lyrics": {
+            "type": "string",
+            "description": "Full lyrics, with line breaks as `<br>`"
+          },
+          "snippet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "copyright": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lyrics",
+          "snippet",
+          "copyright"
+        ]
+      },
+      "Album": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "playCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "explicitContent": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "songCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "artists": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              },
+              "featured": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              },
+              "all": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              }
+            },
+            "required": [
+              "primary",
+              "featured",
+              "all"
+            ]
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "type",
+          "year",
+          "playCount",
+          "language",
+          "explicitContent",
+          "url",
+          "songCount",
+          "artists",
+          "image",
+          "songs"
+        ]
+      },
+      "SimilarArtist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "languages": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "wiki": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dob": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fb": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "twitter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "dominantType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aka": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "similarArtists": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "image",
+          "languages",
+          "wiki",
+          "dob",
+          "fb",
+          "twitter",
+          "type",
+          "dominantType",
+          "aka",
+          "bio",
+          "similarArtists"
+        ]
+      },
+      "Artist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "followerCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fanCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "isVerified": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "dominantLanguage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dominantType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sequence": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "text",
+                "title",
+                "sequence"
+              ]
+            }
+          },
+          "dob": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fb": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "twitter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wiki": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availableLanguages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topSongs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          },
+          "topAlbums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            }
+          },
+          "singles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          },
+          "similarArtists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimilarArtist"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "type",
+          "image",
+          "followerCount",
+          "fanCount",
+          "isVerified",
+          "dominantLanguage",
+          "dominantType",
+          "bio",
+          "dob",
+          "fb",
+          "twitter",
+          "wiki",
+          "availableLanguages",
+          "topSongs",
+          "topAlbums",
+          "singles",
+          "similarArtists"
+        ]
+      },
+      "ArtistSongs": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "songs"
+        ]
+      },
+      "ArtistAlbums": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "albums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "albums"
+        ]
+      },
+      "Playlist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "playCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "explicitContent": {
+            "type": "boolean"
+          },
+          "songCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCredit"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "type",
+          "year",
+          "playCount",
+          "language",
+          "explicitContent",
+          "songCount",
+          "url",
+          "image",
+          "songs",
+          "artists"
+        ]
+      },
+      "QuickSearchResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "album": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "primaryArtists": {
+            "type": "string"
+          },
+          "singers": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "image",
+          "album",
+          "url",
+          "type",
+          "language",
+          "description",
+          "primaryArtists",
+          "singers"
+        ]
+      },
+      "QuickSearchAlbum": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "artist": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "year": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "songIds": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "image",
+          "artist",
+          "url",
+          "type",
+          "description",
+          "year",
+          "language",
+          "songIds"
+        ]
+      },
+      "QuickSearchArtist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "position": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "image",
+          "type",
+          "description",
+          "position"
+        ]
+      },
+      "SearchAll": {
+        "type": "object",
+        "properties": {
+          "topQuery": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/QuickSearchResult"
+                }
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "results",
+              "position"
+            ]
+          },
+          "songs": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/QuickSearchResult"
+                }
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "results",
+              "position"
+            ]
+          },
+          "albums": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/QuickSearchAlbum"
+                }
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "results",
+              "position"
+            ]
+          },
+          "artists": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/QuickSearchArtist"
+                }
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "results",
+              "position"
+            ]
+          },
+          "playlists": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/QuickSearchResult"
+                }
+              },
+              "position": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "results",
+              "position"
+            ]
+          }
+        },
+        "required": [
+          "topQuery",
+          "songs",
+          "albums",
+          "artists",
+          "playlists"
+        ]
+      },
+      "SearchSongs": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "start": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "start",
+          "results"
+        ]
+      },
+      "SearchAlbum": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "playCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "explicitContent": {
+            "type": "boolean"
+          },
+          "artists": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              },
+              "featured": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              },
+              "all": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtistCredit"
+                }
+              }
+            },
+            "required": [
+              "primary",
+              "featured",
+              "all"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "year",
+          "type",
+          "playCount",
+          "language",
+          "explicitContent",
+          "artists",
+          "url",
+          "image"
+        ]
+      },
+      "SearchAlbums": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "start": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchAlbum"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "start",
+          "results"
+        ]
+      },
+      "SearchArtists": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "start": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCredit"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "start",
+          "results"
+        ]
+      },
+      "SearchPlaylist": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "url": {
+            "type": "string"
+          },
+          "songCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "explicitContent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "image",
+          "url",
+          "songCount",
+          "language",
+          "explicitContent"
+        ]
+      },
+      "SearchPlaylists": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "start": {
+            "type": "number"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchPlaylist"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "start",
+          "results"
+        ]
+      },
+      "Chart": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "songCount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "type",
+          "songCount",
+          "url",
+          "language"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/songs": {
+      "get": {
+        "tags": [
+          "Songs"
+        ],
+        "summary": "Retrieve songs by ID or link",
+        "description": "Retrieve songs by a comma-separated list of IDs or by a direct link to the song on JioSaavn.",
+        "operationId": "getSongByIdsOrLink",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated list of song IDs",
+              "title": "Song IDs",
+              "example": "3IoDK8qI,4IoDK8qI,5IoDK8qI"
+            },
+            "required": false,
+            "name": "ids",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "A direct link to the song on JioSaavn",
+              "title": "Song Link",
+              "example": "https://www.jiosaavn.com/song/houdini/OgwhbhtDRwM"
+            },
+            "required": false,
+            "name": "link",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with song details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Song"
+                      },
+                      "description": "Array of song details"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request when query parameters are missing or invalid"
+          },
+          "404": {
+            "description": "Song not found with the given ID or link"
+          }
+        }
+      }
+    },
+    "/api/songs/{id}": {
+      "get": {
+        "tags": [
+          "Songs"
+        ],
+        "summary": "Retrieve song by ID",
+        "description": "Retrieve a song by its ID.",
+        "operationId": "getSongById",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "title": "Song ID",
+              "example": "3IoDK8qI"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with song details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Song"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Song not found for the given ID"
+          }
+        }
+      }
+    },
+    "/api/songs/{id}/suggestions": {
+      "get": {
+        "tags": [
+          "Songs"
+        ],
+        "summary": "Retrieve song suggestions",
+        "description": "Retrieve song suggestions based on the given song ID. This can be used to get similar songs to the one provided for infinite playback.",
+        "operationId": "getSongSuggestions",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ID of the song to retrieve suggestions for",
+              "example": "yDeAS8Eh"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "10",
+              "description": "Limit the number of suggestions to retrieve",
+              "example": "10"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with song suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Song"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/songs/{id}/lyrics": {
+      "get": {
+        "tags": [
+          "Songs"
+        ],
+        "summary": "Retrieve song lyrics",
+        "description": "Retrieve lyrics for a song by its ID. Not every song has lyrics available.",
+        "operationId": "getSongLyrics",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ID of the song to retrieve lyrics for",
+              "example": "aRZbUYD7"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with song lyrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Lyrics"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lyrics not found for the given song"
+          }
+        }
+      }
+    },
+    "/api/albums": {
+      "get": {
+        "tags": [
+          "Album"
+        ],
+        "summary": "Retrieve an album by ID or link",
+        "description": "Retrieve an album by providing either an ID or a direct link to the album on JioSaavn.",
+        "operationId": "getAlbumByIdOrLink",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": "23241654",
+              "title": "Album ID",
+              "example": "23241654"
+            },
+            "required": false,
+            "name": "id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "A direct link to the album on JioSaavn",
+              "title": "Album Link",
+              "example": "https://www.jiosaavn.com/album/future-nostalgia/ITIyo-GDr7A_",
+              "default": "https://www.jiosaavn.com/album/future-nostalgia/ITIyo-GDr7A_"
+            },
+            "required": false,
+            "name": "link",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with album details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Album"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request due to missing or invalid query parameters."
+          },
+          "404": {
+            "description": "The album could not be found with the provided ID or link."
+          }
+        }
+      }
+    },
+    "/api/artists": {
+      "get": {
+        "tags": [
+          "Artists"
+        ],
+        "summary": "Retrieve artists by ID or link",
+        "description": "Retrieve an artist by ID or by a direct artist link.",
+        "operationId": "getArtistByIdOrLink",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "title": "Artist ID",
+              "example": "1274170"
+            },
+            "required": false,
+            "name": "id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "A direct link to the artist on JioSaavn",
+              "title": "Artist Link",
+              "example": "https://www.jiosaavn.com/artist/dua-lipa-songs/r-OWIKgpX2I_"
+            },
+            "required": false,
+            "name": "link",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "description": "The page number of the results to retrieve",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Number of songs to fetch",
+              "example": "10"
+            },
+            "required": false,
+            "name": "songCount",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Number of albums to fetch",
+              "example": "10"
+            },
+            "required": false,
+            "name": "albumCount",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "popularity",
+                "latest",
+                "alphabetical"
+              ],
+              "description": "The field to sort the results by",
+              "example": "popularity"
+            },
+            "required": false,
+            "name": "sortBy",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "The order to sort the results by",
+              "example": "desc"
+            },
+            "required": false,
+            "name": "sortOrder",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with artist details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Artist"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request when neither ID nor link is provided"
+          },
+          "404": {
+            "description": "Artist not found for the given ID or link"
+          }
+        }
+      }
+    },
+    "/api/artists/{id}": {
+      "get": {
+        "tags": [
+          "Artists"
+        ],
+        "summary": "Retrieve artist by ID",
+        "description": "Retrieve artist by ID",
+        "operationId": "getArtistById",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "title": "Artist ID",
+              "example": "1274170"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "description": "The page number of the results to retrieve",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "10"
+            },
+            "required": false,
+            "name": "songCount",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "example": "10"
+            },
+            "required": false,
+            "name": "albumCount",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "popularity",
+                "latest",
+                "alphabetical"
+              ],
+              "description": "The field to sort the results by",
+              "example": "popularity"
+            },
+            "required": false,
+            "name": "sortBy",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "The order to sort the results by",
+              "example": "desc"
+            },
+            "required": false,
+            "name": "sortOrder",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with artist details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Artist"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Artist not found for the given ID"
+          }
+        }
+      }
+    },
+    "/api/artists/{id}/songs": {
+      "get": {
+        "tags": [
+          "Artists"
+        ],
+        "summary": "Retrieve artist's songs",
+        "description": "Retrieve a list of songs for a given artist by their ID, with optional sorting and pagination.",
+        "operationId": "getArtistSongs",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": "1274170",
+              "example": "1274170"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "description": "The page number of the results to retrieve",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "popularity",
+                "latest",
+                "alphabetical"
+              ],
+              "description": "The field to sort the results by",
+              "example": "popularity"
+            },
+            "required": false,
+            "name": "sortBy",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "The order to sort the results by",
+              "example": "desc"
+            },
+            "required": false,
+            "name": "sortOrder",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with a list of songs for the artist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ArtistSongs"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Artist not found for the given ID"
+          }
+        }
+      }
+    },
+    "/api/artists/{id}/albums": {
+      "get": {
+        "tags": [
+          "Artists"
+        ],
+        "summary": "Retrieve artist's albums",
+        "description": "Retrieve a list of albums for a given artist by their ID, with optional sorting and pagination.",
+        "operationId": "getArtistAlbums",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": "1274170",
+              "example": "1274170"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "description": "The page number of the results to retrieve",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "popularity",
+                "latest",
+                "alphabetical"
+              ],
+              "description": "The field to sort the results by",
+              "example": "popularity"
+            },
+            "required": false,
+            "name": "sortBy",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "description": "The order to sort the results by",
+              "example": "desc"
+            },
+            "required": false,
+            "name": "sortOrder",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with a list of albums for the artist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ArtistAlbums"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Artist not found for the given ID"
+          }
+        }
+      }
+    },
+    "/api/playlists": {
+      "get": {
+        "tags": [
+          "Playlist"
+        ],
+        "summary": "Retrieve a playlist by ID or link",
+        "description": "Retrieve a playlist by providing either an ID or a direct link to the playlist on JioSaavn.",
+        "operationId": "getPlaylistByIdOrLink",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": "82914609",
+              "title": "Playlist ID",
+              "example": "82914609"
+            },
+            "required": false,
+            "name": "id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "A direct link to the playlist on JioSaavn",
+              "title": "Playlist Link",
+              "example": "https://www.jiosaavn.com/featured/its-indie-english/AMoxtXyKHoU_",
+              "default": "https://www.jiosaavn.com/featured/its-indie-english/AMoxtXyKHoU_"
+            },
+            "required": false,
+            "name": "link",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "description": "The page number of the songs to retrieve from the playlist",
+              "title": "Page Number",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "10",
+              "description": "Number of songs to retrieve per page",
+              "title": "Limit",
+              "example": "10"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with playlist details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Playlist"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request due to missing or invalid query parameters."
+          },
+          "404": {
+            "description": "The playlist could not be found with the provided ID or link."
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Global search",
+        "description": "Search for songs, albums, artists, and playlists based on the provided query string.",
+        "operationId": "globalSearch",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "Imagine Dragons"
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchAll"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/songs": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search for songs",
+        "description": "Search for songs based on the provided query",
+        "operationId": "searchSongs",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "Believer"
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "10",
+              "example": "10"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchSongs"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/albums": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search for albums",
+        "description": "Search for albums based on the provided query",
+        "operationId": "searchAlbums",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "Evolve"
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "10",
+              "example": "10"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchAlbums"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/artists": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search for artists",
+        "description": "Search for artists based on the provided query",
+        "operationId": "searchArtists",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "Adele"
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "10",
+              "example": "10"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchArtists"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/playlists": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search for playlists",
+        "description": "Search for playlists based on the provided query",
+        "operationId": "searchPlaylists",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "Indie"
+            },
+            "required": true,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "example": "0"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "default": "10",
+              "example": "10"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchPlaylists"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trending": {
+      "get": {
+        "tags": [
+          "Trending"
+        ],
+        "summary": "Retrieve trending content",
+        "description": "Retrieve currently trending songs, albums, or playlists for a given language.",
+        "operationId": "getTrending",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "song",
+                "album",
+                "playlist"
+              ],
+              "default": "song",
+              "description": "The kind of trending content to retrieve",
+              "example": "song"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Content language, e.g. \"hindi\" or \"english\". Required — JioSaavn returns no results without it.",
+              "example": "hindi"
+            },
+            "required": true,
+            "name": "language",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with trending content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Song"
+                          }
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Album"
+                          }
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Playlist"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request when language is missing"
+          }
+        }
+      }
+    },
+    "/api/charts": {
+      "get": {
+        "tags": [
+          "Charts"
+        ],
+        "summary": "Retrieve editorial charts",
+        "description": "Retrieve JioSaavn's editorial charts (e.g. \"India Superhits Top 50\"). Charts are playlists — fetch a chart's songs with `GET /playlists?id={id}` using the returned ID.",
+        "operationId": "getCharts",
+        "responses": {
+          "200": {
+            "description": "Successful response with the list of charts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Chart"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

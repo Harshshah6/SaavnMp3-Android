@@ -453,14 +453,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
 
 
-        binding!!.shareIcon.setOnClickListener(View.OnClickListener {
-            if (SHARE_URL.isBlank()) return@OnClickListener
-            val sendIntent = Intent()
-            sendIntent.action = Intent.ACTION_SEND
-            sendIntent.putExtra(Intent.EXTRA_TEXT, SHARE_URL)
-            sendIntent.type = "text/plain"
-            startActivity(sendIntent)
-        })
+        binding!!.likeIcon.setOnClickListener {
+            toggleCurrentSongLike()
+        }
+
+        updateLikeIcon()
 
         binding!!.moreIcon.setOnClickListener(View.OnClickListener {
             val bottomSheetDialog = BottomSheetDialog(
@@ -490,6 +487,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                         .putExtra("data", Gson().toJson(AlbumItem(album.name(), "", "", album.id)))
                 )
             })
+
+            _binding.share.setOnClickListener {
+                shareCurrentSong()
+                bottomSheetDialog.dismiss()
+            }
 
             _binding.addToLibrary.setOnClickListener(View.OnClickListener {
                 val sharedPreferenceManager: SharedPreferenceManager =
@@ -550,6 +552,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 }
 
                 val msg = if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs"
+                updateLikeIcon()
                 Snackbar.make(binding!!.root, msg, Snackbar.LENGTH_SHORT).show()
             }
 
@@ -905,6 +908,74 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         updateDownloadButtonUI(song.name())
         fetchLyricsForCurrentSong(song)
+        updateLikeIcon()
+    }
+
+    private fun currentSongForLike(): SavedLibraries.Library.Songs? {
+        val id = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
+        if (id.isNullOrBlank()) return null
+        val track = MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull { it?.id == id }
+            ?: mSongResponse?.data?.firstOrNull { it?.id == id }
+            ?: mSongResponse?.data?.firstOrNull()
+        val title = track?.name() ?: MusicPlayerManager.MUSIC_TITLE
+            ?: binding?.title?.text?.toString()
+            ?: return null
+        val artist = track?.artists?.all
+            ?.mapNotNull { it?.name() }
+            ?.distinct()
+            ?.joinToString(", ")
+            .orEmpty()
+            .ifBlank {
+                MusicPlayerManager.MUSIC_DESCRIPTION
+                    ?: binding?.description?.text?.toString()
+                    ?: ""
+            }
+        val imageUrl = track?.image?.lastOrNull()?.url
+            ?: MusicPlayerManager.IMAGE_URL
+            ?: IMAGE_URL
+            ?: ""
+        return SavedLibraries.Library.Songs(id, title, artist, imageUrl)
+    }
+
+    private fun updateLikeIcon() {
+        val id = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
+        val isLiked = !id.isNullOrBlank() &&
+            SharedPreferenceManager.getInstance(this).isSongLiked(id)
+        binding?.likeIcon?.setImageResource(
+            if (isLiked) R.drawable.favorite_24px else R.drawable.favorite_outline_24px
+        )
+        binding?.likeIcon?.imageTintList = ColorStateList.valueOf(
+            resources.getColor(if (isLiked) R.color.red else R.color.textMain, null)
+        )
+        binding?.likeIcon?.contentDescription =
+            if (isLiked) "Remove from Liked Songs" else "Like song"
+    }
+
+    private fun toggleCurrentSongLike() {
+        val song = currentSongForLike() ?: return
+        val nowLiked = SharedPreferenceManager.getInstance(this).toggleLikedSong(song)
+        updateLikeIcon()
+        Snackbar.make(
+            binding!!.root,
+            if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs",
+            Snackbar.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun shareCurrentSong() {
+        val shareUrl = SHARE_URL.ifBlank {
+            mSongResponse?.data?.firstOrNull()?.url.orEmpty()
+        }
+        if (shareUrl.isBlank()) {
+            Toast.makeText(this, "Nothing to share yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sendIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            putExtra(Intent.EXTRA_TEXT, shareUrl)
+            type = "text/plain"
+        }
+        startActivity(sendIntent)
     }
 
     private fun fetchLyricsForCurrentSong(song: SongResponse.Song) {
@@ -1285,6 +1356,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val currentTitle = binding!!.title.text.toString()
         if (currentTitle != MusicPlayerManager.MUSIC_TITLE) {
             binding!!.title.text = MusicPlayerManager.MUSIC_TITLE
+            updateLikeIcon()
             
             val currentTrackData = MusicPlayerManager.CURRENT_TRACK?.data?.getOrNull(0)
             if (currentTrackData != null && currentTitle.isNotEmpty()) {
@@ -1478,6 +1550,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     currentSong.image?.lastOrNull()?.url
                 )
                 sheetBinding.recRecyclerView.adapter = adapter
+                com.harsh.shah.saavnmp3.utils.SwipeToQueueHelper.attach(
+                    sheetBinding.recRecyclerView
+                ) { position ->
+                    recommendations.getOrNull(position)?.id
+                }
 
                 sheetBinding.playAllBtn.setOnClickListener {
                     MusicPlayerManager.trackQueue?.clear()

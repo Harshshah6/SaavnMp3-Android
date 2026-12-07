@@ -110,6 +110,7 @@
             android:layout_height="wrap_content"
             app:title="Add to Library"
             android:src="@drawable/round_add_24"
+            app:iconTint="@color/textMain"
             app:srcPadding="@dimen/_4sdp"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -118,6 +119,7 @@
             android:layout_height="wrap_content"
             app:title="Download Album"
             android:src="@drawable/baseline_download_for_offline_24"
+            app:iconTint="@color/textMain"
             app:srcPadding="@dimen/_4sdp"/>
 
         <TextView

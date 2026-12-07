@@ -53,16 +53,16 @@
             android:contentDescription="Lyrics" />
 
         <ImageView
-            android:id="@+id/share_icon"
+            android:id="@+id/like_icon"
             android:layout_width="@dimen/_34sdp"
             android:layout_height="@dimen/_34sdp"
             android:padding="@dimen/_7sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
-            android:src="@drawable/share_24px"
+            android:src="@drawable/favorite_outline_24px"
             app:tint="@color/textMain"
-            android:contentDescription="Share" />
+            android:contentDescription="Like song" />
 
         <ImageView
             android:id="@+id/queue_icon"

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/sectionTitle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/_10sdp"
+    android:paddingTop="@dimen/_12sdp"
+    android:paddingBottom="@dimen/_4sdp"
+    android:fontFamily="@font/avenir_next_bold"
+    android:textColor="@color/textMain"
+    android:textSize="@dimen/_13ssp"
+    tools:text="Downloaded" />

@@ -109,6 +109,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Go to album"
+            app:iconTint="@color/textMain"
             android:src="@drawable/baseline_album_24"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -116,13 +117,23 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Add to Liked Songs"
+            app:iconTint="@color/textMain"
             android:src="@drawable/favorite_outline_24px"/>
+
+        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+            android:id="@+id/share"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:title="Share song"
+            app:iconTint="@color/textMain"
+            android:src="@drawable/share_24px"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
             android:id="@+id/add_to_library"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Add to library"
+            app:iconTint="@color/textMain"
             android:src="@drawable/round_add_24"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -130,6 +141,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Download song"
+            app:iconTint="@color/textMain"
             android:src="@drawable/baseline_download_for_offline_24"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -137,6 +149,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Similar songs &amp; recommendations"
+            app:iconTint="@color/textMain"
             android:src="@drawable/ic_recommendation"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -144,6 +157,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Sleep timer"
+            app:iconTint="@color/textMain"
             android:src="@drawable/ic_sleep_timer"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -151,6 +165,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Playback speed"
+            app:iconTint="@color/textMain"
             android:src="@drawable/ic_speed"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -158,6 +173,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Equalizer"
+            app:iconTint="@color/textMain"
             android:src="@drawable/ic_equalizer"/>
 
         <TextView

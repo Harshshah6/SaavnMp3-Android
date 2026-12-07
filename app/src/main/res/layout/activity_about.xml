@@ -130,6 +130,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:src="@drawable/round_info_outline_24"
+                        app:iconTint="@color/textMain"
                         app:srcPadding="8dp"
                         app:title="Version 1.0" />
 
@@ -144,6 +145,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:src="@drawable/round_email_24"
+                        app:iconTint="@color/textMain"
                         app:srcPadding="8dp"
                         app:title="Contact Support" />
 
@@ -158,6 +160,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:src="@drawable/star_24px"
+                        app:iconTint="@color/textMain"
                         app:srcPadding="8dp"
                         app:title="Rate on GitHub" />
 

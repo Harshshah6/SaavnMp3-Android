@@ -44,6 +44,7 @@ object TrackDownloader {
     const val ACTION_CANCEL_DOWNLOAD = "com.harsh.shah.saavnmp3.CANCEL_DOWNLOAD"
 
     private val SUPPORTED_AUDIO_EXTENSIONS = listOf("m4a", "mp4", "mp3", "ogg")
+    private const val COLLECTION_METADATA_FILE = ".melotune-metadata.json"
 
     @Volatile
     var isCancelled: Boolean = false
@@ -255,6 +256,160 @@ object TrackDownloader {
             }
         }
         return data
+    }
+
+    /**
+     * Scans the Melotune music folder and groups tracks that were downloaded as an
+     * album/playlist into collection cards, while keeping single tracks separate.
+     */
+    fun getDownloadedLibrary(context: Context): DownloadedLibrary {
+        val musicDir = getMusicDirectory()
+        if (!musicDir.exists()) return DownloadedLibrary(emptyList(), emptyList())
+
+        val tracks = getDownloadedTracks(context).filterNotNull()
+        val looseTracks = tracks.filter { it.file?.parentFile == musicDir }
+        val groupedTracks = tracks
+            .filter { it.file?.parentFile != null && it.file.parentFile != musicDir }
+            .groupBy { it.file!!.parentFile!! }
+
+        return DownloadedLibrary(
+            collections = buildCollections(context, groupedTracks),
+            looseTracks = looseTracks
+        )
+    }
+
+    fun getDownloadedCollections(context: Context): List<DownloadedCollection> =
+        getDownloadedLibrary(context).collections
+
+    fun deleteDownloadedCollection(context: Context, collection: DownloadedCollection): Boolean {
+        var deleted = false
+        for (track in collection.songs) {
+            if (deleteDownloadedTrack(context, track)) deleted = true
+        }
+        runCatching {
+            File(collection.folder, COLLECTION_METADATA_FILE).delete()
+            collectionMetadataCacheFile(context, collection.folder)?.delete()
+            if (collection.folder.exists() && collection.folder.listFiles().isNullOrEmpty()) {
+                collection.folder.delete()
+            }
+        }
+        return deleted
+    }
+
+    private fun getMusicDirectory(): File = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+        "Melotune"
+    )
+
+    private fun buildCollections(
+        context: Context,
+        groupedTracks: Map<File, List<DownloadedTrack>>
+    ): List<DownloadedCollection> {
+        return groupedTracks.map { (folder, tracks) ->
+            val metadata = readCollectionMetadata(context, folder)
+            val orderedTracks = if (metadata != null) {
+                orderTracks(tracks, metadata)
+            } else {
+                tracks.sortedBy { it.file?.name ?: "" }
+            }
+            val title = metadata?.title?.takeIf { it.isNotBlank() } ?: folder.name
+            val type = metadata?.type?.takeIf { it.isNotBlank() }?.lowercase()
+                ?: inferCollectionType(title, orderedTracks)
+            val collection = DownloadedCollection(
+                id = metadata?.id,
+                title = title,
+                description = metadata?.description,
+                type = type,
+                coverUrl = metadata?.coverUrl,
+                coverImage = orderedTracks.firstOrNull { it.coverImage != null }?.coverImage,
+                folder = folder,
+                songs = orderedTracks
+            )
+            if (metadata == null) {
+                writeCollectionMetadata(context, folder, metadataFromCollection(collection))
+            }
+            collection
+        }.sortedByDescending { collection ->
+            collection.songs.maxOfOrNull { it.file?.lastModified() ?: 0L } ?: 0L
+        }
+    }
+
+    private fun inferCollectionType(title: String, tracks: List<DownloadedTrack>): String {
+        if (tracks.isEmpty()) return "album"
+        val allAlbumTitlesMatch = tracks.all { track ->
+            !track.album.isNullOrBlank() && track.album.equals(title, ignoreCase = true)
+        }
+        return if (allAlbumTitlesMatch) "album" else "playlist"
+    }
+
+    private fun orderTracks(
+        tracks: List<DownloadedTrack>,
+        metadata: CollectionMetadata
+    ): List<DownloadedTrack> {
+        if (metadata.songTitles.isEmpty() && metadata.songIds.isEmpty()) {
+            return tracks.sortedBy { it.file?.name ?: "" }
+        }
+        val titleOrder = metadata.songTitles.withIndex().associate { it.value to it.index }
+        val idOrder = metadata.songIds.withIndex().associate { it.value to it.index }
+        return tracks.sortedWith(
+            compareBy(
+                { titleOrder[it.title] ?: idOrder[it.trackUID] ?: Int.MAX_VALUE },
+                { it.file?.name ?: "" }
+            )
+        )
+    }
+
+    private fun metadataFromCollection(collection: DownloadedCollection): CollectionMetadata =
+        CollectionMetadata(
+            id = collection.id,
+            title = collection.title,
+            description = collection.description,
+            type = collection.type,
+            coverUrl = collection.coverUrl,
+            songIds = collection.songs.mapNotNull { it.trackUID },
+            songTitles = collection.songs.mapNotNull { it.title },
+            createdAt = collection.songs.firstOrNull()?.file?.lastModified()
+                ?: System.currentTimeMillis()
+        )
+
+    private fun readCollectionMetadata(context: Context, folder: File): CollectionMetadata? {
+        val candidates = listOfNotNull(
+            File(folder, COLLECTION_METADATA_FILE),
+            collectionMetadataCacheFile(context, folder)
+        )
+        for (file in candidates) {
+            if (!file.exists()) continue
+            val text = runCatching { file.readText() }.getOrNull() ?: continue
+            val metadata = runCatching {
+                Gson().fromJson(text, CollectionMetadata::class.java)
+            }.getOrNull()
+            if (metadata != null) return metadata
+        }
+        return null
+    }
+
+    private fun writeCollectionMetadata(
+        context: Context,
+        folder: File,
+        metadata: CollectionMetadata
+    ) {
+        val json = Gson().toJson(metadata)
+        // Best effort: public storage may reject direct writes on Android 11+.
+        runCatching {
+            if (!folder.exists()) folder.mkdirs()
+            File(folder, COLLECTION_METADATA_FILE).writeText(json)
+        }
+        // Keep an app-private copy so collections still look right while installed.
+        runCatching {
+            val cacheFile = collectionMetadataCacheFile(context, folder) ?: return@runCatching
+            cacheFile.parentFile?.mkdirs()
+            cacheFile.writeText(json)
+        }
+    }
+
+    private fun collectionMetadataCacheFile(context: Context, folder: File): File? {
+        val base = context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir
+        return File(File(base, ".metadata"), "${sanitizeFilename(folder.name)}.json")
     }
 
     fun deleteDownloadedTrack(context: Context, track: DownloadedTrack): Boolean {
@@ -713,7 +868,11 @@ object TrackDownloader {
         context: Context,
         albumTitle: String,
         songs: List<Song>,
-        listener: AlbumDownloadListener? = null
+        listener: AlbumDownloadListener? = null,
+        collectionId: String? = null,
+        collectionType: String = "album",
+        coverUrl: String? = null,
+        description: String? = null
     ) {
         if (songs.isEmpty()) {
             Handler(Looper.getMainLooper()).post {
@@ -814,6 +973,23 @@ object TrackDownloader {
                 }
             }
 
+            // Persist the original album/playlist structure for collection cards.
+            val completedSongs = songs.filter { isAlreadyDownloaded(it.name(), safeAlbumFolder) }
+            writeCollectionMetadata(
+                context,
+                File(getMusicDirectory(), safeAlbumFolder),
+                CollectionMetadata(
+                    id = collectionId,
+                    title = albumTitle,
+                    description = description,
+                    type = if (collectionType.equals("playlist", ignoreCase = true)) "playlist" else "album",
+                    coverUrl = coverUrl,
+                    songIds = completedSongs.mapNotNull { it.id },
+                    songTitles = completedSongs.mapNotNull { it.name() },
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+
             if (currentDownloadThread == Thread.currentThread()) {
                 currentDownloadThread = null
             }
@@ -826,9 +1002,22 @@ object TrackDownloader {
         context: Context,
         collectionTitle: String,
         songs: List<Song>,
-        listener: AlbumDownloadListener? = null
+        listener: AlbumDownloadListener? = null,
+        collectionId: String? = null,
+        collectionType: String = "playlist",
+        coverUrl: String? = null,
+        description: String? = null
     ) {
-        downloadAlbum(context, collectionTitle, songs, listener)
+        downloadAlbum(
+            context,
+            collectionTitle,
+            songs,
+            listener,
+            collectionId,
+            collectionType,
+            coverUrl,
+            description
+        )
     }
 
     private fun embedTagsIntoM4a(
@@ -919,6 +1108,36 @@ object TrackDownloader {
         fun onAlbumCancelled()
         fun onError(errorMessage: String?)
     }
+
+    data class DownloadedCollection(
+        val id: String?,
+        val title: String,
+        val description: String?,
+        val type: String,
+        val coverUrl: String?,
+        val coverImage: Bitmap?,
+        val folder: File,
+        val songs: List<DownloadedTrack>
+    ) {
+        val songCount: Int get() = songs.size
+        val typeLabel: String get() = if (type.equals("album", ignoreCase = true)) "Album" else "Playlist"
+    }
+
+    data class DownloadedLibrary(
+        val collections: List<DownloadedCollection>,
+        val looseTracks: List<DownloadedTrack>
+    )
+
+    data class CollectionMetadata(
+        val id: String? = null,
+        val title: String? = null,
+        val description: String? = null,
+        val type: String? = null,
+        val coverUrl: String? = null,
+        val songIds: List<String> = emptyList(),
+        val songTitles: List<String> = emptyList(),
+        val createdAt: Long = 0L
+    )
 
     data class DownloadedTrack(
         val file: File?,

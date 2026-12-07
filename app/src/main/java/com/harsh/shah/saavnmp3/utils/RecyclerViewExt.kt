@@ -1,6 +1,9 @@
 package com.harsh.shah.saavnmp3.utils
 
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
+import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
 
 /**
  * Attaches a StartSnapHelper so RecyclerView items snap smoothly to the
@@ -15,5 +18,32 @@ fun RecyclerView.attachSnapHelper() {
     // Avoid attaching multiple snap helpers
     if (onFlingListener != null) return
     StartSnapHelper().attachToRecyclerView(this)
+}
+
+/**
+ * Makes section-header rows span the entire grid while letting normal cards
+ * keep their configured span count. [adapters] must match the child adapters
+ * used by the RecyclerView's ConcatAdapter.
+ */
+fun GridLayoutManager.applySectionSpanSizes(
+    adapters: List<RecyclerView.Adapter<out RecyclerView.ViewHolder>>
+) {
+    spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+        override fun getSpanSize(position: Int): Int {
+            var offset = 0
+            for (adapter in adapters) {
+                val itemCount = adapter.itemCount
+                if (position < offset + itemCount) {
+                    return when (adapter) {
+                        is SectionHeaderAdapter,
+                        is DownloadedCollectionAdapter -> spanCount
+                        else -> 1
+                    }
+                }
+                offset += itemCount
+            }
+            return 1
+        }
+    }
 }
 

@@ -82,6 +82,7 @@
             android:layout_height="wrap_content"
             app:title="Your Library"
             android:src="@drawable/baseline_library_music_24"
+            app:iconTint="@color/textMain"
             app:srcPadding="@dimen/_4sdp" />
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -90,6 +91,7 @@
             android:layout_height="wrap_content"
             app:title="Downloads"
             android:src="@drawable/baseline_download_for_offline_24"
+            app:iconTint="@color/textMain"
             app:srcPadding="@dimen/_4sdp" />
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -98,6 +100,7 @@
             android:layout_height="wrap_content"
             app:title="Settings and privacy"
             android:src="@drawable/settings_24px"
+            app:iconTint="@color/textMain"
             app:srcPadding="@dimen/_4sdp" />
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
@@ -106,6 +109,7 @@
             android:layout_height="wrap_content"
             app:title="About"
             android:src="@drawable/round_info_outline_24"
+            app:iconTint="@color/textMain"
             app:srcPadding="@dimen/_4sdp" />
 
     </LinearLayout>

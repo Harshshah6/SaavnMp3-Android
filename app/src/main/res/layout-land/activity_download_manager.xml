@@ -37,13 +37,25 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/toolbar_title"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/_12sdp"
             android:text="Downloads"
             android:textColor="@color/textMain"
             android:fontFamily="@font/avenir_next_bold"
+            android:layout_weight="1"
             android:textSize="@dimen/_18ssp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_play_all_downloads"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Play All"
+            android:textSize="@dimen/_11ssp"
+            app:icon="@drawable/play_arrow_24px"
+            app:iconSize="@dimen/_14sdp" />
 
     </LinearLayout>
 

@@ -87,6 +87,10 @@ class BottomSheetItemView : LinearLayout {
 
         this.iconImageView?.setPadding(padding, padding, padding, padding)
 
+        if (a.hasValue(R.styleable.BottomSheetItemView_iconTint)) {
+            this.iconImageView?.imageTintList =
+                a.getColorStateList(R.styleable.BottomSheetItemView_iconTint)
+        }
 
         a.recycle()
     }

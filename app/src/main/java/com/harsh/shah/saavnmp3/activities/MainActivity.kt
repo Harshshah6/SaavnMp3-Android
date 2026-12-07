@@ -44,6 +44,7 @@ import com.harsh.shah.saavnmp3.records.TrendingSongsResponse
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
+import com.harsh.shah.saavnmp3.utils.StoragePermissionHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
 import com.harsh.shah.saavnmp3.utils.UpdateUtil
 import com.harsh.shah.saavnmp3.utils.attachSnapHelper
@@ -246,7 +247,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
+        if (!StoragePermissionHelper.hasAccess(this)) {
             requestStoragePermission()
         }
 
@@ -298,25 +299,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestStoragePermission() {
-        if (!checkIfStorageAccessAvailable()) {
-            requestStoragePermission!!.launch(
-                arrayOf(
-                    Manifest.permission.READ_EXTERNAL_STORAGE,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE
-                )
-            )
+        if (!StoragePermissionHelper.hasAccess(this)) {
+            requestStoragePermission!!.launch(StoragePermissionHelper.requiredPermissions())
         }
-    }
-
-    private fun checkIfStorageAccessAvailable(): Boolean {
-        return Build.VERSION.SDK_INT > Build.VERSION_CODES.R || ((ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        ) == PackageManager.PERMISSION_GRANTED)
-                && (ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.WRITE_EXTERNAL_STORAGE
-        ) == PackageManager.PERMISSION_GRANTED))
     }
 
     private fun showSavedLibrariesData() {

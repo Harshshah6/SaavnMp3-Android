@@ -331,11 +331,19 @@ class ListActivity : AppCompatActivity() {
                 )
             )
         }
+        val list = data.filterNotNull().toMutableList()
         binding!!.recyclerView.setAdapter(
-            ActivityListSongsItemAdapter(
-                data.filterNotNull().toMutableList()
-            )
+            ActivityListSongsItemAdapter(list)
         )
+        attachSwipeToQueue(list)
+    }
+
+    private fun attachSwipeToQueue(songs: List<com.harsh.shah.saavnmp3.records.SongResponse.Song>) {
+        binding?.recyclerView?.let { recyclerView ->
+            com.harsh.shah.saavnmp3.utils.SwipeToQueueHelper.attach(recyclerView) { position ->
+                songs.getOrNull(position)?.id
+            }
+        }
     }
 
     private var albumItem: AlbumItem? = null
@@ -540,6 +548,9 @@ class ListActivity : AppCompatActivity() {
                     songs.filterNotNull().toMutableList()
                 )
             )
+            com.harsh.shah.saavnmp3.utils.SwipeToQueueHelper.attach(binding!!.recyclerView) { position ->
+                songs.getOrNull(position)?.id
+            }
             for (song in songs) {
                 if (song != null) trackQueue.add(song.id)
             }
@@ -569,12 +580,14 @@ class ListActivity : AppCompatActivity() {
         loadedSongs.clear()
         loadedSongs.addAll(songs.filterNotNull())
         updateAlbumDownloadUI()
+        val songList = songs.filterNotNull().toMutableList()
         binding!!.recyclerView.setAdapter(
             ActivityListSongsItemAdapter(
-                songs.filterNotNull().toMutableList(),
+                songList,
                 fallbackCoverUrl = coverUrl
             )
         )
+        attachSwipeToQueue(songList)
         for (song in songs) {
             if (song != null) trackQueue.add(song.id)
         }
@@ -627,12 +640,14 @@ class ListActivity : AppCompatActivity() {
         loadedSongs.clear()
         loadedSongs.addAll(songs.filterNotNull())
         updateAlbumDownloadUI()
+        val songList = songs.filterNotNull().toMutableList()
         binding!!.recyclerView.setAdapter(
             ActivityListSongsItemAdapter(
-                songs.filterNotNull().toMutableList(),
+                songList,
                 fallbackCoverUrl = coverUrl
             )
         )
+        attachSwipeToQueue(songList)
         for (song in songs) {
             if (song != null) trackQueue.add(song.id)
         }
@@ -795,7 +810,11 @@ class ListActivity : AppCompatActivity() {
                             }
                             updateAlbumDownloadUI()
                         }
-                    }
+                    },
+                    collectionId = albumItem?.id,
+                    collectionType = if (isAlbum) "album" else "playlist",
+                    coverUrl = albumItem?.albumCover,
+                    description = binding?.albumSubTitle?.text?.toString()
                 )
             }
             .setNegativeButton("Cancel", null)

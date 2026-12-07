@@ -4,20 +4,33 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.content.Intent
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.harsh.shah.saavnmp3.R
+import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
+import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
 import com.harsh.shah.saavnmp3.databinding.ActivitySavedLibrariesBinding
 import com.harsh.shah.saavnmp3.databinding.AddNewLibraryBottomSheetBinding
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
+import com.harsh.shah.saavnmp3.utils.TrackDownloader
+import com.harsh.shah.saavnmp3.utils.applySectionSpanSizes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.everything.android.ui.overscroll.OverScrollDecoratorHelper
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
@@ -204,12 +217,78 @@ class SavedLibrariesActivity : AppCompatActivity() {
     ) {
         val libs = sharedPreferenceManager.savedLibrariesData
         savedLibraries = libs
-        binding!!.emptyListTv.visibility = if (libs == null) View.VISIBLE else View.GONE
-        if (libs != null) binding!!.recyclerView.setAdapter(
-            SavedLibrariesAdapter(
-                libs.lists ?: mutableListOf()
-            )
+
+        lifecycleScope.launch {
+            val downloadedCollections = withContext(Dispatchers.IO) {
+                TrackDownloader.getDownloadedCollections(this@SavedLibrariesActivity)
+            }
+            val libraryList = libs?.lists ?: mutableListOf()
+            val adapters = mutableListOf<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
+
+            if (downloadedCollections.isNotEmpty()) {
+                adapters.add(SectionHeaderAdapter("Downloaded"))
+                adapters.add(
+                    DownloadedCollectionAdapter(
+                        downloadedCollections,
+                        onOpen = { openDownloadedCollection(it) },
+                        onDelete = { confirmDeleteDownloadedCollection(it) }
+                    )
+                )
+            }
+            if (libraryList.isNotEmpty()) {
+                adapters.add(
+                    SectionHeaderAdapter(
+                        if (downloadedCollections.isNotEmpty()) "Your Playlists" else "Your Library"
+                    )
+                )
+                adapters.add(SavedLibrariesAdapter(libraryList))
+            }
+
+            binding?.emptyListTv?.visibility = if (adapters.isEmpty()) View.VISIBLE else View.GONE
+            binding?.recyclerView?.adapter = if (adapters.isEmpty()) {
+                null
+            } else {
+                ConcatAdapter(*adapters.toTypedArray())
+            }
+            (binding?.recyclerView?.layoutManager as? GridLayoutManager)
+                ?.applySectionSpanSizes(adapters)
+        }
+    }
+
+    private fun openDownloadedCollection(collection: TrackDownloader.DownloadedCollection) {
+        startActivity(
+            Intent(this, DownloadManagerActivity::class.java)
+                .putExtra("collection_folder", collection.folder.name)
+                .putExtra("collection_title", collection.title)
         )
+    }
+
+    private fun confirmDeleteDownloadedCollection(
+        collection: TrackDownloader.DownloadedCollection
+    ) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Delete ${collection.typeLabel}")
+            .setMessage("Delete \"${collection.title}\" and all ${collection.songCount} downloaded songs?")
+            .setPositiveButton("Delete") { _, _ ->
+                lifecycleScope.launch {
+                    val deleted = withContext(Dispatchers.IO) {
+                        TrackDownloader.deleteDownloadedCollection(
+                            this@SavedLibrariesActivity,
+                            collection
+                        )
+                    }
+                    if (deleted) {
+                        Toast.makeText(
+                            this@SavedLibrariesActivity,
+                            "Collection deleted from device",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    showData()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun onResume() {

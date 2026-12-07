@@ -3,5 +3,6 @@
         <attr name="title" format="string" />
         <attr name="android:src" format="reference" />
         <attr name="srcPadding" format="dimension|reference"/>
+        <attr name="iconTint" format="color|reference" />
     </declare-styleable>
 </resources>

@@ -19,7 +19,7 @@ import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.TrackDownloader.DownloadedTrack
 
 class ActivityDownloadManagerListAdapter(private val data: MutableList<DownloadedTrack>) :
-    RecyclerView.Adapter<ActivityDownloadManagerListAdapter.ViewHolder?>() {
+    RecyclerView.Adapter<ActivityDownloadManagerListAdapter.ViewHolder>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val _v = View.inflate(
             parent.context,

@@ -45,6 +45,10 @@ class ActivityMainAlbumItemAdapter(private val data: MutableList<AlbumItem?>) :
         holder.itemView.findViewById<View>(R.id.albumTitle).isSelected = true
         holder.itemView.findViewById<View>(R.id.albumSubTitle).isSelected = true
 
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
+        }
+
         val coverImage = holder.itemView.findViewById<ImageView?>(R.id.coverImage)
         val coverUrl = data[position]?.albumCover
         if (coverImage != null) {

@@ -84,6 +84,79 @@
                             app:tint="@color/background" />
                     </com.google.android.material.card.MaterialCardView>
 
+                    <!-- Now Playing Button (TV-only) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/now_playing_button"
+                        android:layout_width="@dimen/_35sdp"
+                        android:layout_height="@dimen/_35sdp"
+                        android:layout_marginStart="@dimen/_10sdp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/surfaceContainer"
+                        app:cardCornerRadius="999dp"
+                        app:strokeWidth="0dp"
+                        app:cardElevation="0dp">
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="@dimen/_8sdp"
+                            android:src="@drawable/play_pause_24px"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:contentDescription="Now Playing"
+                            app:tint="@color/textMain"
+                            tools:ignore="UseAppTint" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Library Button (TV-only) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/tv_library_button"
+                        android:layout_width="@dimen/_35sdp"
+                        android:layout_height="@dimen/_35sdp"
+                        android:layout_marginStart="@dimen/_8sdp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/surfaceContainer"
+                        app:cardCornerRadius="999dp"
+                        app:strokeWidth="0dp"
+                        app:cardElevation="0dp">
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="@dimen/_8sdp"
+                            android:src="@drawable/baseline_library_music_24"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:contentDescription="Library"
+                            app:tint="@color/textMain"
+                            tools:ignore="UseAppTint" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Settings Button (TV-only) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/tv_settings_button"
+                        android:layout_width="@dimen/_35sdp"
+                        android:layout_height="@dimen/_35sdp"
+                        android:layout_marginStart="@dimen/_8sdp"
+                        android:layout_marginEnd="@dimen/_4sdp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/surfaceContainer"
+                        app:cardCornerRadius="999dp"
+                        app:strokeWidth="0dp"
+                        app:cardElevation="0dp">
+
+                        <ImageView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="@dimen/_8sdp"
+                            android:src="@drawable/settings_24px"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:contentDescription="Settings"
+                            app:tint="@color/textMain"
+                            tools:ignore="UseAppTint" />
+                    </com.google.android.material.card.MaterialCardView>
+
                 </LinearLayout>
 
                 <!-- Language Filter Chips -->

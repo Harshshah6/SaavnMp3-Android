@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default declarations for the TV dimension set. They are only referenced by
+     layout-television / values-television, so the TV values win there; these
+     defaults exist so non-TV resource lookups (and lint) can't crash on a
+     missing resource. Keep them in sync with values-television/dimens.xml. -->
+<resources>
+    <dimen name="tv_screen_padding_horizontal">48dp</dimen>
+    <dimen name="tv_screen_padding_vertical">32dp</dimen>
+    <dimen name="tv_section_spacing">32dp</dimen>
+    <dimen name="tv_row_spacing">24dp</dimen>
+
+    <dimen name="tv_card_width">188dp</dimen>
+    <dimen name="tv_card_visible_width">172dp</dimen>
+    <dimen name="tv_card_artwork">148dp</dimen>
+    <dimen name="tv_card_radius">16dp</dimen>
+    <dimen name="tv_card_art_radius">14dp</dimen>
+    <dimen name="tv_card_padding">12dp</dimen>
+    <dimen name="tv_card_gap">8dp</dimen>
+    <dimen name="tv_card_title_size">15sp</dimen>
+    <dimen name="tv_card_subtitle_size">13sp</dimen>
+
+    <dimen name="tv_playlist_thumb">64dp</dimen>
+    <dimen name="tv_playlist_radius">16dp</dimen>
+    <dimen name="tv_playlist_title_size">16sp</dimen>
+    <dimen name="tv_playlist_padding">12dp</dimen>
+
+    <dimen name="tv_section_title_size">20sp</dimen>
+    <dimen name="tv_section_subtitle_size">14sp</dimen>
+
+    <dimen name="tv_toolbar_button">48dp</dimen>
+    <dimen name="tv_toolbar_icon_padding">10dp</dimen>
+    <dimen name="tv_app_title_size">22sp</dimen>
+    <dimen name="tv_app_subtitle_size">13sp</dimen>
+
+    <dimen name="tv_now_playing_artwork">400dp</dimen>
+    <dimen name="tv_now_playing_radius">28dp</dimen>
+    <dimen name="tv_now_playing_title">26sp</dimen>
+    <dimen name="tv_now_playing_subtitle">16sp</dimen>
+    <dimen name="tv_now_playing_control">64dp</dimen>
+    <dimen name="tv_now_playing_play">76dp</dimen>
+    <dimen name="tv_now_playing_time">14sp</dimen>
+
+    <dimen name="tv_focus_elevation">8dp</dimen>
+</resources>

@@ -23,13 +23,13 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
+            android:layout_width="@dimen/_44sdp"
+            android:layout_height="@dimen/_44sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
             android:onClick="backPress"
-            android:padding="@dimen/_6sdp"
+            android:padding="@dimen/_10sdp"
             android:src="@drawable/round_keyboard_arrow_down_24"
             app:tint="@color/textMain"
             android:contentDescription="Collapse Player" />
@@ -42,9 +42,10 @@
         <ImageView
             android:id="@+id/lyrics_icon"
             android:visibility="gone"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_7sdp"
+            android:layout_width="@dimen/_44sdp"
+            android:layout_height="@dimen/_44sdp"
+            android:layout_marginStart="@dimen/_4sdp"
+            android:padding="@dimen/_10sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
@@ -54,9 +55,10 @@
 
         <ImageView
             android:id="@+id/like_icon"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_7sdp"
+            android:layout_width="@dimen/_44sdp"
+            android:layout_height="@dimen/_44sdp"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:padding="@dimen/_10sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
@@ -66,9 +68,10 @@
 
         <ImageView
             android:id="@+id/queue_icon"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_7sdp"
+            android:layout_width="@dimen/_44sdp"
+            android:layout_height="@dimen/_44sdp"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:padding="@dimen/_10sdp"
             android:src="@drawable/ic_queue_music"
             android:contentDescription="Queue"
             android:focusable="true"
@@ -78,9 +81,11 @@
 
         <ImageView
             android:id="@+id/more_icon"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_7sdp"
+            android:layout_width="@dimen/_44sdp"
+            android:layout_height="@dimen/_44sdp"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:layout_marginEnd="@dimen/_4sdp"
+            android:padding="@dimen/_10sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"

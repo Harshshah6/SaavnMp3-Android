@@ -824,4 +824,15 @@ class ListActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "ListActivity"
     }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
+                event, com.harsh.shah.saavnmp3.utils.MusicPlayerManager.player
+            )
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
 }

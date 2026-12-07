@@ -73,6 +73,20 @@ object MiniPlayerHelper {
         activity.findViewById<View>(R.id.play_bar_queue_icon)?.setOnClickListener {
             showQueueBottomSheet(activity)
         }
+
+        // Top-bar "Now Playing" shortcut button (MainActivity only) — opens the
+        // full player screen. TV-only: on phones the bottom mini-player bar is
+        // thumb-reachable, but on TV the bottom bar is hard to reach via D-pad.
+        activity.findViewById<View>(R.id.now_playing_button)?.setOnClickListener {
+            if (!MusicPlayerManager.MUSIC_ID.isNullOrBlank()) {
+                activity.startActivity(
+                    Intent(activity, MusicOverviewActivity::class.java).apply {
+                        putExtra("id", MusicPlayerManager.MUSIC_ID)
+                        putExtra("from_mini_player", true)
+                    }
+                )
+            }
+        }
     }
     
     fun onActivityResume(activity: AppCompatActivity) {
@@ -102,12 +116,29 @@ object MiniPlayerHelper {
         val playBar = activity.findViewById<View>(R.id.play_bar_background) 
             ?: activity.findViewById<View>(R.id.mini_player) 
             ?: return
+        val isTv = TvFocusHelper.isTvDevice(activity)
         
+        // TV-only shortcut: only surface the top-bar button on TV devices.
+        val nowPlayingButton = activity.findViewById<View>(R.id.now_playing_button)
+        if (nowPlayingButton != null && !TvFocusHelper.isTvDevice(activity)) {
+            nowPlayingButton.visibility = View.GONE
+        }
+
         if (MusicPlayerManager.MUSIC_ID.isNullOrBlank()) {
             playBar.visibility = View.GONE
+            nowPlayingButton?.visibility = View.GONE
             return
         } else {
-            playBar.visibility = View.VISIBLE
+            if (isTv) {
+                // TV: bottom bar is hard to reach with the D-pad — hide it.
+                // The top-bar Now Playing button is the shortcut instead.
+                playBar.visibility = View.GONE
+            } else {
+                playBar.visibility = View.VISIBLE
+            }
+            if (isTv) {
+                nowPlayingButton?.visibility = View.VISIBLE
+            }
         }
 
         val state = renderedStates.getOrPut(playBar) { RenderedState() }
@@ -195,9 +226,17 @@ object MiniPlayerHelper {
     }
 
     fun showQueueBottomSheet(activity: AppCompatActivity) {
-        val bottomSheetDialog = BottomSheetDialog(activity, R.style.MyBottomSheetDialogTheme)
+        // TV: framework list dialog — native D-pad highlight/selection, no
+        // custom focus plumbing. Selecting a row plays it.
+        if (TvFocusHelper.isTvDevice(activity)) {
+            showQueueTvDialog(activity)
+            return
+        }
+
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_queue, null)
+        val bottomSheetDialog = BottomSheetDialog(activity, R.style.MyBottomSheetDialogTheme)
         bottomSheetDialog.setContentView(dialogView)
+        val dismissSheet = { bottomSheetDialog.dismiss() }
 
         val nowPlayingCover = dialogView.findViewById<ImageView>(R.id.now_playing_cover)
         val nowPlayingTitle = dialogView.findViewById<TextView>(R.id.now_playing_title)
@@ -273,7 +312,7 @@ object MiniPlayerHelper {
                                         MusicPlayerManager.track_position = absoluteIndex
                                         MusicPlayerManager.MUSIC_ID = queue[absoluteIndex]
                                         MusicPlayerManager.playTrack()
-                                        bottomSheetDialog.dismiss()
+                                        dismissSheet()
                                     }
                                 },
                                 onRemoveClick = { itemIndex ->
@@ -321,5 +360,83 @@ object MiniPlayerHelper {
         }
 
         bottomSheetDialog.show()
+    }
+
+    /**
+     * TV-only queue as a framework list dialog. Selecting a row plays it;
+     * D-pad highlight/selection is handled natively by the framework.
+     */
+    private fun showQueueTvDialog(activity: AppCompatActivity) {
+        val queue = MusicPlayerManager.trackQueue ?: ArrayList()
+        val pos = MusicPlayerManager.track_position
+        val upcomingIds = if (pos >= 0 && pos < queue.size - 1) {
+            queue.subList(pos + 1, queue.size).filterNotNull()
+        } else {
+            ArrayList()
+        }
+
+        if (upcomingIds.isEmpty()) {
+            android.app.AlertDialog.Builder(activity)
+                .setTitle("Up Next")
+                .setMessage("Queue is empty. Add songs to see them here.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+
+        val progressDialog = android.app.AlertDialog.Builder(activity)
+            .setTitle("Up Next")
+            .setMessage("Loading queue...")
+            .setCancelable(true)
+            .show()
+
+        val idsString = upcomingIds.joinToString(",")
+        ApiManager(activity).retrieveSongsByIds(idsString, object : RequestNetwork.RequestListener {
+            override fun onResponse(
+                tag: String?,
+                response: String?,
+                responseHeaders: HashMap<String?, Any?>?
+            ) {
+                try {
+                    val songResponse = Gson().fromJson(response, SongResponse::class.java)
+                    val songList = songResponse.data?.filterNotNull()
+                    if (!songResponse.success || songList.isNullOrEmpty()) {
+                        progressDialog.dismiss()
+                        android.app.AlertDialog.Builder(activity)
+                            .setTitle("Up Next")
+                            .setMessage("Queue is empty.")
+                            .setPositiveButton("OK", null)
+                            .show()
+                        return
+                    }
+
+                    val labels = songList.mapIndexed { i, s ->
+                        "${i + 1}. ${s.name()}\n${s.artists?.primary?.firstOrNull()?.name() ?: ""}"
+                    }
+                    progressDialog.dismiss()
+
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+                        .setTitle("Up Next")
+                        .setItems(labels.toTypedArray()) { dialog, which ->
+                            val absoluteIndex = pos + 1 + which
+                            if (absoluteIndex < queue.size) {
+                                MusicPlayerManager.track_position = absoluteIndex
+                                MusicPlayerManager.MUSIC_ID = queue[absoluteIndex]
+                                MusicPlayerManager.playTrack()
+                            }
+                            dialog.dismiss()
+                        }
+                        .setNegativeButton("Close", null)
+                        .show()
+                } catch (e: Exception) {
+                    Log.e("MiniPlayerHelper", "Error parsing queue response", e)
+                    progressDialog.dismiss()
+                }
+            }
+
+            override fun onErrorResponse(tag: String?, message: String?) {
+                progressDialog.dismiss()
+            }
+        })
     }
 }

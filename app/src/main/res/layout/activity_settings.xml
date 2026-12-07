@@ -328,6 +328,14 @@
                         app:textOn="Keep the music going! Automatically plays recommendations when queue ends." />
 
                     <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                        android:id="@+id/autoplay_on_car_connect"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:textHead="Autoplay on Android Auto"
+                        app:textOff="Music waits for you to press play in the car."
+                        app:textOn="Music starts automatically when the car connects." />
+
+                    <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
                         android:id="@+id/player_gestures"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

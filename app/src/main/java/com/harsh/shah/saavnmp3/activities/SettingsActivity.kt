@@ -1,430 +1,73 @@
 package com.harsh.shah.saavnmp3.activities
 
 import android.content.Context
-import android.content.DialogInterface
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.View
-import android.widget.RadioGroup
+import android.view.KeyEvent
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import com.harsh.shah.saavnmp3.BaseApplicationClass
-import com.harsh.shah.saavnmp3.R
-import com.harsh.shah.saavnmp3.databinding.ActivitySettingsBinding
-import com.harsh.shah.saavnmp3.databinding.DialogServerSettingsBinding
-import com.harsh.shah.saavnmp3.network.ApiManager
-import com.harsh.shah.saavnmp3.network.ServerConfig
-import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
-import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
-import com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch.OnCheckChangeListener
-import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
+import com.harsh.shah.saavnmp3.ui.components.SecondaryIosScaffold
+import com.harsh.shah.saavnmp3.ui.player.rememberPlayerUiState
+import com.harsh.shah.saavnmp3.ui.screens.SettingsScreen
+import com.harsh.shah.saavnmp3.ui.theme.MelotuneIosTheme
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.ThemeManager
-import androidx.core.content.edit
-import androidx.core.content.ContextCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.harsh.shah.saavnmp3.databinding.SleepTimerBottomSheetBinding
-import com.harsh.shah.saavnmp3.utils.SleepTimerManager
-import android.widget.Toast
-import org.json.JSONObject
+import com.harsh.shah.saavnmp3.utils.TvFocusHelper
 
 class SettingsActivity : AppCompatActivity() {
-    var binding: ActivitySettingsBinding? = null
+
+    private var themeRevision by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
+        enableEdgeToEdge()
         super.onCreate(null)
-        binding = ActivitySettingsBinding.inflate(layoutInflater)
-        setContentView(binding!!.getRoot())
-        MiniPlayerHelper.initMiniPlayer(this)
-        binding!!.toolbar.setNavigationOnClickListener { finish() }
-        val settingsSharedPrefManager = SettingsSharedPrefManager(this)
-        val sharedPreferenceManager: SharedPreferenceManager =
-            SharedPreferenceManager.getInstance(this)
 
-        // Initialize switch states before listeners
-        binding!!.downloadOverCellular.setChecked(settingsSharedPrefManager.downloadOverCellular)
-        binding!!.highQualityTrack.setChecked(settingsSharedPrefManager.highQualityTrack)
-        binding!!.storeInCache.setChecked(settingsSharedPrefManager.storeInCache)
-        binding!!.explicit.setChecked(settingsSharedPrefManager.explicit)
-        binding!!.playInBackground?.setChecked(settingsSharedPrefManager.playInBackground)
-
-        binding!!.downloadOverCellular.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.downloadOverCellular = isChecked
-            }
-        })
-        binding!!.highQualityTrack.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.highQualityTrack = isChecked
-                val quality = if (isChecked) "320kbps" else "160kbps"
-                MusicPlayerManager.setTrackQuality(quality)
-            }
-        })
-        binding!!.storeInCache.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.storeInCache = isChecked
-            }
-        })
-        binding!!.explicit.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.explicit = isChecked
-            }
-        })
-        binding!!.playInBackground?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.playInBackground = isChecked
-            }
-        })
-
-        // Autoplay Recommendations Switch
-        binding!!.autoplaySwitch?.setChecked(sharedPreferenceManager.isAutoplayEnabled)
-        binding!!.autoplaySwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                sharedPreferenceManager.isAutoplayEnabled = isChecked
-            }
-        })
-
-        // Player Gestures Switch
-        binding!!.playerGestures?.setChecked(settingsSharedPrefManager.gesturesEnabled)
-        binding!!.playerGestures?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.gesturesEnabled = isChecked
-            }
-        })
-
-        // Tap Album to Toggle Lyrics Switch
-        binding!!.tapAlbumLyricsToggle?.setChecked(settingsSharedPrefManager.tapAlbumLyricsToggle)
-        binding!!.tapAlbumLyricsToggle?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.tapAlbumLyricsToggle = isChecked
-            }
-        })
-
-        // Server & API failover
-        binding!!.autoServerFailover?.setChecked(ServerConfig.isAutoFailoverEnabled(this))
-        binding!!.autoServerFailover?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                ServerConfig.setAutoFailoverEnabled(this@SettingsActivity, isChecked)
-                updateServerSettingsSummary()
-            }
-        })
-        binding!!.serverSettings?.setOnClickListener {
-            showServerSettingsDialog()
-        }
-        updateServerSettingsSummary()
-
-        // Autoplay on Android Auto connect
-        binding!!.autoplayOnCarConnect?.setChecked(settingsSharedPrefManager.autoplayOnCarConnect)
-        binding!!.autoplayOnCarConnect?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.autoplayOnCarConnect = isChecked
-            }
-        })
-
-        // Sleep Timer Launcher
-        updateSleepTimerText()
-        binding!!.sleepTimerSetting?.setOnClickListener {
-            showSleepTimerBottomSheet()
-        }
-
-        // Theme Mode (System, Dark, Light)
-        val themeCheckedId = if (settingsSharedPrefManager.theme == "dark") R.id.dark
-            else if (settingsSharedPrefManager.theme == "light") R.id.light
-            else R.id.system
-        binding!!.themeChipGroup.check(themeCheckedId)
-        binding!!.themeChipGroup.setOnCheckedChangeListener { _: RadioGroup?, checkedId: Int ->
-            val newTheme = if (checkedId == R.id.dark) "dark" else if (checkedId == R.id.light) "light" else "system"
-            if (settingsSharedPrefManager.theme != newTheme) {
-                settingsSharedPrefManager.theme = newTheme
-                ThemeManager.setThemeMode(this, newTheme)
-                BaseApplicationClass.updateTheme()
-            }
-        }
-
-        // Dynamic Color (Material You)
-        val isDynamic = ThemeManager.isDynamicColorEnabled(this)
-        binding?.dynamicColorSwitch?.setChecked(isDynamic)
-        binding?.paletteSection?.visibility = if (isDynamic) View.GONE else View.VISIBLE
-        binding?.dynamicColorSwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                if (ThemeManager.isDynamicColorEnabled(this@SettingsActivity) != isChecked) {
-                    ThemeManager.setDynamicColorEnabled(this@SettingsActivity, isChecked)
-                    binding?.paletteSection?.visibility = if (isChecked) View.GONE else View.VISIBLE
-                    recreate()
+        setContent {
+            val activeRev = themeRevision
+            val darkOverride = remember(activeRev) {
+                when (ThemeManager.getThemeMode(this)) {
+                    "dark" -> true
+                    "light" -> false
+                    else -> null
                 }
             }
-        })
+            MelotuneIosTheme(darkOverride = darkOverride) {
+                val context = LocalContext.current
+                val isTv = remember { TvFocusHelper.isTvDevice(context) }
+                val playerState = rememberPlayerUiState()
+                val bottomPad = if (playerState.hasActiveTrack && !isTv) 104.dp else 28.dp
 
-        // Palette Selector
-        val currentPalette = ThemeManager.getThemePalette(this)
-        when (currentPalette) {
-            "ocean" -> binding?.paletteChipGroup?.check(R.id.palette_ocean)
-            "purple" -> binding?.paletteChipGroup?.check(R.id.palette_purple)
-            "crimson" -> binding?.paletteChipGroup?.check(R.id.palette_crimson)
-            "amber" -> binding?.paletteChipGroup?.check(R.id.palette_amber)
-            else -> binding?.paletteChipGroup?.check(R.id.palette_emerald)
-        }
-        binding?.paletteChipGroup?.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (checkedIds.isNotEmpty()) {
-                val newPalette = when (checkedIds[0]) {
-                    R.id.palette_ocean -> "ocean"
-                    R.id.palette_purple -> "purple"
-                    R.id.palette_crimson -> "crimson"
-                    R.id.palette_amber -> "amber"
-                    else -> "emerald"
-                }
-                if (ThemeManager.getThemePalette(this) != newPalette) {
-                    ThemeManager.setThemePalette(this, newPalette)
-                    recreate()
-                }
-            }
-        }
-
-        // AMOLED Pure Black
-        binding?.amoledSwitch?.setChecked(ThemeManager.isAmoledEnabled(this))
-        binding?.amoledSwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                if (ThemeManager.isAmoledEnabled(this@SettingsActivity) != isChecked) {
-                    ThemeManager.setAmoledEnabled(this@SettingsActivity, isChecked)
-                    recreate()
-                }
-            }
-        })
-
-        // Clear Cache with MaterialAlertDialogBuilder
-        binding!!.clearCache.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Clear Cache")
-                .setMessage("Are you sure you want to clear all cached data? Your saved playlists and liked songs will be preserved.")
-                .setPositiveButton("Yes") { _: DialogInterface?, _: Int ->
-                    sharedPreferenceManager.clearCacheAsync(this@SettingsActivity) {
-                        Toast.makeText(this@SettingsActivity, "Cache cleared successfully", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNegativeButton("No", null)
-                .show()
-        }
-    }
-
-    private fun updateSleepTimerText() {
-        if (SleepTimerManager.isTimerActive) {
-            binding!!.sleepTimerStatusText?.text = "Timer active: ${SleepTimerManager.getFormattedRemainingTime()} remaining"
-        } else {
-            binding!!.sleepTimerStatusText?.text = "Automatically stop music when you fall asleep."
-        }
-    }
-
-    private fun showSleepTimerBottomSheet() {
-        val bottomSheet = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
-        val sheetBinding = SleepTimerBottomSheetBinding.inflate(layoutInflater)
-        bottomSheet.setContentView(sheetBinding.root)
-
-        fun refreshTimerUI() {
-            if (SleepTimerManager.isTimerActive) {
-                sheetBinding.activeTimerCard.visibility = View.VISIBLE
-                sheetBinding.remainingTimeText.text = SleepTimerManager.getFormattedRemainingTime()
-            } else {
-                sheetBinding.activeTimerCard.visibility = View.GONE
-            }
-            updateSleepTimerText()
-        }
-
-        refreshTimerUI()
-
-        val timerListener = object : SleepTimerManager.SleepTimerListener {
-            override fun onTimerTick(remainingSeconds: Long) {
-                sheetBinding.remainingTimeText.text = SleepTimerManager.getFormattedRemainingTime()
-                updateSleepTimerText()
-            }
-
-            override fun onTimerFinished() {
-                refreshTimerUI()
-            }
-
-            override fun onTimerCancelled() {
-                refreshTimerUI()
-            }
-        }
-
-        SleepTimerManager.addListener(timerListener)
-        bottomSheet.setOnDismissListener {
-            SleepTimerManager.removeListener(timerListener)
-        }
-
-        sheetBinding.timerOption15.setOnClickListener {
-            SleepTimerManager.startTimer(15)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOption30.setOnClickListener {
-            SleepTimerManager.startTimer(30)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOption45.setOnClickListener {
-            SleepTimerManager.startTimer(45)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOption60.setOnClickListener {
-            SleepTimerManager.startTimer(60)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOptionEndOfTrack.setOnClickListener {
-            SleepTimerManager.startEndOfTrackTimer()
-            refreshTimerUI()
-        }
-
-        sheetBinding.btnAdd5.setOnClickListener {
-            SleepTimerManager.addMinutes(5)
-            refreshTimerUI()
-        }
-
-        sheetBinding.btnCancelTimer.setOnClickListener {
-            SleepTimerManager.cancelTimer()
-            refreshTimerUI()
-            Toast.makeText(this, "Sleep timer turned off", Toast.LENGTH_SHORT).show()
-        }
-
-        bottomSheet.show()
-    }
-
-    private fun updateServerSettingsSummary() {
-        val primary = ServerConfig.getPrimaryBaseUrl(this)
-        val backup = ServerConfig.getBackupBaseUrl(this)
-        val auto = ServerConfig.isAutoFailoverEnabled(this)
-
-        val summary = buildString {
-            append(primary)
-            if (backup != null) {
-                append("\nBackup: ")
-                append(backup)
-            }
-            append("\n")
-            append(if (auto) "Automatic failover is on" else "Automatic failover is off")
-        }
-        binding?.serverStatusText?.text = summary
-        binding?.autoServerFailover?.setChecked(auto)
-    }
-
-    private fun showServerSettingsDialog() {
-        val dialogBinding = DialogServerSettingsBinding.inflate(layoutInflater)
-        dialogBinding.primaryUrlInput.setText(ServerConfig.getPrimaryBaseUrl(this))
-        dialogBinding.backupUrlInput.setText(ServerConfig.getBackupBaseUrl(this) ?: "")
-        dialogBinding.autoFailoverSwitch.isChecked = ServerConfig.isAutoFailoverEnabled(this)
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("API Server & Fallback")
-            .setView(dialogBinding.root)
-            .setPositiveButton("Save", null)
-            .setNegativeButton("Cancel", null)
-            .create()
-
-        fun showStatus(message: String, isError: Boolean) {
-            dialogBinding.testStatusText.text = message
-            val colorRes = if (isError) android.R.color.holo_red_dark
-            else android.R.color.holo_green_dark
-            dialogBinding.testStatusText.setTextColor(
-                ContextCompat.getColor(this@SettingsActivity, colorRes)
-            )
-        }
-
-        dialogBinding.resetServerButton.setOnClickListener {
-            dialogBinding.primaryUrlInput.setText(ServerConfig.DEFAULT_BASE_URL)
-            dialogBinding.backupUrlInput.setText("")
-            dialogBinding.autoFailoverSwitch.isChecked = true
-            dialogBinding.primaryUrlLayout.error = null
-            dialogBinding.backupUrlLayout.error = null
-            showStatus("Defaults restored. Tap Save to apply.", false)
-        }
-
-        dialogBinding.testServerButton.setOnClickListener {
-            val url = dialogBinding.primaryUrlInput.text?.toString()
-            val error = ServerConfig.validateBaseUrl(url)
-            if (error != null) {
-                dialogBinding.primaryUrlLayout.error = error
-                return@setOnClickListener
-            }
-            dialogBinding.primaryUrlLayout.error = null
-            showStatus("Testing ${ServerConfig.normalizeBaseUrl(url)} ...", false)
-
-            ApiManager(this).testServer(
-                url.orEmpty(),
-                object : RequestNetwork.RequestListener {
-                    override fun onResponse(
-                        tag: String?,
-                        response: String?,
-                        responseHeaders: HashMap<String?, Any?>?
-                    ) {
-                        val ok = runCatching {
-                            JSONObject(response.orEmpty()).optBoolean("success", false)
-                        }.getOrDefault(false)
-                        if (ok) {
-                            showStatus("Connected successfully.", false)
-                        } else {
-                            showStatus("Server responded, but the API payload was not valid.", true)
-                        }
-                    }
-
-                    override fun onErrorResponse(tag: String?, message: String?) {
-                        showStatus("Connection failed: ${message ?: "unknown error"}", true)
-                    }
-                })
-        }
-
-        dialog.setOnShowListener {
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE)
-                .setOnClickListener {
-                    val primaryError = ServerConfig.validateBaseUrl(
-                        dialogBinding.primaryUrlInput.text?.toString()
+                SecondaryIosScaffold {
+                    SettingsScreen(
+                        bottomPadding = bottomPad,
+                        onThemeChanged = {
+                            themeRevision++
+                            BaseApplicationClass.updateTheme()
+                        },
+                        onBack = { finish() }
                     )
-                    if (primaryError != null) {
-                        dialogBinding.primaryUrlLayout.error = primaryError
-                        return@setOnClickListener
-                    }
-
-                    val backup = dialogBinding.backupUrlInput.text?.toString()?.trim().orEmpty()
-                    val backupError = if (backup.isEmpty()) null
-                    else ServerConfig.validateBaseUrl(backup)
-                    if (backupError != null) {
-                        dialogBinding.backupUrlLayout.error = backupError
-                        return@setOnClickListener
-                    }
-
-                    ServerConfig.setPrimaryBaseUrl(
-                        this,
-                        dialogBinding.primaryUrlInput.text?.toString().orEmpty()
-                    )
-                    ServerConfig.setBackupBaseUrl(this, backup)
-                    ServerConfig.setAutoFailoverEnabled(
-                        this,
-                        dialogBinding.autoFailoverSwitch.isChecked
-                    )
-                    updateServerSettingsSummary()
-                    Toast.makeText(this, "Server settings saved", Toast.LENGTH_SHORT).show()
-                    dialog.dismiss()
                 }
+            }
         }
-
-        dialog.show()
     }
 
-    override fun onResume() {
-        super.onResume()
-        updateSleepTimerText()
-        updateServerSettingsSummary()
-        MiniPlayerHelper.onActivityResume(this)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        MiniPlayerHelper.onActivityPause(this)
-    }
-
-    fun backPress(view: View?) {
-        finish()
-    }
-
-    private fun View.setNavigationOnClickListener(listener: View.OnClickListener) {
-        (this as? com.google.android.material.appbar.MaterialToolbar)?.setNavigationOnClickListener(listener)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (TvFocusHelper.isTvDevice(this) &&
+            TvFocusHelper.handleMediaKeyEvent(event, MusicPlayerManager.player)
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     class SettingsSharedPrefManager(context: Context) {
@@ -489,16 +132,5 @@ class SettingsActivity : AppCompatActivity() {
             set(value) {
                 sharedPreferences.edit { putBoolean("autoplay_on_car_connect", value) }
             }
-    }
-
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
-                event, com.harsh.shah.saavnmp3.utils.MusicPlayerManager.player
-            )
-        ) {
-            return true
-        }
-        return super.dispatchKeyEvent(event)
     }
 }

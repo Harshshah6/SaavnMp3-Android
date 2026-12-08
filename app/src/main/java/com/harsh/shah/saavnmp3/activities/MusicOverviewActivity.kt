@@ -1,165 +1,211 @@
 package com.harsh.shah.saavnmp3.activities
 
-import android.app.ProgressDialog
 import android.content.ComponentName
-import android.content.DialogInterface
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.res.ColorStateList
-import android.net.Uri
+import android.graphics.Bitmap
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.Equalizer
 import android.os.Bundle
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import android.util.Log
-import android.view.MenuItem
-import android.view.View
-import android.widget.ArrayAdapter
-import android.widget.ImageView
-import android.widget.ListAdapter
-import android.widget.SeekBar
-import android.widget.SeekBar.OnSeekBarChangeListener
-import android.widget.TextView
+import android.view.KeyEvent
 import android.widget.Toast
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
+import androidx.palette.graphics.Palette
+import com.bumptech.glide.Glide
 import com.google.gson.Gson
-import com.harsh.shah.saavnmp3.BaseApplicationClass
-import com.harsh.shah.saavnmp3.R
-import com.harsh.shah.saavnmp3.databinding.ActivityMusicOverviewBinding
-import com.harsh.shah.saavnmp3.databinding.MusicOverviewMoreInfoBottomSheetBinding
+import com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager
 import com.harsh.shah.saavnmp3.model.AlbumItem
 import com.harsh.shah.saavnmp3.model.BasicDataRecord
 import com.harsh.shah.saavnmp3.network.ApiManager
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.records.SongResponse
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
-import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
 import com.harsh.shah.saavnmp3.services.ActionPlaying
 import com.harsh.shah.saavnmp3.services.MusicService
-import com.harsh.shah.saavnmp3.services.MusicService.MyBinder
+import com.harsh.shah.saavnmp3.ui.components.GlassProminence
+import com.harsh.shah.saavnmp3.ui.components.IosGroupedRow
+import com.harsh.shah.saavnmp3.ui.components.IosGroupedSection
+import com.harsh.shah.saavnmp3.ui.components.IosTrackRow
+import com.harsh.shah.saavnmp3.ui.components.LiquidAlertDialog
+import com.harsh.shah.saavnmp3.ui.components.LiquidGlassSurface
+import com.harsh.shah.saavnmp3.ui.components.LiquidIconButton
+import com.harsh.shah.saavnmp3.ui.components.LiquidModalSheet
+import com.harsh.shah.saavnmp3.ui.components.LiquidPillButton
+import com.harsh.shah.saavnmp3.ui.components.LiquidQueueSheet
+import com.harsh.shah.saavnmp3.ui.components.LiquidSlider
+import com.harsh.shah.saavnmp3.ui.components.LocalLiquidBackdrop
+import com.harsh.shah.saavnmp3.ui.components.NetworkArtwork
+import com.harsh.shah.saavnmp3.ui.haptics.LocalIosHaptics
+import com.harsh.shah.saavnmp3.ui.player.rememberPlayerUiState
+import com.harsh.shah.saavnmp3.ui.screens.LiquidSleepTimerSheet
+import com.harsh.shah.saavnmp3.ui.theme.IosTheme
+import com.harsh.shah.saavnmp3.ui.theme.MelotuneIosTheme
+import com.harsh.shah.saavnmp3.utils.IosBackGestureHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
+import com.harsh.shah.saavnmp3.utils.RecommendationManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
+import com.harsh.shah.saavnmp3.utils.ThemeManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
-import com.harsh.shah.saavnmp3.utils.TrackDownloader.TrackDownloadListener
-import com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-import com.bumptech.glide.Glide
-import androidx.lifecycle.lifecycleScope
+import com.harsh.shah.saavnmp3.utils.TvFocusHelper
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import androidx.core.net.toUri
-import androidx.core.view.isVisible
-import com.harsh.shah.saavnmp3.utils.ThemeManager
-import com.harsh.shah.saavnmp3.databinding.RecommendationsBottomSheetBinding
-import com.harsh.shah.saavnmp3.databinding.SleepTimerBottomSheetBinding
-import com.harsh.shah.saavnmp3.adapters.ActivityListSongsItemAdapter
-import com.harsh.shah.saavnmp3.utils.RecommendationManager
-import com.harsh.shah.saavnmp3.utils.SleepTimerManager
-import com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager
-import android.graphics.Rect
-import android.view.MotionEvent
-import android.view.VelocityTracker
-import android.view.ViewConfiguration
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import kotlin.math.abs
 
 class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnection {
+
     private val TAG = "MusicOverviewActivity"
+    private var musicService: MusicService? = null
+    private var idFromExtra: String? = null
+    private var songUrl = ""
+    private var shareUrl = ""
+    private var isActivityRecreated = false
 
-    // private final MediaPlayer mediaPlayer = new MediaPlayer();
-    private val handler = Handler()
-    var binding: ActivityMusicOverviewBinding? = null
-    private var SONG_URL = ""
-    private var ID_FROM_EXTRA: String? = ""
-    private var IMAGE_URL: String? = ""
-    var musicService: MusicService? = null
-    private var currentLyricsList: List<Pair<Long, String>>? = null
-    private var lyricsAdapter: LyricsAdapter? = null
-    private var currentLyricsRecyclerView: androidx.recyclerview.widget.RecyclerView? = null
-    // Last values pushed by the per-second updateTrackInfo() tick — re-setting
-    // the title/description text (even to an equal string) restarts the
-    // marquee, and re-loading the cover / swapping the play icon every tick
-    // needlessly re-lays-out the Now Playing hierarchy.
-    private var lastNowPlayingCoverUrl: String? = null
-    private var lastPlayPauseIconRes: Int = 0
+    private var songResponseState by mutableStateOf<SongResponse?>(null)
+    private var offlineCoverBitmap by mutableStateOf<Bitmap?>(null)
+    private var lyricsListState by mutableStateOf<List<Pair<Long, String>>>(emptyList())
+    private var isDownloadInProgress by mutableStateOf(false)
+    private var downloadStatusText by mutableStateOf("")
+    private var isCurrentDownloaded by mutableStateOf(false)
+    private var uiRefreshTrigger by mutableIntStateOf(0)
 
-    inner class LyricsAdapter(private val lyrics: List<Pair<Long, String>>) : androidx.recyclerview.widget.RecyclerView.Adapter<LyricsAdapter.ViewHolder>() {
-        var activeIndex = -1
+    override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.applyTheme(this)
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        isActivityRecreated = savedInstanceState != null
 
-        inner class ViewHolder(val textView: android.widget.TextView) : androidx.recyclerview.widget.RecyclerView.ViewHolder(textView)
+        showData()
 
-        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): ViewHolder {
-            val view = android.view.LayoutInflater.from(parent.context).inflate(R.layout.item_lyric, parent, false) as android.widget.TextView
-            return ViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val text = lyrics[position].second
-            holder.textView.text = text
-            
-            if (position == activeIndex) {
-                holder.textView.setTypeface(null, android.graphics.Typeface.BOLD)
-                holder.textView.setTextColor(resources.getColor(R.color.textMain, null))
-                holder.textView.animate().alpha(1f).scaleX(1.1f).scaleY(1.1f).setDuration(200).start()
-            } else {
-                holder.textView.setTypeface(null, android.graphics.Typeface.NORMAL)
-                holder.textView.setTextColor(resources.getColor(R.color.textSec, null))
-                holder.textView.animate().alpha(0.5f).scaleX(1f).scaleY(1f).setDuration(200).start()
-            }
-            
-            holder.textView.setOnClickListener {
-                MusicPlayerManager.player?.seekTo(lyrics[position].first)
-            }
-        }
-
-        override fun getItemCount() = lyrics.size
-
-        fun updateTime(timeInMillis: Long, recyclerView: androidx.recyclerview.widget.RecyclerView?) {
-            var newIndex = -1
-            // Use binary search for efficiency if list is large
-            for (i in lyrics.indices) {
-                if (lyrics[i].first <= timeInMillis) {
-                    newIndex = i
-                } else {
-                    break
-                }
-            }
-            
-            if (newIndex != activeIndex) {
-                val oldIndex = activeIndex
-                activeIndex = newIndex
-                
-                if (oldIndex != -1) notifyItemChanged(oldIndex)
-                if (activeIndex != -1) {
-                    notifyItemChanged(activeIndex)
-                    
-                    // Keep the active item centered
-                    val layoutManager = recyclerView?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
-                    if (layoutManager != null) {
-                        val smoothScroller = object : androidx.recyclerview.widget.LinearSmoothScroller(recyclerView.context) {
-                            override fun calculateDtToFit(viewStart: Int, viewEnd: Int, boxStart: Int, boxEnd: Int, snapPreference: Int): Int {
-                                return (boxStart + (boxEnd - boxStart) / 2) - (viewStart + (viewEnd - viewStart) / 2)
-                            }
-                            
-                            override fun calculateSpeedPerPixel(displayMetrics: android.util.DisplayMetrics): Float {
-                                return 100f / displayMetrics.densityDpi
-                            }
-                        }
-                        smoothScroller.targetPosition = activeIndex
-                        layoutManager.startSmoothScroll(smoothScroller)
-                    }
-                }
+        setContent {
+            // Respect user's Light/Dark/System theme so Now Playing adapts seamlessly
+            MelotuneIosTheme {
+                NowPlayingScreen()
             }
         }
     }
-
-    private var artistsList: MutableList<SongResponse.Artist> = ArrayList()
-    private val isDebugMode = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -168,685 +214,16 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         showData()
     }
 
-    private var touchDownX = 0f
-    private var touchDownY = 0f
-    private var isTouchOverSeekbar = false
-    private var velocityTracker: VelocityTracker? = null
-    private var touchSlop = 0
-    private var isActivityRecreated = false
-
-    // @SuppressLint("ClickableViewAccessibility")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        ThemeManager.applyTheme(this)
-        super.onCreate(savedInstanceState)
-        isActivityRecreated = savedInstanceState != null
-        binding = ActivityMusicOverviewBinding.inflate(layoutInflater)
-        setContentView(binding!!.getRoot())
-
-        touchSlop = ViewConfiguration.get(this).scaledTouchSlop
-
-        val primaryColor = ThemeManager.getPrimaryColor(this)
-        val onPrimaryColor = ThemeManager.getOnPrimaryColor(this)
-        binding!!.PlayPauseIconBg.setCardBackgroundColor(ColorStateList.valueOf(primaryColor))
-        binding!!.playPauseImage.imageTintList = ColorStateList.valueOf(onPrimaryColor)
-        binding!!.seekbar.progressTintList = ColorStateList.valueOf(primaryColor)
-        binding!!.seekbar.thumbTintList = ColorStateList.valueOf(primaryColor)
-        binding!!.trackQuality.setTextColor(primaryColor)
-
-        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
-            // TV: small transport buttons need an obvious focus state — scale
-            // up on focus on top of the tv_control_focus ring from the layout.
-            val tvButtonScale = 1.12f
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.shuffleIcon, tvButtonScale)
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.prevIcon, tvButtonScale)
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.playPauseImage, tvButtonScale)
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.nextIcon, tvButtonScale)
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.repeatIcon, tvButtonScale)
-        }
-
-        binding!!.title.isSelected = true
-        binding!!.description.isSelected = true
-
-        val toggleLyrics = {
-            val parent = binding!!.root as android.view.ViewGroup
-            val transition = android.transition.Fade()
-            transition.duration = 300
-            android.transition.TransitionManager.beginDelayedTransition(parent, transition)
-
-            if (binding!!.lyricsRecycler.isVisible) {
-                binding!!.lyricsRecycler.visibility = View.GONE
-                binding!!.coverImageCard.visibility = View.VISIBLE
-                binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textSec, null))
-            } else {
-                binding!!.lyricsRecycler.visibility = View.VISIBLE
-                binding!!.coverImageCard.visibility = View.GONE
-                binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
-
-                val p = MusicPlayerManager.player
-                if (p != null) {
-                    lyricsAdapter?.updateTime(p.currentPosition, currentLyricsRecyclerView)
-                }
-            }
-        }
-
-        binding!!.lyricsIcon.setOnClickListener {
-            if (currentLyricsList.isNullOrEmpty()) return@setOnClickListener
-            toggleLyrics()
-        }
-
-        binding!!.coverImageCard.setOnClickListener {
-            val tapLyricsEnabled = SettingsSharedPrefManager(this).tapAlbumLyricsToggle
-            if (!tapLyricsEnabled) return@setOnClickListener
-            if (currentLyricsList.isNullOrEmpty()) return@setOnClickListener
-            toggleLyrics()
-        }
-
-        binding!!.queueIcon?.setOnClickListener {
-            com.harsh.shah.saavnmp3.utils.MiniPlayerHelper.showQueueBottomSheet(this)
-        }
-
-        if ((MusicPlayerManager.trackQueue?.size ?: 0) <= 1) binding!!.shuffleIcon.visibility = View.INVISIBLE
-
-        binding!!.playPauseImage.setOnClickListener(View.OnClickListener { _: View? ->
-            try {
-                if (MusicPlayerManager.player == null) {
-                    Log.e(TAG, "Player is null, cannot toggle playback")
-                    Toast.makeText(this, "Media player not ready. Try again.", Toast.LENGTH_SHORT)
-                        .show()
-                    return@OnClickListener
-                }
-
-                // Toggle play/pause using MusicPlayerManager
-                Log.i(TAG, "Play/Pause button clicked")
-                MusicPlayerManager.togglePlayPause()
-
-                // Update UI based on new state
-                if (MusicPlayerManager.isPlayerPlaying()) {
-                    binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-                } else {
-                    binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-                }
-                updateSeekbar()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error toggling playback", e)
-                Toast.makeText(this, "Error controlling playback. Try again.", Toast.LENGTH_SHORT)
-                    .show()
-            }
-        })
-
-        binding!!.seekbar.max = 1000
-
-        binding!!.seekbar.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, i: Int, b: Boolean) {
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {
-            }
-
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                val p = MusicPlayerManager.player
-                if (p != null) {
-                    val playPosition = ((p.duration.toDouble() / 1000.0)
-                            * binding!!.seekbar.progress).toLong()
-                    p.seekTo(playPosition)
-                    binding!!.elapsedDuration.text = convertDuration(p.currentPosition)
-                }
-            }
-        })
-
-        // val baseApplicationClass = getApplicationContext() as BaseApplicationClass
-
-        binding!!.nextIcon.setOnClickListener(View.OnClickListener {
-            try {
-                Log.i(TAG, "Next button clicked")
-                if (MusicPlayerManager.player == null) {
-                    Log.e(TAG, "Player is null, cannot skip to next track")
-                    Toast.makeText(
-                        this@MusicOverviewActivity,
-                        "Media player not ready",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@OnClickListener
-                }
-
-                // Add visual feedback
-                binding!!.nextIcon.alpha = 0.5f
-                binding!!.nextIcon.animate().alpha(1.0f).setDuration(200).start()
-
-                // Call next track method
-                MusicPlayerManager.nextTrack()
-
-                // Update UI state
-                updateSeekbar()
-                updateTrackInfo()
-
-                // Make sure play icon reflects current state
-                if (MusicPlayerManager.player?.isPlaying == true) {
-                    binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-                } else {
-                    binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-                }
-
-                if (isDebugMode) Toast.makeText(
-                    this@MusicOverviewActivity,
-                    "Playing next track",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error skipping to next track", e)
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    "Error skipping to next track",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        })
-
-        binding!!.prevIcon.setOnClickListener(View.OnClickListener {
-            try {
-                Log.i(TAG, "Previous button clicked")
-                if (MusicPlayerManager.player == null) {
-                    Log.e(TAG, "Player is null, cannot skip to previous track")
-                    Toast.makeText(
-                        this@MusicOverviewActivity,
-                        "Media player not ready",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@OnClickListener
-                }
-
-                // Add visual feedback
-                binding!!.prevIcon.alpha = 0.5f
-                binding!!.prevIcon.animate().alpha(1.0f).setDuration(200).start()
-
-                // If we're already at the beginning of the track, go to previous track
-                // Otherwise just restart the current track
-                val player = MusicPlayerManager.player
-                if (player != null && player.currentPosition > 3000) {
-                    player.seekTo(0)
-                    if (isDebugMode) Toast.makeText(
-                        this@MusicOverviewActivity,
-                        "Restarting current track",
-                        Toast.LENGTH_SHORT
-                    )
-                        .show()
-                } else {
-                    // Call previous track method
-                    MusicPlayerManager.prevTrack()
-                    if (isDebugMode) Toast.makeText(
-                        this@MusicOverviewActivity,
-                        "Playing previous track",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-
-                // Update UI state
-                updateSeekbar()
-                updateTrackInfo()
-
-                // Make sure play icon reflects current state
-                if (MusicPlayerManager.player?.isPlaying == true) {
-                    binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-                } else {
-                    binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error going to previous track", e)
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    "Error going to previous track",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        })
-
-        binding!!.repeatIcon.setOnClickListener(View.OnClickListener {
-            try {
-                // Cycle through all three repeat modes
-                val player = MusicPlayerManager.player ?: return@OnClickListener
-                val currentMode: Int = player.repeatMode
-                val newMode: Int
-                val modeMessage: String?
-                when (currentMode) {
-                    Player.REPEAT_MODE_OFF -> {
-                        newMode = Player.REPEAT_MODE_ONE
-                        modeMessage = "Repeat One"
-                    }
-
-                    Player.REPEAT_MODE_ONE -> {
-                        newMode = Player.REPEAT_MODE_ALL
-                        modeMessage = "Repeat All"
-                    }
-
-                    Player.REPEAT_MODE_ALL -> {
-                        newMode = Player.REPEAT_MODE_OFF
-                        modeMessage = "Repeat Off"
-                    }
-
-                    else -> {
-                        newMode = Player.REPEAT_MODE_OFF
-                        modeMessage = "Repeat Off"
-                    }
-                }
-
-                player.repeatMode = newMode
-
-                // Update UI to reflect the current mode
-                updateRepeatButtonUI()
-
-                if (isDebugMode) Toast.makeText(
-                    this@MusicOverviewActivity,
-                    modeMessage,
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                Log.i(TAG, "Repeat mode changed to: $newMode")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error changing repeat mode", e)
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    "Error changing repeat mode",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        })
-
-        binding!!.shuffleIcon.setOnClickListener {
-            val player = MusicPlayerManager.player
-            val primaryColor = ThemeManager.getPrimaryColor(this)
-            if (player != null) {
-                player.shuffleModeEnabled = !player.shuffleModeEnabled
-                if (player.shuffleModeEnabled) binding!!.shuffleIcon.imageTintList =
-                    ColorStateList.valueOf(primaryColor)
-                else binding!!.shuffleIcon.imageTintList = ColorStateList.valueOf(
-                    resources.getColor(R.color.textSec, null)
-                )
-            }
-            if (isDebugMode) Toast.makeText(
-                this@MusicOverviewActivity,
-                "Shuffle Mode Changed.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-
-        binding!!.likeIcon.setOnClickListener {
-            toggleCurrentSongLike()
-        }
-
-        updateLikeIcon()
-
-        binding!!.moreIcon.setOnClickListener(View.OnClickListener {
-            // TV: use a framework list dialog — native D-pad highlight/select.
-            if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this@MusicOverviewActivity)) {
-                showMoreOptionsTvDialog()
-                return@OnClickListener
-            }
-            val _binding = MusicOverviewMoreInfoBottomSheetBinding
-                .inflate(layoutInflater)
-
-            // TV: show as a large centered dialog instead of a bottom sheet card
-            val tvDialog = com.harsh.shah.saavnmp3.utils.TvFocusHelper
-                .showCenteredDialogOrNull(this@MusicOverviewActivity, _binding.root)
-            val bottomSheetDialog = if (tvDialog == null) {
-                BottomSheetDialog(
-                    this@MusicOverviewActivity,
-                    R.style.MyBottomSheetDialogTheme
-                ).apply { setContentView(_binding.root) }
-            } else null
-            val dismissSheet = { tvDialog?.dismiss() ?: bottomSheetDialog?.dismiss() }
-            _binding.albumTitle.text = binding!!.title.text.toString()
-            _binding.albumSubTitle.text = binding!!.description.text.toString()
-            Glide.with(_binding.coverImage)
-                .load(IMAGE_URL)
-                .placeholder(R.drawable.baseline_album_24)
-                .error(R.drawable.baseline_album_24)
-                .into(_binding.coverImage)
-            val linearLayout = _binding.main
-
-            _binding.goToAlbum.setOnClickListener(View.OnClickListener {
-                if (mSongResponse == null) return@OnClickListener
-                val song = mSongResponse!!.data?.get(0)
-                if (song?.album == null) return@OnClickListener
-                val album = song.album
-                startActivity(
-                    Intent(this@MusicOverviewActivity, ListActivity::class.java)
-                        .putExtra("type", "album")
-                        .putExtra("id", album.id)
-                        .putExtra("data", Gson().toJson(AlbumItem(album.name(), "", "", album.id)))
-                )
-            })
-
-            _binding.share.setOnClickListener {
-                shareCurrentSong()
-                dismissSheet()
-            }
-
-            _binding.addToLibrary.setOnClickListener(View.OnClickListener {
-                val sharedPreferenceManager: SharedPreferenceManager =
-                    SharedPreferenceManager.getInstance(this@MusicOverviewActivity)
-                var savedLibraries = sharedPreferenceManager.savedLibrariesData
-                if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
-                val lists = savedLibraries.lists ?: emptyList()
-                if (lists.isEmpty()) {
-                    Snackbar.make(_binding.getRoot(), "No Libraries Found", Snackbar.LENGTH_SHORT)
-                        .show()
-                    return@OnClickListener
-                }
-                val userCreatedLibraries: MutableList<String?> = ArrayList()
-                for (library in lists) {
-                    if (library != null && library.isCreatedByUser) userCreatedLibraries.add(library.name)
-                }
-
-                val materialAlertDialogBuilder = getMaterialAlertDialogBuilder(
-                    userCreatedLibraries, savedLibraries, sharedPreferenceManager
-                )
-                materialAlertDialogBuilder.show()
-            })
-
-            val song = mSongResponse!!.data?.get(0) ?: return@OnClickListener
-
-            val currentId = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
-            val isLiked = if (!currentId.isNullOrEmpty()) {
-                SharedPreferenceManager.getInstance(this@MusicOverviewActivity).isSongLiked(currentId)
-            } else false
-            val textMainColor = resources.getColor(R.color.textMain, null)
-
-            if (isLiked) {
-                _binding.favorite.titleTextView?.text = "Remove from Liked Songs"
-                _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_24px)
-                _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.red, null))
-            } else {
-                _binding.favorite.titleTextView?.text = "Add to Liked Songs"
-                _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_outline_24px)
-                _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
-            }
-
-            _binding.favorite.setOnClickListener {
-                if (currentId.isNullOrEmpty()) return@setOnClickListener
-                val title = song.name()
-                val desc = song.artists?.all?.joinToString(", ") { it?.name() ?: "" } ?: binding!!.description.text.toString()
-                val img = IMAGE_URL ?: ""
-                val songItem = SavedLibraries.Library.Songs(currentId, title, desc, img)
-                val nowLiked = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).toggleLikedSong(songItem)
-
-                if (nowLiked) {
-                    _binding.favorite.titleTextView?.text = "Remove from Liked Songs"
-                    _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_24px)
-                    _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.red, null))
-                } else {
-                    _binding.favorite.titleTextView?.text = "Add to Liked Songs"
-                    _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_outline_24px)
-                    _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
-                }
-
-                val msg = if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs"
-                updateLikeIcon()
-                Snackbar.make(binding!!.root, msg, Snackbar.LENGTH_SHORT).show()
-            }
-
-            updateDownloadButtonUI(song.name(), _binding)
-
-            _binding.download.setOnClickListener(View.OnClickListener { v: View? ->
-                startDownloadTrack(song, _binding)
-            })
-
-            _binding.recommendations.setOnClickListener {
-                dismissSheet()
-                showRecommendationsBottomSheet()
-            }
-
-            _binding.sleepTimer.setOnClickListener {
-                dismissSheet()
-                showSleepTimerBottomSheet()
-            }
-
-            _binding.playbackSpeed.setOnClickListener {
-                dismissSheet()
-                showPlaybackSpeedDialog()
-            }
-
-            _binding.equalizer.setOnClickListener {
-                dismissSheet()
-                openEqualizer()
-            }
-
-            for (artist in artistsList) {
-                try {
-                    val images = artist.image
-                    val imgUrl = if (images.isNullOrEmpty())
-                        ""
-                    else
-                        images.get(images.size - 1)?.url ?: ""
-                    val bottomSheetItemView = BottomSheetItemView(
-                        this@MusicOverviewActivity,
-                        artist.name(), imgUrl, artist.id
-                    )
-                    bottomSheetItemView.setFocusable(true)
-                    bottomSheetItemView.isClickable = true
-                    bottomSheetItemView.setOnClickListener {
-                        Log.i(TAG, "BottomSheetItemView: onCLicked!")
-                        startActivity(
-                            Intent(this@MusicOverviewActivity, ArtistProfileActivity::class.java)
-                                .putExtra(
-                                    "data", Gson().toJson(
-                                        BasicDataRecord(artist.id, artist.name(), "", imgUrl)
-                                    )
-                                )
-                        )
-                    }
-                    linearLayout.addView(bottomSheetItemView)
-                } catch (e: Exception) {
-                    Log.e(TAG, "BottomSheetDialog: ", e)
-                }
-            }
-            if (tvDialog != null) {
-                tvDialog.show()
-            } else {
-                bottomSheetDialog!!.setContentView(_binding.getRoot())
-                bottomSheetDialog.create()
-                bottomSheetDialog.show()
-            }
-        })
-
-        binding!!.trackQuality.setOnClickListener { view: View? ->
-            val popupMenu = PopupMenu(this@MusicOverviewActivity, view!!)
-            popupMenu.menuInflater.inflate(R.menu.track_quality_menu, popupMenu.menu)
-            popupMenu.setOnMenuItemClickListener { menuItem: MenuItem? ->
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    menuItem!!.title,
-                    Toast.LENGTH_SHORT
-                ).show()
-                // Objects.requireNonNull(menuItem.getTitle());
-                MusicPlayerManager.setTrackQuality(menuItem.title.toString())
-                onSongFetched(mSongResponse!!, true)
-                prepareMediaPLayer()
-                binding!!.trackQuality.text = MusicPlayerManager.TRACK_QUALITY
-                true
-            }
-            popupMenu.show()
-        }
-
-        binding!!.trackQuality.text = MusicPlayerManager.TRACK_QUALITY
-
-        showData()
-
-        updateTrackInfo()
-    }
-
-    /**
-     * TV-only "More options" as a framework list dialog. Framework list
-     * dialogs have native D-pad highlight/selection — no custom focus code.
-     */
-    private fun showMoreOptionsTvDialog() {
-        val song = mSongResponse?.data?.getOrNull(0) ?: run {
-            Toast.makeText(this, "Song details not loaded yet", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val currentId = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
-        val isLiked = !currentId.isNullOrEmpty() &&
-                SharedPreferenceManager.getInstance(this).isSongLiked(currentId)
-        val isDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
-
-        val options = mutableListOf(
-            song.album?.let { "Go to Album: ${it.name()}" } ?: "Go to Album",
-            if (isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
-            "Add to Library",
-            if (isDownloaded) "Downloaded \u2713" else "Download",
-            "Recommendations",
-            "Sleep Timer",
-            "Playback Speed",
-            "Equalizer"
-        )
-        // Append artists
-        artistsList.filterNotNull().forEach { artist ->
-            options.add("Artist: ${artist.name()}")
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(binding?.title?.text ?: "More Options")
-            .setItems(options.toTypedArray()) { dialog, which ->
-                val album = song.album
-                when {
-                    which == 0 && album != null -> startActivity(
-                        Intent(this@MusicOverviewActivity, ListActivity::class.java)
-                            .putExtra("type", "album")
-                            .putExtra("id", album.id)
-                            .putExtra(
-                                "data",
-                                Gson().toJson(AlbumItem(album.name(), "", "", album.id))
-                            )
-                    )
-                    which == 1 -> {
-                        if (currentId.isNullOrEmpty()) return@setItems
-                        val title = song.name()
-                        val desc = song.artists?.all?.joinToString(
-                            ", ",
-                        ) { it?.name() ?: "" } ?: binding?.description?.text?.toString() ?: ""
-                        val img = IMAGE_URL ?: ""
-                        val songItem = SavedLibraries.Library.Songs(currentId, title, desc, img)
-                        val nowLiked = SharedPreferenceManager.getInstance(this)
-                            .toggleLikedSong(songItem)
-                        Snackbar.make(
-                            binding!!.root,
-                            if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs",
-                            Snackbar.LENGTH_SHORT
-                        ).show()
-                    }
-                    which == 2 -> {
-                        val sharedPreferenceManager =
-                            SharedPreferenceManager.getInstance(this)
-                        var savedLibraries = sharedPreferenceManager.savedLibrariesData
-                        if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
-                        val lists = savedLibraries.lists ?: emptyList()
-                        if (lists.isEmpty()) {
-                            Snackbar.make(binding!!.root, "No Libraries Found", Snackbar.LENGTH_SHORT)
-                                .show()
-                            return@setItems
-                        }
-                        val userCreated = lists.filterNotNull()
-                            .filter { it.isCreatedByUser }
-                            .map { it.name }
-                        getMaterialAlertDialogBuilder(
-                            userCreated.toMutableList() as MutableList<String?>,
-                            savedLibraries,
-                            sharedPreferenceManager
-                        ).show()
-                    }
-                    which == 3 -> {
-                        if (!isDownloaded) {
-                            startDownloadTrack(song, null)
-                        }
-                    }
-                    which == 4 -> showRecommendationsBottomSheet()
-                    which == 5 -> showSleepTimerBottomSheet()
-                    which == 6 -> showPlaybackSpeedDialog()
-                    which == 7 -> openEqualizer()
-                    else -> {
-                        val artistIndex = which - 8
-                        artistsList.getOrNull(artistIndex)?.let { artist ->
-                            val images = artist.image
-                            val imgUrl = if (images.isNullOrEmpty()) ""
-                            else images[images.size - 1]?.url ?: ""
-                            startActivity(
-                                Intent(this@MusicOverviewActivity, ArtistProfileActivity::class.java)
-                                    .putExtra(
-                                        "data",
-                                        Gson().toJson(BasicDataRecord(artist.id, artist.name(), "", imgUrl))
-                                    )
-                            )
-                        }
-                    }
-                }
-                dialog.dismiss()
-            }
-            .show()
-    }
-
-    private fun getMaterialAlertDialogBuilder(
-        userCreatedLibraries: MutableList<String?>,
-        savedLibraries: SavedLibraries, sharedPreferenceManager: SharedPreferenceManager
-    ): MaterialAlertDialogBuilder {
-        val materialAlertDialogBuilder = MaterialAlertDialogBuilder(
-            this@MusicOverviewActivity
-        )
-        val listAdapter: ListAdapter = ArrayAdapter<String?>(
-            this@MusicOverviewActivity, android.R.layout.simple_list_item_1,
-            userCreatedLibraries
-        )
-        materialAlertDialogBuilder.setAdapter(
-            listAdapter,
-            DialogInterface.OnClickListener { _: DialogInterface?, i: Int ->
-                // index = i;
-                Log.i(TAG, "pickedLibrary: $i")
-
-                val song = mSongResponse!!.data?.get(0) ?: return@OnClickListener
-
-                val songs = Library.Songs(
-                    song.id,
-                    song.name(),
-                    binding!!.description.text.toString(),
-                    IMAGE_URL
-                )
-
-                savedLibraries.lists?.get(i)?.songs?.add(songs)
-                sharedPreferenceManager.savedLibrariesData = savedLibraries
-                Toast.makeText(
-                    this@MusicOverviewActivity, "Added to " + savedLibraries.lists?.get(i)?.name,
-                    Toast.LENGTH_SHORT
-                ).show()
-            })
-
-        materialAlertDialogBuilder.setTitle("Select Library")
-        return materialAlertDialogBuilder
-    }
-
     override fun onResume() {
         super.onResume()
-
-        // Set as current activity in ApplicationClass
-        BaseApplicationClass.currentActivity = this
-
-        // Bind to the service
+        com.harsh.shah.saavnmp3.BaseApplicationClass.currentActivity = this
         val intent = Intent(this, MusicService::class.java)
         bindService(intent, this, BIND_AUTO_CREATE)
-
-        // Update UI with current playback state
-        if (MusicPlayerManager.player != null) {
-            updateTrackInfo()
-            updateSeekbar()
-        }
+        uiRefreshTrigger++
     }
 
     override fun onPause() {
         super.onPause()
-
-        // Remove callbacks to prevent leaks
-        handler.removeCallbacks(runnable)
-        mHandler.removeCallbacks(mUpdateTimeTask)
-
-        // Unbind from service
         try {
             unbindService(this)
         } catch (e: Exception) {
@@ -854,1068 +231,1119 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
     }
 
-    /**
-     * TV support: route remote media keys (play/pause/next/prev/FF/RW) to the
-     * player (TV-PP), and make D-pad center on the play/pause button toggle
-     * playback (TV-PC). Touch behavior is unchanged.
-     */
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
-            // D-pad center on the focused play/pause button acts as click already,
-            // but when nothing is focused, OK toggles playback (TV-PC).
-            if (event.action == android.view.KeyEvent.ACTION_DOWN &&
-                event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER &&
-                currentFocus == null
-            ) {
-                binding?.playPauseImage?.performClick()
-                return true
-            }
-            if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
-                    event, MusicPlayerManager.player
-                )
-            ) {
-                updateSeekbar()
-                return true
-            }
+    override fun finish() {
+        super.finish()
+        IosBackGestureHelper.applyModalCloseTransition(this)
+    }
+
+    override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+        val binder = service as MusicService.MyBinder
+        musicService = binder.service
+        musicService?.setCallback(this)
+    }
+
+    override fun onServiceDisconnected(name: ComponentName?) {
+        musicService = null
+    }
+
+    override fun nextClicked() {
+        runOnUiThread { uiRefreshTrigger++ }
+    }
+
+    override fun prevClicked() {
+        runOnUiThread { uiRefreshTrigger++ }
+    }
+
+    override fun playClicked() {
+        runOnUiThread { uiRefreshTrigger++ }
+    }
+
+    override fun onProgressChanged(progress: Int) {}
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (TvFocusHelper.isTvDevice(this) &&
+            TvFocusHelper.handleMediaKeyEvent(event, MusicPlayerManager.player)
+        ) {
+            uiRefreshTrigger++
+            return true
         }
         return super.dispatchKeyEvent(event)
     }
 
-    override fun onStop() {
-        super.onStop()
-        // Ensure we're not updating UI when activity is in background
-        handler.removeCallbacks(runnable)
-        mHandler.removeCallbacks(mUpdateTimeTask)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        // Final cleanup
-        handler.removeCallbacks(runnable)
-        mHandler.removeCallbacks(mUpdateTimeTask)
-    }
-
-    override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-        val binder = service as MyBinder
-        musicService = binder.service
-        musicService!!.setCallback(this@MusicOverviewActivity)
-        Log.i(TAG, "onServiceConnected: ")
-    }
-
-    override fun onServiceDisconnected(name: ComponentName?) {
-        Log.e(TAG, "onServiceDisconnected: ")
-        musicService = null
-    }
-
-    private var SHARE_URL = ""
-
-    fun showData() {
-        if (intent.extras == null) return
+    private fun showData() {
+        val extras = intent.extras ?: return
+        val id = extras.getString("id", "")
+        idFromExtra = id
         val apiManager = ApiManager(this)
-        val ID = intent.extras!!.getString("id", "")
-        ID_FROM_EXTRA = ID
-        // ((ApplicationClass)getApplicationContext()).setMusicDetails(null,null,null,ID);
-        if (MusicPlayerManager.currentlyPlayingTrackId == ID || MusicPlayerManager.MUSIC_ID == ID) {
-            updateSeekbar()
-            if (MusicPlayerManager.player?.isPlaying == true) binding!!.playPauseImage.setImageResource(
-                R.drawable.baseline_pause_24
-            )
-            else binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-        }
 
-        val requestListener: RequestNetwork.RequestListener =
-            object : RequestNetwork.RequestListener {
-                override fun onResponse(
-                    tag: String?,
-                    response: String?,
-                    responseHeaders: HashMap<String?, Any?>?
-                ) {
-                    val songResponse =
-                        Gson().fromJson<SongResponse>(response, SongResponse::class.java)
-                    if (songResponse.success) {
-                        onSongFetched(songResponse)
-                        SharedPreferenceManager.getInstance(this@MusicOverviewActivity)
-                            .setSongResponseById(
-                                ID,
-                                songResponse
-                            )
-                    } else {
-                        val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(ID)
-                        if (cached != null) {
-                            onSongFetched(cached)
-                        } else {
-                            finish()
-                        }
-                    }
-                }
-
-                override fun onErrorResponse(tag: String?, message: String?) {
-                    val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(ID)
-                    if (cached != null) {
-                        onSongFetched(cached)
-                    } else {
-                        Toast.makeText(this@MusicOverviewActivity, message, Toast.LENGTH_SHORT).show()
-                    }
+        val requestListener = object : RequestNetwork.RequestListener {
+            override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                val parsed = runCatching { Gson().fromJson(response, SongResponse::class.java) }.getOrNull()
+                if (parsed?.success == true) {
+                    onSongFetched(parsed)
+                    SharedPreferenceManager.getInstance(this@MusicOverviewActivity).setSongResponseById(id, parsed)
+                } else {
+                    val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(id)
+                    if (cached != null) onSongFetched(cached) else finish()
                 }
             }
 
-        val isSameSongActive = (MusicPlayerManager.MUSIC_ID == ID || MusicPlayerManager.currentlyPlayingTrackId == ID)
-                && MusicPlayerManager.player != null
-                && !MusicPlayerManager.trackQueue.isNullOrEmpty()
+            override fun onErrorResponse(tag: String?, message: String?) {
+                val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(id)
+                if (cached != null) onSongFetched(cached)
+                else Toast.makeText(this@MusicOverviewActivity, message ?: "Error loading track", Toast.LENGTH_SHORT).show()
+            }
+        }
 
-        val shouldClearQueue = !isActivityRecreated && !isSameSongActive && intent.extras?.getString("type", "") == "clear"
+        val isSameSongActive = (MusicPlayerManager.MUSIC_ID == id || MusicPlayerManager.currentlyPlayingTrackId == id) &&
+            MusicPlayerManager.player != null &&
+            !MusicPlayerManager.trackQueue.isNullOrEmpty()
+
+        val shouldClearQueue = !isActivityRecreated && !isSameSongActive && extras.getString("type", "") == "clear"
 
         if (shouldClearQueue) {
-            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(ID))
+            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(id))
             intent.removeExtra("type")
-        } else if (MusicPlayerManager.trackQueue.isNullOrEmpty() && ID.isNotEmpty()) {
-            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(ID))
+        } else if (MusicPlayerManager.trackQueue.isNullOrEmpty() && id.isNotEmpty()) {
+            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(id))
         }
-        if ((ID.startsWith("http") || ID.startsWith("www")) && ID.contains("jiosaavn.com")) {
-            apiManager.retrieveSongByLink(ID, requestListener)
-        } else {
-            val localTrackFile = TrackDownloader.findDownloadedFile(ID)
-            if (localTrackFile != null && localTrackFile.exists()) {
-                val downloadedTrack = TrackDownloader.getDownloadedTracks(this)
-                    .firstOrNull { it?.title.equals(ID, ignoreCase = true) || it?.trackUID == ID }
-                if (downloadedTrack != null) {
-                    binding!!.title.text = downloadedTrack.title ?: ID
-                    binding!!.description.text = "${downloadedTrack.artist} | Offline"
-                    if (downloadedTrack.coverImage != null) {
-                        binding!!.coverImage.setImageBitmap(downloadedTrack.coverImage)
-                    }
-                    MusicPlayerManager.MUSIC_TITLE = downloadedTrack.title ?: ID
-                    MusicPlayerManager.MUSIC_DESCRIPTION = "${downloadedTrack.artist} | Offline"
-                    MusicPlayerManager.MUSIC_ID = ID
-                    prepareMediaPLayer()
-                    return
-                }
-            }
 
-            val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(ID)
-            if (cached != null) {
-                onSongFetched(cached)
-            } else {
-                apiManager.retrieveSongById(ID, null, requestListener)
+        if ((id.startsWith("http") || id.startsWith("www")) && id.contains("jiosaavn.com")) {
+            apiManager.retrieveSongByLink(id, requestListener)
+            return
+        }
+
+        val localFile = TrackDownloader.findDownloadedFile(id)
+        if (localFile != null && localFile.exists()) {
+            val downloadedTrack = TrackDownloader.getDownloadedTracks(this)
+                .firstOrNull { it?.title.equals(id, ignoreCase = true) || it?.trackUID == id }
+            if (downloadedTrack != null) {
+                offlineCoverBitmap = downloadedTrack.coverImage
+                MusicPlayerManager.MUSIC_TITLE = downloadedTrack.title ?: id
+                MusicPlayerManager.MUSIC_DESCRIPTION = "${downloadedTrack.artist} | Offline"
+                MusicPlayerManager.MUSIC_ID = id
+                MusicPlayerManager.prepareMediaPlayer()
+                return
             }
+        }
+
+        val cached = SharedPreferenceManager.getInstance(this).getSongResponseById(id)
+        if (cached != null) {
+            onSongFetched(cached)
+        } else {
+            apiManager.retrieveSongById(id, null, requestListener)
         }
     }
 
-    private var mSongResponse: SongResponse? = null
-
+    @OptIn(UnstableApi::class)
     private fun onSongFetched(songResponse: SongResponse, forced: Boolean = false) {
-        mSongResponse = songResponse
-        MusicPlayerManager.CURRENT_TRACK = mSongResponse
-        val song = songResponse.data?.get(0) ?: return
-        binding!!.title.text = song.name()
-        binding!!.description.text = String.format(
-            "%s plays | %s | %s",
-            convertPlayCount(song.playCount ?: 0),
-            song.year,
-            song.copyright
-        )
-        val image = song.image
-        IMAGE_URL = if (!image.isNullOrEmpty()) image[image.size - 1]?.url ?: "" else ""
-        SHARE_URL = song.url ?: ""
-        if (IMAGE_URL!!.isNotEmpty()) {
-            Glide.with(binding!!.coverImage)
-                .load(IMAGE_URL)
-                .placeholder(R.drawable.baseline_album_24)
-                .error(R.drawable.baseline_album_24)
-                .into(binding!!.coverImage)
-        } else {
-            binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
-        }
-        val downloadUrls = song.downloadUrl
+        songResponseState = songResponse
+        MusicPlayerManager.CURRENT_TRACK = songResponse
+        val song = songResponse.data?.firstOrNull() ?: return
+        offlineCoverBitmap = null
 
-        artistsList = song.artists?.primary?.filterNotNull()?.toMutableList() ?: mutableListOf()
-
-        SONG_URL = MusicPlayerManager.getDownloadUrl(downloadUrls)
+        val imageUrl = song.image?.lastOrNull()?.url.orEmpty()
+        shareUrl = song.url.orEmpty()
+        val desc = "${convertPlayCount(song.playCount ?: 0)} plays • ${song.year ?: ""} • ${song.copyright ?: ""}".trim(' ', '•')
+        songUrl = MusicPlayerManager.getDownloadUrl(song.downloadUrl)
 
         val fromMiniPlayer = intent.getBooleanExtra("from_mini_player", false)
         val isActivelyPlaying = MusicPlayerManager.isPlayerPlaying()
         val isPlayerActive = MusicPlayerManager.player != null &&
-                MusicPlayerManager.player?.playbackState != Player.STATE_IDLE &&
-                MusicPlayerManager.player?.playbackState != Player.STATE_ENDED
-        val isSameSong = (MusicPlayerManager.currentlyPlayingTrackId == ID_FROM_EXTRA || MusicPlayerManager.MUSIC_ID == ID_FROM_EXTRA)
+            MusicPlayerManager.player?.playbackState != Player.STATE_IDLE &&
+            MusicPlayerManager.player?.playbackState != Player.STATE_ENDED
+        val isSameSong = MusicPlayerManager.currentlyPlayingTrackId == idFromExtra || MusicPlayerManager.MUSIC_ID == idFromExtra
 
-        val shouldPlay: Boolean
-        if (forced) {
-            shouldPlay = true
-        } else if (fromMiniPlayer || isActivityRecreated) {
-            shouldPlay = false
-        } else if (isSameSong && isPlayerActive) {
-            if (!isActivelyPlaying) {
-                MusicPlayerManager.player?.play()
-                MusicPlayerManager.showNotification()
-                MusicPlayerManager.updateWidget()
+        val shouldPlay = when {
+            forced -> true
+            fromMiniPlayer || isActivityRecreated -> false
+            isSameSong && isPlayerActive -> {
+                if (!isActivelyPlaying) {
+                    MusicPlayerManager.player?.play()
+                    MusicPlayerManager.showNotification()
+                    MusicPlayerManager.updateWidget()
+                }
+                false
             }
-            shouldPlay = false
-        } else {
-            shouldPlay = true
+            else -> true
         }
 
         if (shouldPlay) {
-            MusicPlayerManager.setMusicDetails(
-                IMAGE_URL, binding!!.title.text.toString(),
-                binding!!.description.text.toString(), ID_FROM_EXTRA
-            )
-            MusicPlayerManager.SONG_URL = SONG_URL
-            prepareMediaPLayer()
-        } else {
-            val p = MusicPlayerManager.player
-            if (p != null && p.duration > 0) {
-                binding!!.totalDuration.text = convertDuration(p.duration)
-            }
-            if (MusicPlayerManager.isPlayerPlaying()) {
-                binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-            } else {
-                binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-            }
-            updateSeekbar()
+            MusicPlayerManager.setMusicDetails(imageUrl, song.name(), desc, idFromExtra)
+            MusicPlayerManager.SONG_URL = songUrl
+            MusicPlayerManager.prepareMediaPlayer()
         }
 
-        updateDownloadButtonUI(song.name())
-        fetchLyricsForCurrentSong(song)
-        updateLikeIcon()
+        isCurrentDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
+        fetchLyricsForSong(song)
+        uiRefreshTrigger++
     }
 
-    private fun currentSongForLike(): SavedLibraries.Library.Songs? {
-        val id = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
-        if (id.isNullOrBlank()) return null
-        val track = MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull { it?.id == id }
-            ?: mSongResponse?.data?.firstOrNull { it?.id == id }
-            ?: mSongResponse?.data?.firstOrNull()
-        val title = track?.name() ?: MusicPlayerManager.MUSIC_TITLE
-            ?: binding?.title?.text?.toString()
-            ?: return null
-        val artist = track?.artists?.all
-            ?.mapNotNull { it?.name() }
-            ?.distinct()
-            ?.joinToString(", ")
-            .orEmpty()
-            .ifBlank {
-                MusicPlayerManager.MUSIC_DESCRIPTION
-                    ?: binding?.description?.text?.toString()
-                    ?: ""
-            }
-        val imageUrl = track?.image?.lastOrNull()?.url
-            ?: MusicPlayerManager.IMAGE_URL
-            ?: IMAGE_URL
-            ?: ""
-        return SavedLibraries.Library.Songs(id, title, artist, imageUrl)
-    }
+    private fun fetchLyricsForSong(song: SongResponse.Song) {
+        lyricsListState = emptyList()
+        val durationSecs = (song.duration ?: -1.0).toInt()
+        val artistName = song.artists?.primary?.firstOrNull()?.name().orEmpty()
 
-    private fun updateLikeIcon() {
-        val id = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
-        val isLiked = !id.isNullOrBlank() &&
-            SharedPreferenceManager.getInstance(this).isSongLiked(id)
-        binding?.likeIcon?.setImageResource(
-            if (isLiked) R.drawable.favorite_24px else R.drawable.favorite_outline_24px
-        )
-        binding?.likeIcon?.imageTintList = ColorStateList.valueOf(
-            resources.getColor(if (isLiked) R.color.red else R.color.textMain, null)
-        )
-        binding?.likeIcon?.contentDescription =
-            if (isLiked) "Remove from Liked Songs" else "Like song"
-    }
-
-    private fun toggleCurrentSongLike() {
-        val song = currentSongForLike() ?: return
-        val nowLiked = SharedPreferenceManager.getInstance(this).toggleLikedSong(song)
-        updateLikeIcon()
-        Snackbar.make(
-            binding!!.root,
-            if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs",
-            Snackbar.LENGTH_SHORT
-        ).show()
-    }
-
-    private fun shareCurrentSong() {
-        val shareUrl = SHARE_URL.ifBlank {
-            mSongResponse?.data?.firstOrNull()?.url.orEmpty()
-        }
-        if (shareUrl.isBlank()) {
-            Toast.makeText(this, "Nothing to share yet", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val sendIntent = Intent().apply {
-            action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_TEXT, shareUrl)
-            type = "text/plain"
-        }
-        startActivity(sendIntent)
-    }
-
-    private fun fetchLyricsForCurrentSong(song: SongResponse.Song) {
-        val wasVisible = binding!!.lyricsRecycler.isVisible
-
-        binding!!.lyricsIcon.visibility = View.GONE
-        binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textSec, null))
-        
-        // Handle both possible IDs if naming was inconsistent, but we've standardized to lyrics_recycler
-        val recView = binding!!.lyricsRecycler
-        recView.visibility = View.GONE
-        binding!!.coverImageCard.visibility = View.VISIBLE
-        
-        currentLyricsList = null
-        lyricsAdapter = null
-        currentLyricsRecyclerView = null
-        
-        val durationInSecs = (song.duration ?: -1.0).toInt()
-        val artistName = if (!song.artists?.primary.isNullOrEmpty()) song.artists.primary[0]?.name() ?: "" else ""
-        
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val fetchedLyrics = com.samyak.lrclib.LrcLib.getLyrics(
+            val fetched = runCatching {
+                com.samyak.lrclib.LrcLib.getLyrics(
                     title = song.name(),
                     artist = artistName,
-                    duration = durationInSecs
+                    duration = durationSecs
                 ).getOrNull()
+            }.getOrNull()
 
-                withContext(Dispatchers.Main) {
-                    if (!fetchedLyrics.isNullOrEmpty()) {
-                        val sentencesMap = com.samyak.lrclib.LrcLib.Lyrics(fetchedLyrics).sentences
-                        if (!sentencesMap.isNullOrEmpty()) {
-                            currentLyricsList = sentencesMap.toList()
-                        } else {
-                            // Plain unsynced lyrics fallback
-                            val lines = fetchedLyrics.lines().filter { it.isNotBlank() }
-                            currentLyricsList = lines.mapIndexed { index, line -> Pair(index * 4000L, line) }
-                        }
-                        if (!currentLyricsList.isNullOrEmpty()) {
-                            Log.i(TAG, "Fetched ${currentLyricsList?.size} lyric lines")
-                            
-                            lyricsAdapter = LyricsAdapter(currentLyricsList!!)
-                            val rv = binding!!.lyricsRecycler
-                            run {
-                                rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
-                                rv.adapter = lyricsAdapter
-                                currentLyricsRecyclerView = rv
-                                binding!!.lyricsIcon.visibility = View.VISIBLE
-
-                                if (wasVisible) {
-                                    binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
-                                    rv.visibility = View.VISIBLE
-                                    binding!!.coverImageCard.visibility = View.GONE
-                                }
+            var parsedList: List<Pair<Long, String>> = emptyList()
+            if (!fetched.isNullOrEmpty()) {
+                val map = com.samyak.lrclib.LrcLib.Lyrics(fetched).sentences
+                parsedList = if (!map.isNullOrEmpty()) {
+                    map.toList()
+                } else {
+                    fetched.lines().filter { it.isNotBlank() }.mapIndexed { i, line -> i * 4000L to line }
+                }
+            } else {
+                val localFile = TrackDownloader.findDownloadedFile(song.name())
+                if (localFile != null && localFile.exists()) {
+                    runCatching {
+                        val tag = AudioFileIO.read(localFile).tag
+                        val embedded = tag?.getFirst(FieldKey.LYRICS)
+                        if (!embedded.isNullOrBlank()) {
+                            val map = com.samyak.lrclib.LrcLib.Lyrics(embedded).sentences
+                            parsedList = if (!map.isNullOrEmpty()) {
+                                map.toList()
+                            } else {
+                                embedded.lines().filter { it.isNotBlank() }.mapIndexed { i, l -> i * 4000L to l }
                             }
                         }
-                    } else {
-                        Log.i(TAG, "No lyrics found for this song")
-                        // Try reading embedded lyrics from local downloaded file if available
-                        val localFile = TrackDownloader.findDownloadedFile(song.name())
-                        if (localFile != null && localFile.exists()) {
-                            runCatching {
-                                val audioFile = org.jaudiotagger.audio.AudioFileIO.read(localFile)
-                                val tag = audioFile.tag
-                                val embeddedLyrics = tag?.getFirst(org.jaudiotagger.tag.FieldKey.LYRICS)
-                                if (!embeddedLyrics.isNullOrBlank()) {
-                                    val parsed = com.samyak.lrclib.LrcLib.Lyrics(embeddedLyrics).sentences
-                                    val list = if (!parsed.isNullOrEmpty()) parsed.toList() else embeddedLyrics.lines().filter { it.isNotBlank() }.mapIndexed { idx, l -> Pair(idx * 4000L, l) }
-                                    currentLyricsList = list
-                                    lyricsAdapter = LyricsAdapter(list)
-                                    val rv = binding!!.lyricsRecycler
-                                    rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
-                                    rv.adapter = lyricsAdapter
-                                    currentLyricsRecyclerView = rv
-                                    binding!!.lyricsIcon.visibility = View.VISIBLE
-                                    if (wasVisible) {
-                                        binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
-                                        rv.visibility = View.VISIBLE
-                                        binding!!.coverImageCard.visibility = View.GONE
+                    }
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+                lyricsListState = parsedList
+            }
+        }
+    }
+
+    private fun currentSongForLike(stateTitle: String, stateDesc: String, stateImg: String): SavedLibraries.Library.Songs? {
+        val id = MusicPlayerManager.MUSIC_ID ?: idFromExtra
+        if (id.isNullOrBlank()) return null
+        val track = MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull { it?.id == id }
+            ?: songResponseState?.data?.firstOrNull { it?.id == id }
+            ?: songResponseState?.data?.firstOrNull()
+        val title = track?.name() ?: stateTitle.ifBlank { return null }
+        val artist = track?.artists?.all?.mapNotNull { it?.name() }?.distinct()?.joinToString(", ").orEmpty()
+            .ifBlank { stateDesc }
+        val img = track?.image?.lastOrNull()?.url ?: stateImg
+        return SavedLibraries.Library.Songs(id, title, artist, img)
+    }
+
+    private fun startDownload(song: SongResponse.Song) {
+        if (TrackDownloader.isAlreadyDownloaded(song.name())) return
+        isDownloadInProgress = true
+        downloadStatusText = "Downloading \"${song.name()}\"..."
+        TrackDownloader.downloadAndEmbedMetadata(
+            this,
+            song,
+            listener = object : TrackDownloader.TrackDownloadListener {
+                override fun onStarted() {
+                    isDownloadInProgress = true
+                }
+
+                override fun onFinished() {
+                    isDownloadInProgress = false
+                    isCurrentDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
+                    if (isCurrentDownloaded) {
+                        Toast.makeText(this@MusicOverviewActivity, "Successfully Downloaded.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                override fun onError(errorMessage: String?) {
+                    isDownloadInProgress = false
+                    if (errorMessage != "Cancelled") {
+                        Toast.makeText(this@MusicOverviewActivity, "Download error: $errorMessage", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        )
+    }
+
+    @Composable
+    private fun NowPlayingScreen() {
+        val context = LocalContext.current
+        val haptics = LocalIosHaptics.current
+        val scope = rememberCoroutineScope()
+        val playerState = rememberPlayerUiState(pollIntervalMs = 200L)
+        val settingsPrefs = remember { SettingsSharedPrefManager(context) }
+
+        // Refresh lyrics & download state whenever track changes in queue
+        LaunchedEffect(playerState.musicId, uiRefreshTrigger) {
+            val activeSong = MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull()
+                ?: songResponseState?.data?.firstOrNull()
+            if (activeSong != null) {
+                isCurrentDownloaded = TrackDownloader.isAlreadyDownloaded(activeSong.name())
+                if (activeSong.id == playerState.musicId && songResponseState?.data?.firstOrNull()?.id != activeSong.id) {
+                    songResponseState = MusicPlayerManager.CURRENT_TRACK
+                    fetchLyricsForSong(activeSong)
+                }
+            }
+        }
+
+        val isDark = IosTheme.colors.isDark
+        val activeSong = songResponseState?.data?.firstOrNull()
+            ?: MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull()
+        val displayTitle = playerState.title.ifBlank { activeSong?.name().orEmpty() }
+        val displayDesc = playerState.description.ifBlank {
+            activeSong?.artists?.primary?.joinToString(", ") { it?.name().orEmpty() }.orEmpty()
+        }
+        val displayArtwork = playerState.imageUrl.ifBlank { activeSong?.image?.lastOrNull()?.url.orEmpty() }
+
+        // Extract rich 3-stop palette directly from album artwork for full-screen smooth gradient
+        var topArtColor by remember { mutableStateOf(playerState.paletteColor) }
+        var midArtColor by remember { mutableStateOf(playerState.paletteColor) }
+        var bottomArtColor by remember { mutableStateOf(playerState.paletteColor) }
+
+        LaunchedEffect(displayArtwork, offlineCoverBitmap, playerState.paletteColor) {
+            val fallbackColor = playerState.paletteColor
+            val bmp: Bitmap? = offlineCoverBitmap ?: if (displayArtwork.isNotBlank()) {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        Glide.with(context.applicationContext)
+                            .asBitmap()
+                            .load(displayArtwork)
+                            .submit(128, 128)
+                            .get()
+                    }.getOrNull()
+                }
+            } else null
+
+            if (bmp != null) {
+                val (cTop, cMid, cBottom) = withContext(Dispatchers.Default) {
+                    val palette = Palette.from(bmp).generate()
+                    val t = palette.vibrantSwatch?.rgb
+                        ?: palette.lightVibrantSwatch?.rgb
+                        ?: palette.dominantSwatch?.rgb
+                        ?: fallbackColor.hashCode()
+                    val tColor = if (t == fallbackColor.hashCode()) fallbackColor else Color(t)
+                    val mColor = palette.mutedSwatch?.rgb?.let { Color(it) }
+                        ?: palette.dominantSwatch?.rgb?.let { Color(it) }
+                        ?: tColor
+                    val bColor = palette.darkVibrantSwatch?.rgb?.let { Color(it) }
+                        ?: palette.darkMutedSwatch?.rgb?.let { Color(it) }
+                        ?: mColor
+                    Triple(tColor, mColor, bColor)
+                }
+                topArtColor = cTop
+                midArtColor = cMid
+                bottomArtColor = cBottom
+            } else {
+                topArtColor = fallbackColor
+                midArtColor = fallbackColor
+                bottomArtColor = fallbackColor
+            }
+        }
+
+        val animTop by animateColorAsState(topArtColor, tween(750), label = "ambient_top")
+        val animMid by animateColorAsState(midArtColor, tween(750), label = "ambient_mid")
+        val animBottom by animateColorAsState(bottomArtColor, tween(750), label = "ambient_bottom")
+
+        val baseCanvas = if (isDark) Color(0xFF0A0B0F) else Color(0xFFF2F3F7)
+        val stopTop = if (isDark) lerp(animTop, Color(0xFF0E1015), 0.28f) else lerp(animTop, Color(0xFFFAFBFD), 0.34f)
+        val stopMid = if (isDark) lerp(animMid, Color(0xFF0A0B10), 0.42f) else lerp(animMid, Color(0xFFF3F4F9), 0.42f)
+        val stopBottom = if (isDark) lerp(animBottom, Color(0xFF08090D), 0.52f) else lerp(animBottom, Color(0xFFEAECEF), 0.36f)
+
+        val backdrop = rememberLayerBackdrop {
+            drawRect(stopMid)
+            drawContent()
+        }
+
+        var showLyrics by remember { mutableStateOf(false) }
+        var showQueueSheet by remember { mutableStateOf(false) }
+        var showMoreSheet by remember { mutableStateOf(false) }
+        var showQualitySheet by remember { mutableStateOf(false) }
+        var showSpeedSheet by remember { mutableStateOf(false) }
+        var showSleepTimerSheet by remember { mutableStateOf(false) }
+        var showRecommendationsSheet by remember { mutableStateOf(false) }
+        var showAddToLibrarySheet by remember { mutableStateOf(false) }
+        var showEqualizerSheet by remember { mutableStateOf(false) }
+        var showDeleteDownloadDialog by remember { mutableStateOf(false) }
+
+        var isScrubbing by remember { mutableStateOf(false) }
+        var scrubFraction by remember { mutableFloatStateOf(0f) }
+
+        var previousBitmap by remember {
+            mutableStateOf(IosBackGestureHelper.getPreviousSnapshot(this@MusicOverviewActivity))
+        }
+        LaunchedEffect(Unit) {
+            if (previousBitmap == null) {
+                delay(90L)
+                previousBitmap = IosBackGestureHelper.getPreviousSnapshot(this@MusicOverviewActivity)
+            }
+        }
+
+        val dismissOffsetY = remember { Animatable(0f) }
+        var triggeredDismissTick by remember { mutableStateOf(false) }
+        val dismissScale = (1f - (dismissOffsetY.value / 3200f)).coerceIn(0.92f, 1f)
+
+        val artworkScale by animateFloatAsState(
+            targetValue = if (playerState.isPlaying) 1.0f else 0.88f,
+            animationSpec = spring(
+                dampingRatio = 0.70f,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "artwork_spring"
+        )
+
+        val fgPrimary = if (isDark) Color.White else Color(0xFF101116)
+        val fgSecondary = if (isDark) Color.White.copy(alpha = 0.72f) else Color(0xFF101116).copy(alpha = 0.65f)
+        val sliderTrackColor = if (isDark) Color.White.copy(alpha = 0.24f) else Color(0xFF101116).copy(alpha = 0.16f)
+        val heroBg = if (isDark) Color.White else Color(0xFF101116)
+        val heroIconTint = if (isDark) Color(0xFF0A0A0E) else Color.White
+        val headerGlassTint = if (isDark) Color(0xFF0D1014).copy(alpha = 0.48f) else Color.White.copy(alpha = 0.74f)
+        val headerRingColor = if (isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.90f)
+        val headerIconTint = if (isDark) Color.White else Color(0xFF101116)
+
+        CompositionLocalProvider(LocalLiquidBackdrop provides backdrop) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize().background(baseCanvas)) {
+                val containerHeightPx = constraints.maxHeight.coerceAtLeast(1).toFloat()
+                val dismissProgress = (dismissOffsetY.value / containerHeightPx).coerceIn(0f, 1f)
+
+                if (dismissOffsetY.value > 0.5f && previousBitmap != null) {
+                    val underlayScale = lerp(0.94f, 1.0f, dismissProgress)
+                    Image(
+                        bitmap = previousBitmap!!.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = underlayScale
+                                scaleY = underlayScale
+                            }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.38f * (1f - dismissProgress)))
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationY = dismissOffsetY.value
+                            scaleX = dismissScale
+                            scaleY = dismissScale
+                            val radiusDp = 28f * (dismissOffsetY.value / 140f).coerceIn(0f, 1f)
+                            shape = RoundedCornerShape(topStart = radiusDp.dp, topEnd = radiusDp.dp)
+                            clip = dismissOffsetY.value > 0.5f
+                        }
+                        .background(baseCanvas)
+                        .pointerInput(settingsPrefs.gesturesEnabled, showLyrics, containerHeightPx) {
+                            if (!settingsPrefs.gesturesEnabled || showLyrics) return@pointerInput
+                            detectVerticalDragGestures(
+                                onDragStart = { triggeredDismissTick = false },
+                                onDragEnd = {
+                                    scope.launch {
+                                        if (dismissOffsetY.value > 200f) {
+                                            haptics.confirm()
+                                            dismissOffsetY.animateTo(
+                                                targetValue = containerHeightPx,
+                                                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+                                            )
+                                            IosBackGestureHelper.finishModalWithoutAnimation(this@MusicOverviewActivity)
+                                        } else {
+                                            dismissOffsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                                        }
+                                    }
+                                },
+                                onDragCancel = {
+                                    scope.launch { dismissOffsetY.animateTo(0f) }
+                                },
+                                onVerticalDrag = { change, dragAmount ->
+                                    if (dismissOffsetY.value > 0f || dragAmount > 0f) {
+                                        change.consume()
+                                        scope.launch {
+                                            val next = (dismissOffsetY.value + dragAmount).coerceAtLeast(0f)
+                                            if (!triggeredDismissTick && next > 200f) {
+                                                triggeredDismissTick = true
+                                                haptics.tick()
+                                            }
+                                            dismissOffsetY.snapTo(next)
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                ) {
+                    // Layer 1: Full-screen smooth multi-stop ambient gradient matched to track artwork
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(backdrop)
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to stopTop,
+                                    0.50f to stopMid,
+                                    1.0f to stopBottom
+                                )
+                            )
+                    )
+
+                // Layer 2: Foreground Now Playing UI
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                ) {
+                    val isWideLandscape = maxWidth > maxHeight && maxWidth > 540.dp
+
+                    @Composable
+                    fun ArtworkOrLyricsPane(modifier: Modifier = Modifier) {
+                        AnimatedContent(
+                            targetState = showLyrics && lyricsListState.isNotEmpty(),
+                            transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(220)) },
+                            label = "artwork_lyrics",
+                            modifier = modifier
+                        ) { lyricsActive ->
+                            if (lyricsActive) {
+                                SyncedLyricsPane(
+                                    lyrics = lyricsListState,
+                                    positionMs = playerState.positionMs,
+                                    textColor = fgPrimary,
+                                    onSeek = { ms ->
+                                        MusicPlayerManager.player?.seekTo(ms)
+                                    }
+                                )
+                            } else {
+                                var horizDrag by remember { mutableFloatStateOf(0f) }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(settingsPrefs.gesturesEnabled) {
+                                            if (!settingsPrefs.gesturesEnabled) return@pointerInput
+                                            detectHorizontalDragGestures(
+                                                onDragStart = { horizDrag = 0f },
+                                                onDragEnd = {
+                                                    if (abs(horizDrag) > 120f) {
+                                                        haptics.confirm()
+                                                        if (horizDrag < 0) MusicPlayerManager.nextTrack()
+                                                        else MusicPlayerManager.prevTrack()
+                                                    }
+                                                },
+                                                onHorizontalDrag = { _, dragAmount -> horizDrag += dragAmount }
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .widthIn(max = 350.dp)
+                                            .aspectRatio(1f)
+                                    ) {
+                                        NetworkArtwork(
+                                            url = displayArtwork,
+                                            bitmapOverride = offlineCoverBitmap,
+                                            shape = RoundedRectangle(24.dp),
+                                            contentDescription = displayTitle,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .graphicsLayer {
+                                                    scaleX = artworkScale
+                                                    scaleY = artworkScale
+                                                }
+                                                .shadow(
+                                                    elevation = if (playerState.isPlaying) 28.dp else 10.dp,
+                                                    shape = RoundedRectangle(24.dp),
+                                                    ambientColor = Color.Black,
+                                                    spotColor = Color.Black
+                                                )
+                                                .clickable {
+                                                    if (settingsPrefs.tapAlbumLyricsToggle && lyricsListState.isNotEmpty()) {
+                                                        showLyrics = true
+                                                    }
+                                                }
+                                        )
+                                        if (lyricsListState.isNotEmpty()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .padding(12.dp)
+                                                    .size(34.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color.Black.copy(alpha = 0.54f))
+                                                    .border(0.6.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                                                    .clickable { showLyrics = true },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Lyrics,
+                                                    contentDescription = "Lyrics",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(17.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to fetch lyrics", e)
-            }
-        }
-    }
 
-
-
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        val gesturesEnabled = SettingsSharedPrefManager(this).gesturesEnabled
-        if (!gesturesEnabled) {
-            return super.dispatchTouchEvent(ev)
-        }
-
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                touchDownX = ev.rawX
-                touchDownY = ev.rawY
-
-                val seekbar = binding?.seekbar
-                if (seekbar != null && seekbar.isShown) {
-                    val rect = Rect()
-                    seekbar.getGlobalVisibleRect(rect)
-                    rect.inset(0, -(16 * resources.displayMetrics.density).toInt())
-                    if (rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
-                        isTouchOverSeekbar = true
-                        return super.dispatchTouchEvent(ev)
-                    }
-                }
-                isTouchOverSeekbar = false
-
-                velocityTracker?.recycle()
-                velocityTracker = VelocityTracker.obtain()
-                velocityTracker?.addMovement(ev)
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                if (isTouchOverSeekbar) {
-                    return super.dispatchTouchEvent(ev)
-                }
-                velocityTracker?.addMovement(ev)
-            }
-
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (isTouchOverSeekbar) {
-                    isTouchOverSeekbar = false
-                    return super.dispatchTouchEvent(ev)
-                }
-
-                velocityTracker?.addMovement(ev)
-                velocityTracker?.computeCurrentVelocity(1000)
-                val velY = velocityTracker?.yVelocity ?: 0f
-                val velX = velocityTracker?.xVelocity ?: 0f
-                velocityTracker?.recycle()
-                velocityTracker = null
-
-                val deltaX = ev.rawX - touchDownX
-                val deltaY = ev.rawY - touchDownY
-                val absX = kotlin.math.abs(deltaX)
-                val absY = kotlin.math.abs(deltaY)
-                val swipeThreshold = 80 * resources.displayMetrics.density
-                val velocityThreshold = 600f
-
-                // Downward swipe → cleanly minimize player via onBackPressed
-                if (deltaY > swipeThreshold && deltaY > absX * 1.5f && (deltaY > 100 || velY > velocityThreshold)) {
-                    val lyricsRecycler = binding?.lyricsRecycler
-                    val isLyricsVisible = lyricsRecycler?.isVisible == true
-                    val canScrollLyricsUp = lyricsRecycler?.canScrollVertically(-1) == true
-
-                    if (!isLyricsVisible || !canScrollLyricsUp) {
-                        onBackPressedDispatcher.onBackPressed()
-                        return true
-                    }
-                }
-
-                // Horizontal swipe left → next track
-                if (absX > absY * 1.5f && (deltaX < -swipeThreshold || velX < -velocityThreshold)) {
-                    binding?.nextIcon?.let { icon ->
-                        icon.alpha = 0.4f
-                        icon.animate()?.alpha(1f)?.setDuration(200)?.start()
-                    }
-                    MusicPlayerManager.nextTrack()
-                    return true
-                }
-
-                // Horizontal swipe right → previous track
-                if (absX > absY * 1.5f && (deltaX > swipeThreshold || velX > velocityThreshold)) {
-                    binding?.prevIcon?.let { icon ->
-                        icon.alpha = 0.4f
-                        icon.animate()?.alpha(1f)?.setDuration(200)?.start()
-                    }
-                    MusicPlayerManager.prevTrack()
-                    return true
-                }
-            }
-        }
-
-        return super.dispatchTouchEvent(ev)
-    }
-
-    private fun updateDownloadButtonUI(songName: String?, sheetBinding: MusicOverviewMoreInfoBottomSheetBinding? = null) {
-        val isDownloaded = TrackDownloader.isAlreadyDownloaded(songName)
-        val primaryColor = ThemeManager.getPrimaryColor(this)
-        val textMainColor = resources.getColor(R.color.textMain, null)
-
-        if (sheetBinding != null) {
-            if (isDownloaded) {
-                sheetBinding.download.titleTextView?.text = "Downloaded"
-                sheetBinding.download.iconImageView?.setImageResource(R.drawable.round_done_24)
-                sheetBinding.download.iconImageView?.imageTintList = ColorStateList.valueOf(primaryColor)
-            } else {
-                sheetBinding.download.titleTextView?.text = "Download"
-                sheetBinding.download.iconImageView?.setImageResource(R.drawable.baseline_download_for_offline_24)
-                sheetBinding.download.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
-            }
-        }
-    }
-
-    private fun startDownloadTrack(song: SongResponse.Song, sheetBinding: MusicOverviewMoreInfoBottomSheetBinding? = null) {
-        if (TrackDownloader.isAlreadyDownloaded(song.name())) {
-            MaterialAlertDialogBuilder(this@MusicOverviewActivity)
-                .setTitle("Downloaded Song")
-                .setMessage("\"${song.name()}\" is downloaded on this device.")
-                .setPositiveButton("Open Downloads") { _, _ ->
-                    startActivity(
-                        Intent(
-                            this@MusicOverviewActivity,
-                            DownloadManagerActivity::class.java
-                        )
-                    )
-                }
-                .setNegativeButton("Delete Song") { _, _ ->
-                    if (TrackDownloader.deleteDownloadedSong(this@MusicOverviewActivity, song.name())) {
-                        Toast.makeText(this@MusicOverviewActivity, "Song deleted from device", Toast.LENGTH_SHORT).show()
-                        updateDownloadButtonUI(song.name(), sheetBinding)
-                    } else {
-                        Toast.makeText(this@MusicOverviewActivity, "Failed to delete song", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNeutralButton("Cancel", null)
-                .show()
-            return
-        }
-
-        val progressDialog = ProgressDialog(this@MusicOverviewActivity)
-        progressDialog.setMessage("Downloading \"${song.name()}\"...")
-        progressDialog.setCancelable(true)
-        progressDialog.setCanceledOnTouchOutside(true)
-        progressDialog.setButton(DialogInterface.BUTTON_NEGATIVE, "Cancel") { _, _ ->
-            TrackDownloader.cancelDownload(this@MusicOverviewActivity)
-            Toast.makeText(this@MusicOverviewActivity, "Download cancelled", Toast.LENGTH_SHORT).show()
-        }
-        progressDialog.setButton(DialogInterface.BUTTON_NEUTRAL, "Download in Background") { dialog, _ ->
-            dialog.dismiss()
-            Snackbar.make(binding!!.root, "Downloading in background. Check notifications.", Snackbar.LENGTH_LONG)
-                .setAction("Cancel") {
-                    TrackDownloader.cancelDownload(this@MusicOverviewActivity)
-                }.show()
-        }
-        progressDialog.setOnCancelListener {
-            Snackbar.make(binding!!.root, "Downloading in background. Check notifications.", Snackbar.LENGTH_LONG)
-                .setAction("Cancel") {
-                    TrackDownloader.cancelDownload(this@MusicOverviewActivity)
-                }.show()
-        }
-
-        TrackDownloader.downloadAndEmbedMetadata(
-            this@MusicOverviewActivity,
-            song,
-            listener = object : TrackDownloadListener {
-                override fun onStarted() {
-                    if (!isFinishing && !isDestroyed) {
-                        progressDialog.show()
-                    }
-                }
-
-                override fun onFinished() {
-                    if (progressDialog.isShowing) {
-                        progressDialog.dismiss()
-                    }
-                    if (TrackDownloader.isAlreadyDownloaded(song.name())) {
-                        Toast.makeText(
-                            this@MusicOverviewActivity, "Successfully Downloaded.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        updateDownloadButtonUI(song.name(), sheetBinding)
-                    }
-                }
-
-                override fun onError(errorMessage: String?) {
-                    if (progressDialog.isShowing) {
-                        progressDialog.dismiss()
-                    }
-                    if (errorMessage != "Cancelled") {
-                        Toast.makeText(
-                            this@MusicOverviewActivity,
-                            "Download error: $errorMessage",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    updateDownloadButtonUI(song.name(), sheetBinding)
-                }
-            }
-        )
-    }
-
-    fun backPress(view: View?) {
-        finish()
-    }
-
-    override fun finish() {
-        super.finish()
-        com.harsh.shah.saavnmp3.utils.IosBackGestureHelper.applyModalCloseTransition(this)
-    }
-
-    @OptIn(markerClass = [UnstableApi::class])
-    fun prepareMediaPLayer() {
-        try {
-            MusicPlayerManager.prepareMediaPlayer()
-
-            // Wait until player is actually ready
-            val p = MusicPlayerManager.player
-            if (p != null && p.duration > 0) {
-                binding!!.totalDuration.text = convertDuration(p.duration)
-            } else {
-                // If duration is not yet available, set a default or retry
-                binding!!.totalDuration.text = "00:00"
-                // Schedule a retry to get the duration
-                Handler(Looper.getMainLooper()).postDelayed({
-                    val p2 = MusicPlayerManager.player
-                    if (p2 != null && p2.duration > 0) {
-                        binding!!.totalDuration.text = convertDuration(p2.duration)
-                    }
-                }, 500)
-            }
-
-            // Set play state
-            if (MusicPlayerManager.player?.isPlaying == true) {
-                binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-            } else {
-                binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-            }
-            updateSeekbar()
-
-            // Update notification
-            // showNotification(BaseApplicationClass.player.isPlaying() ?
-            // R.drawable.baseline_pause_24
-            // : R.drawable.play_arrow_24px);
-            // BaseApplicationClass handles notification updates
-        } catch (e: Exception) {
-            Log.e(TAG, "Error preparing media player", e)
-            // Try to recover
-            Toast.makeText(this, "Error playing track. Retrying...", Toast.LENGTH_SHORT).show()
-            Handler().postDelayed(Runnable { this.prepareMediaPLayer() }, 1000)
-        }
-    }
-
-    private val runnable = Runnable { this.updateSeekbar() }
-
-    fun updateSeekbar() {
-        handler.removeCallbacks(runnable)
-        try {
-            if (MusicPlayerManager.player == null) {
-                Log.e(TAG, "Player is null in updateSeekbar")
-                return
-            }
-
-            val p = MusicPlayerManager.player ?: return
-            
-            val duration: Long = p.duration
-            val currentPosition: Long = p.currentPosition
-            binding?.seekbar?.setPlaying(MusicPlayerManager.isPlayerPlaying())
-
-            if (duration > 0) {
-                val progress = ((currentPosition.toDouble() / duration.toDouble()) * 1000).toInt()
-                binding!!.seekbar.progress = progress
-                binding!!.elapsedDuration.text = convertDuration(currentPosition)
-                
-                lyricsAdapter?.updateTime(currentPosition, currentLyricsRecyclerView)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Exception in updateSeekbar", e)
-        }
-        handler.postDelayed(runnable, 250)
-    }
-
-    private val mHandler = Handler()
-    private val mUpdateTimeTask = Runnable { this.updateTrackInfo() }
-
-    private fun updateTrackInfo() {
-        mHandler.removeCallbacks(mUpdateTimeTask)
-        
-        // This tick runs every second: only push text when it really changed.
-        // setText() restarts the marquee even for whitespace-only differences,
-        // which is the "scrolls a few pixels then resets" stutter.
-        val currentTitle = binding!!.title.text.toString().trim()
-        val newTitle = MusicPlayerManager.MUSIC_TITLE?.trim().orEmpty()
-        if (currentTitle != newTitle) {
-            binding!!.title.text = MusicPlayerManager.MUSIC_TITLE?.trim()
-            binding!!.title.isSelected = true
-            updateLikeIcon()
-
-            val currentTrackData = MusicPlayerManager.CURRENT_TRACK?.data?.getOrNull(0)
-            if (currentTrackData != null && newTitle.isNotEmpty()) {
-                fetchLyricsForCurrentSong(currentTrackData)
-            }
-        }
-
-        val newDescription = MusicPlayerManager.MUSIC_DESCRIPTION?.trim().orEmpty()
-        if (binding!!.description.text.toString().trim() != newDescription) {
-            binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION?.trim()
-            binding!!.description.isSelected = true
-        }
-        // Same for the cover: Glide re-bind every second re-lays-out the
-        // whole pane, so only load when the URL actually changed.
-        val newCoverUrl = MusicPlayerManager.IMAGE_URL
-        if (!newCoverUrl.isNullOrBlank()) {
-            if (lastNowPlayingCoverUrl != newCoverUrl) {
-                lastNowPlayingCoverUrl = newCoverUrl
-                Glide.with(binding!!.coverImage)
-                    .load(newCoverUrl)
-                    .placeholder(R.drawable.baseline_album_24)
-                    .error(R.drawable.baseline_album_24)
-                    .into(binding!!.coverImage)
-            }
-        } else {
-            lastNowPlayingCoverUrl = null
-            binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
-        }
-        val p = MusicPlayerManager.player ?: return
-        binding!!.seekbar.progress = ((p.currentPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
-
-        binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
-
-        val currentDuration: Long = p.currentPosition
-        binding!!.elapsedDuration.text = convertDuration(currentDuration)
-
-        if (binding!!.totalDuration.text.toString()
-            != convertDuration(p.duration)
-        ) binding!!.totalDuration.text = convertDuration(p.duration)
-
-        // Unconditional drawable swaps every second also re-lay-out the
-        // focused play button — only swap on actual state change.
-        val playIconRes =
-            if (p.isPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
-        if (lastPlayPauseIconRes != playIconRes) {
-            lastPlayPauseIconRes = playIconRes
-            binding!!.playPauseImage.setImageResource(playIconRes)
-        }
-
-        // ((ApplicationClass)getApplicationContext()).showNotification();
-
-        // Update repeat and shuffle button UI
-        updateRepeatButtonUI()
-
-        val primaryColor = ThemeManager.getPrimaryColor(this)
-        if (p.shuffleModeEnabled) binding!!.shuffleIcon.imageTintList = ColorStateList.valueOf(primaryColor)
-        else binding!!.shuffleIcon.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.textSec, null))
-
-
-        mHandler.postDelayed(mUpdateTimeTask, 1000)
-    }
-
-    private fun updateRepeatButtonUI() {
-        val tintColor: Int
-        val p = MusicPlayerManager.player ?: return
-        val repeatMode: Int = p.repeatMode
-        val primaryColor = ThemeManager.getPrimaryColor(this)
-
-        when (repeatMode) {
-            Player.REPEAT_MODE_ONE -> {
-                tintColor = primaryColor
-                try {
-                    binding!!.repeatIcon.setImageResource(R.drawable.repeat_one_24px)
-                } catch (e: Exception) {
-                    // Fallback to regular repeat icon if repeat_one_24px isn't available
-                    Log.e(TAG, "Error setting repeat_one icon: " + e.message)
-                    binding!!.repeatIcon.setImageResource(R.drawable.repeat_24px)
-                }
-            }
-
-            Player.REPEAT_MODE_ALL -> {
-                tintColor = primaryColor
-                binding!!.repeatIcon.setImageResource(R.drawable.repeat_24px)
-            }
-
-            Player.REPEAT_MODE_OFF -> {
-                tintColor = resources.getColor(R.color.textSec, null)
-                binding!!.repeatIcon.setImageResource(R.drawable.repeat_24px)
-            }
-
-            else -> {
-                tintColor = resources.getColor(R.color.textSec, null)
-                binding!!.repeatIcon.setImageResource(R.drawable.repeat_24px)
-            }
-        }
-
-        binding!!.repeatIcon.imageTintList = ColorStateList.valueOf(tintColor)
-    }
-
-    override fun nextClicked() {
-        Log.i(TAG, "nextClicked called from service")
-        try {
-            if (MusicPlayerManager.player == null) {
-                Log.e(TAG, "Player is null in nextClicked")
-                return
-            }
-
-            // Update UI to show active button state
-            runOnUiThread {
-                binding!!.nextIcon.alpha = 0.5f
-                binding!!.nextIcon.animate().alpha(1.0f).setDuration(200).start()
-
-                // Update UI
-                updateTrackInfo()
-                updateSeekbar()
-
-                if (MusicPlayerManager.isPlayerPlaying()) {
-                    binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-                } else {
-                    binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in nextClicked", e)
-        }
-    }
-
-    override fun prevClicked() {
-        Log.i(TAG, "prevClicked called from service")
-        try {
-            if (MusicPlayerManager.player == null) {
-                Log.e(TAG, "Player is null in prevClicked")
-                return
-            }
-
-            // Update UI to show active button state
-            runOnUiThread {
-                binding!!.prevIcon.alpha = 0.5f
-                binding!!.prevIcon.animate().alpha(1.0f).setDuration(200).start()
-
-                // Update UI
-                updateTrackInfo()
-                updateSeekbar()
-
-                if (MusicPlayerManager.isPlayerPlaying()) {
-                    binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
-                } else {
-                    binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in prevClicked", e)
-        }
-    }
-
-    override fun playClicked() {
-        runOnUiThread {
-            if (MusicPlayerManager.isPlayerPlaying()) {
-                binding?.playPauseImage?.setImageResource(R.drawable.baseline_pause_24)
-            } else {
-                binding?.playPauseImage?.setImageResource(R.drawable.play_arrow_24px)
-            }
-            updateSeekbar()
-        }
-    }
-
-    override fun onProgressChanged(progress: Int) {
-    }
-
-    fun showNotification(playPauseButton: Int) {
-        MusicPlayerManager.showNotification()
-    }
-
-
-    private fun showRecommendationsBottomSheet() {
-        val currentSong = mSongResponse?.data?.getOrNull(0)
-        if (currentSong == null) {
-            Toast.makeText(this, "Song details not loaded yet", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val sheetBinding = RecommendationsBottomSheetBinding.inflate(layoutInflater)
-        val tvDialog = com.harsh.shah.saavnmp3.utils.TvFocusHelper
-            .showCenteredDialogOrNull(this, sheetBinding.root)
-        val bottomSheet = if (tvDialog == null) {
-            BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme).apply {
-                setContentView(sheetBinding.root)
-            }
-        } else null
-        val dismissSheet = { tvDialog?.dismiss() ?: bottomSheet?.dismiss() }
-
-        sheetBinding.recSubtitle.text = "Similar to ${currentSong.name()}"
-        sheetBinding.loadingProgress.visibility = View.VISIBLE
-        sheetBinding.recRecyclerView.visibility = View.GONE
-        sheetBinding.emptyText.visibility = View.GONE
-        sheetBinding.playAllBtn.visibility = View.GONE
-
-        RecommendationManager.getRecommendationsForSong(this, currentSong, limit = 15) { recommendations ->
-            if (isFinishing || isDestroyed) return@getRecommendationsForSong
-            sheetBinding.loadingProgress.visibility = View.GONE
-
-            if (recommendations.isEmpty()) {
-                sheetBinding.emptyText.visibility = View.VISIBLE
-            } else {
-                sheetBinding.recRecyclerView.visibility = View.VISIBLE
-                sheetBinding.playAllBtn.visibility = View.VISIBLE
-
-                val adapter = ActivityListSongsItemAdapter(
-                    recommendations.toMutableList(),
-                    currentSong.image?.lastOrNull()?.url
-                )
-                sheetBinding.recRecyclerView.adapter = adapter
-                com.harsh.shah.saavnmp3.utils.SwipeToQueueHelper.attach(
-                    sheetBinding.recRecyclerView
-                ) { position ->
-                    recommendations.getOrNull(position)?.id
-                }
-
-                sheetBinding.playAllBtn.setOnClickListener {
-                    MusicPlayerManager.trackQueue?.clear()
-                    recommendations.mapNotNull { it.id }.forEach { id ->
-                        MusicPlayerManager.trackQueue?.add(id)
-                    }
-                    if (!MusicPlayerManager.trackQueue.isNullOrEmpty()) {
-                        MusicPlayerManager.track_position = 0
-                        MusicPlayerManager.MUSIC_ID = MusicPlayerManager.trackQueue!![0]
-                        MusicPlayerManager.playTrack()
-                    }
-                    dismissSheet()
-                }
-            }
-        }
-
-        if (tvDialog != null) {
-            tvDialog.show()
-        } else {
-            bottomSheet!!.show()
-        }
-    }
-
-    private fun showSleepTimerBottomSheet() {
-        val sheetBinding = SleepTimerBottomSheetBinding.inflate(layoutInflater)
-        val tvDialog = com.harsh.shah.saavnmp3.utils.TvFocusHelper
-            .showCenteredDialogOrNull(this, sheetBinding.root)
-        val bottomSheet = if (tvDialog == null) {
-            BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme).apply {
-                setContentView(sheetBinding.root)
-            }
-        } else null
-
-        fun refreshTimerUI() {
-            if (SleepTimerManager.isTimerActive) {
-                sheetBinding.activeTimerCard.visibility = View.VISIBLE
-                sheetBinding.remainingTimeText.text = SleepTimerManager.getFormattedRemainingTime()
-            } else {
-                sheetBinding.activeTimerCard.visibility = View.GONE
-            }
-        }
-
-        refreshTimerUI()
-
-        val timerListener = object : SleepTimerManager.SleepTimerListener {
-            override fun onTimerTick(remainingSeconds: Long) {
-                sheetBinding.remainingTimeText.text = SleepTimerManager.getFormattedRemainingTime()
-            }
-
-            override fun onTimerFinished() {
-                refreshTimerUI()
-            }
-
-            override fun onTimerCancelled() {
-                refreshTimerUI()
-            }
-        }
-
-        SleepTimerManager.addListener(timerListener)
-        tvDialog?.setOnDismissListener {
-            SleepTimerManager.removeListener(timerListener)
-        }
-        bottomSheet?.setOnDismissListener {
-            SleepTimerManager.removeListener(timerListener)
-        }
-
-        sheetBinding.timerOption15.setOnClickListener {
-            SleepTimerManager.startTimer(15)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOption30.setOnClickListener {
-            SleepTimerManager.startTimer(30)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOption45.setOnClickListener {
-            SleepTimerManager.startTimer(45)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOption60.setOnClickListener {
-            SleepTimerManager.startTimer(60)
-            refreshTimerUI()
-        }
-        sheetBinding.timerOptionEndOfTrack.setOnClickListener {
-            SleepTimerManager.startEndOfTrackTimer()
-            refreshTimerUI()
-        }
-
-        sheetBinding.btnAdd5.setOnClickListener {
-            SleepTimerManager.addMinutes(5)
-            refreshTimerUI()
-        }
-
-        sheetBinding.btnCancelTimer.setOnClickListener {
-            SleepTimerManager.cancelTimer()
-            refreshTimerUI()
-            Toast.makeText(this, "Sleep timer turned off", Toast.LENGTH_SHORT).show()
-        }
-
-        if (tvDialog != null) {
-            tvDialog.show()
-        } else {
-            bottomSheet!!.show()
-        }
-    }
-
-    private fun showPlaybackSpeedDialog() {
-        val speeds = arrayOf("0.5x", "0.75x", "1.0x (Normal)", "1.25x", "1.5x", "2.0x")
-        val speedValues = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
-        val currentSpeed = MusicPlayerManager.getPlaybackSpeed()
-
-        var selectedIndex = 2 // default 1.0x
-        for (i in speedValues.indices) {
-            if (kotlin.math.abs(speedValues[i] - currentSpeed) < 0.05f) {
-                selectedIndex = i
-                break
-            }
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Playback Speed")
-            .setSingleChoiceItems(speeds, selectedIndex) { dialog, which ->
-                val selectedSpeed = speedValues[which]
-                MusicPlayerManager.setPlaybackSpeed(selectedSpeed)
-                Toast.makeText(this, "Speed set to ${speeds[which]}", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    @OptIn(UnstableApi::class)
-    private fun openEqualizer() {
-        try {
-            val sessionId = MusicPlayerManager.player?.audioSessionId ?: 0
-            if (sessionId != 0) {
-                val eq = android.media.audiofx.Equalizer(0, sessionId).apply { enabled = true }
-                val numBands = eq.numberOfBands
-                val minLevel = eq.bandLevelRange[0]
-                val maxLevel = eq.bandLevelRange[1]
-                val presets = (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) }.toTypedArray()
-
-                val eqDialog = MaterialAlertDialogBuilder(this)
-                    .setTitle("Equalizer Presets")
-                    .setItems(presets) { _, which ->
-                        try {
-                            eq.usePreset(which.toShort())
-                            Toast.makeText(this, "Preset applied: ${presets[which]}", Toast.LENGTH_SHORT).show()
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error applying preset", e)
+                    @Composable
+                    fun ControlsPane(modifier: Modifier = Modifier) {
+                        Column(
+                            modifier = modifier,
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            // Centered Title + Artist
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = displayTitle.ifBlank { "Melotune" },
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = fgPrimary,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .basicMarquee()
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = displayDesc,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp),
+                                    color = fgSecondary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            Spacer(Modifier.height(22.dp))
+
+                            // Liquid Glass Scrubber + Elapsed / Remaining Timestamps
+                            val displayFraction = if (isScrubbing) scrubFraction else playerState.progressFraction
+                            val shownPosMs = if (isScrubbing) (playerState.durationMs * scrubFraction).toLong() else playerState.positionMs
+                            val remainingMs = (playerState.durationMs - shownPosMs).coerceAtLeast(0L)
+
+                            LiquidSlider(
+                                value = displayFraction,
+                                bufferedFraction = playerState.bufferedFraction,
+                                accentColor = fgPrimary,
+                                trackColor = sliderTrackColor,
+                                backdrop = backdrop,
+                                onValueChange = { frac ->
+                                    isScrubbing = true
+                                    scrubFraction = frac
+                                },
+                                onValueChangeFinished = {
+                                    isScrubbing = false
+                                    val p = MusicPlayerManager.player
+                                    if (p != null && p.duration > 0) {
+                                        p.seekTo((p.duration * scrubFraction).toLong())
+                                    }
+                                }
+                            )
+
+                            Spacer(Modifier.height(4.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = convertDuration(shownPosMs),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = fgSecondary
+                                )
+                                Text(
+                                    text = "-${convertDuration(remainingMs)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = fgSecondary
+                                )
+                            }
+
+                            Spacer(Modifier.height(20.dp))
+
+                            // Transport Row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        val p = MusicPlayerManager.player ?: return@IconButton
+                                        val next = !p.shuffleModeEnabled
+                                        p.shuffleModeEnabled = next
+                                        uiRefreshTrigger++
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shuffle,
+                                        contentDescription = "Shuffle",
+                                        tint = if (playerState.shuffleEnabled) IosTheme.colors.accent else fgSecondary,
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        val p = MusicPlayerManager.player
+                                        if (p != null && p.currentPosition > 3000) p.seekTo(0)
+                                        else MusicPlayerManager.prevTrack()
+                                    },
+                                    modifier = Modifier.size(54.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SkipPrevious,
+                                        contentDescription = "Previous",
+                                        tint = fgPrimary,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                }
+
+                                // High-Contrast Circular Play/Pause Button
+                                val playInteraction = remember { MutableInteractionSource() }
+                                val isPlayPressed by playInteraction.collectIsPressedAsState()
+                                val playScale by animateFloatAsState(
+                                    targetValue = if (isPlayPressed) 0.92f else 1f,
+                                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                    label = "hero_play_scale"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(74.dp)
+                                        .graphicsLayer {
+                                            scaleX = playScale
+                                            scaleY = playScale
+                                        }
+                                        .shadow(16.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(heroBg)
+                                        .clickable(
+                                            interactionSource = playInteraction,
+                                            indication = null
+                                        ) {
+                                            MusicPlayerManager.togglePlayPause()
+                                            uiRefreshTrigger++
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = if (playerState.isPlaying) "Pause" else "Play",
+                                        tint = heroIconTint,
+                                        modifier = Modifier.size(38.dp)
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = { MusicPlayerManager.nextTrack() },
+                                    modifier = Modifier.size(54.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SkipNext,
+                                        contentDescription = "Next",
+                                        tint = fgPrimary,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                }
+
+                                val repeatActive = playerState.repeatMode != Player.REPEAT_MODE_OFF
+                                IconButton(
+                                    onClick = {
+                                        val p = MusicPlayerManager.player ?: return@IconButton
+                                        p.repeatMode = when (p.repeatMode) {
+                                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
+                                            Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
+                                            else -> Player.REPEAT_MODE_OFF
+                                        }
+                                        uiRefreshTrigger++
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (playerState.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                                        contentDescription = "Repeat",
+                                        tint = if (repeatActive) IosTheme.colors.accent else fgSecondary,
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(Modifier.height(22.dp))
+
+                            // Bottom Utility Bar (Like & Lyrics left; Queue right — spacious layout without Share)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val likeScale by animateFloatAsState(
+                                        targetValue = if (playerState.isLiked) 1.15f else 1.0f,
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                        label = "like_bounce"
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                val songItem = currentSongForLike(displayTitle, displayDesc, displayArtwork) ?: return@clickable
+                                                SharedPreferenceManager.getInstance(context).toggleLikedSong(songItem)
+                                                uiRefreshTrigger++
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (playerState.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                            contentDescription = "Like",
+                                            tint = if (playerState.isLiked) Color(0xFFFF375F) else fgPrimary,
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .graphicsLayer {
+                                                    scaleX = likeScale
+                                                    scaleY = likeScale
+                                                }
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(RoundedRectangle(12.dp))
+                                            .background(if (showLyrics) IosTheme.colors.accent else Color.Transparent)
+                                            .clickable {
+                                                if (lyricsListState.isEmpty()) {
+                                                    Toast.makeText(context, "No lyrics available for this track", Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    showLyrics = !showLyrics
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Lyrics,
+                                            contentDescription = "Lyrics",
+                                            tint = when {
+                                                showLyrics -> IosTheme.colors.onAccent
+                                                lyricsListState.isEmpty() -> fgSecondary.copy(alpha = 0.45f)
+                                                else -> fgPrimary
+                                            },
+                                            modifier = Modifier.size(23.dp)
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .clickable { showQueueSheet = true },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                                        contentDescription = "Queue",
+                                        tint = fgPrimary,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
+                            }
                         }
                     }
-                    .setNeutralButton("System EQ") { _, _ ->
-                        launchSystemEqualizer(sessionId)
+
+                    if (isWideLandscape) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                LiquidIconButton(
+                                    icon = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Minimize",
+                                    size = 42.dp,
+                                    iconSize = 22.dp,
+                                    backdrop = backdrop,
+                                    tint = headerGlassTint,
+                                    borderColor = headerRingColor,
+                                    iconTint = headerIconTint,
+                                    onClick = { finish() }
+                                )
+                                LiquidIconButton(
+                                    icon = Icons.Rounded.MoreHoriz,
+                                    contentDescription = "More Options",
+                                    size = 42.dp,
+                                    iconSize = 22.dp,
+                                    backdrop = backdrop,
+                                    tint = headerGlassTint,
+                                    borderColor = headerRingColor,
+                                    iconTint = headerIconTint,
+                                    onClick = { showMoreSheet = true }
+                                )
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                ArtworkOrLyricsPane(modifier = Modifier.weight(1f).fillMaxHeight())
+                                ControlsPane(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            // Top Bar: Circular Down Arrow (left) & Circular More (right)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                LiquidIconButton(
+                                    icon = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Minimize",
+                                    size = 42.dp,
+                                    iconSize = 22.dp,
+                                    backdrop = backdrop,
+                                    tint = headerGlassTint,
+                                    borderColor = headerRingColor,
+                                    iconTint = headerIconTint,
+                                    onClick = { finish() }
+                                )
+                                LiquidIconButton(
+                                    icon = Icons.Rounded.MoreHoriz,
+                                    contentDescription = "More Options",
+                                    size = 42.dp,
+                                    iconSize = 22.dp,
+                                    backdrop = backdrop,
+                                    tint = headerGlassTint,
+                                    borderColor = headerRingColor,
+                                    iconTint = headerIconTint,
+                                    onClick = { showMoreSheet = true }
+                                )
+                            }
+
+                            Spacer(Modifier.height(12.dp))
+                            ArtworkOrLyricsPane(modifier = Modifier.weight(1f).fillMaxWidth())
+                            Spacer(Modifier.height(22.dp))
+                            ControlsPane(modifier = Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(14.dp))
+                        }
                     }
-                    .setPositiveButton("Close", null)
-                    .create()
-                eqDialog.show()
-                return
+                }
+
+                // Active Download Progress Pill
+                if (isDownloadInProgress) {
+                    LiquidGlassSurface(
+                        backdrop = backdrop,
+                        shape = Capsule(),
+                        prominence = GlassProminence.Prominent,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(top = 48.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = downloadStatusText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                }
             }
-            launchSystemEqualizer(sessionId)
-        } catch (e: Exception) {
-            launchSystemEqualizer(MusicPlayerManager.player?.audioSessionId ?: 0)
+
+            // Sheets & Dialogs
+            if (showQueueSheet) {
+                LiquidQueueSheet(onDismiss = { showQueueSheet = false }, backdrop = backdrop)
+            }
+            if (showSleepTimerSheet) {
+                LiquidSleepTimerSheet(onDismiss = { showSleepTimerSheet = false })
+            }
+            if (showQualitySheet) {
+                QualitySelectorSheet(
+                    currentQuality = playerState.trackQuality,
+                    onSelect = { quality ->
+                        MusicPlayerManager.setTrackQuality(quality)
+                        songResponseState?.let {
+                            onSongFetched(it, forced = true)
+                        }
+                        Toast.makeText(context, "Quality: $quality", Toast.LENGTH_SHORT).show()
+                        showQualitySheet = false
+                    },
+                    onDismiss = { showQualitySheet = false }
+                )
+            }
+            if (showSpeedSheet) {
+                PlaybackSpeedSheet(
+                    currentSpeed = playerState.playbackSpeed,
+                    onSelect = { speed ->
+                        MusicPlayerManager.setPlaybackSpeed(speed)
+                        Toast.makeText(context, "Speed: ${speed}x", Toast.LENGTH_SHORT).show()
+                        showSpeedSheet = false
+                    },
+                    onDismiss = { showSpeedSheet = false }
+                )
+            }
+            if (showMoreSheet) {
+                val activeSong = songResponseState?.data?.firstOrNull()
+                    ?: MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull()
+                NowPlayingMoreSheet(
+                    song = activeSong,
+                    title = playerState.title.ifBlank { activeSong?.name().orEmpty() },
+                    subtitle = playerState.description,
+                    imageUrl = playerState.imageUrl,
+                    isDownloaded = isCurrentDownloaded,
+                    onDismiss = { showMoreSheet = false },
+                    onGoToAlbum = {
+                        val album = activeSong?.album ?: return@NowPlayingMoreSheet
+                        showMoreSheet = false
+                        startActivity(
+                            Intent(context, ListActivity::class.java)
+                                .putExtra("type", "album")
+                                .putExtra("id", album.id)
+                                .putExtra("data", Gson().toJson(AlbumItem(album.name(), "", "", album.id)))
+                        )
+                    },
+                    onAddToLibrary = {
+                        showMoreSheet = false
+                        showAddToLibrarySheet = true
+                    },
+                    onDownloadClick = {
+                        showMoreSheet = false
+                        if (activeSong != null) {
+                            if (TrackDownloader.isAlreadyDownloaded(activeSong.name())) {
+                                showDeleteDownloadDialog = true
+                            } else {
+                                startDownload(activeSong)
+                            }
+                        }
+                    },
+                    onRecommendations = {
+                        showMoreSheet = false
+                        showRecommendationsSheet = true
+                    },
+                    onSleepTimer = {
+                        showMoreSheet = false
+                        showSleepTimerSheet = true
+                    },
+                    onPlaybackSpeed = {
+                        showMoreSheet = false
+                        showSpeedSheet = true
+                    },
+                    onEqualizer = {
+                        showMoreSheet = false
+                        showEqualizerSheet = true
+                    },
+                    onArtistClick = { artist ->
+                        showMoreSheet = false
+                        val img = artist.image?.lastOrNull()?.url.orEmpty()
+                        startActivity(
+                            Intent(context, ArtistProfileActivity::class.java).putExtra(
+                                "data",
+                                Gson().toJson(BasicDataRecord(artist.id, artist.name(), "", img))
+                            )
+                        )
+                    }
+                )
+            }
+            if (showRecommendationsSheet) {
+                val activeSong = songResponseState?.data?.firstOrNull()
+                    ?: MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull()
+                if (activeSong != null) {
+                    RecommendationsModalSheet(
+                        currentSong = activeSong,
+                        onDismiss = { showRecommendationsSheet = false }
+                    )
+                }
+            }
+            if (showAddToLibrarySheet) {
+                val activeSong = songResponseState?.data?.firstOrNull()
+                    ?: MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull()
+                if (activeSong != null) {
+                    AddToLibrarySheet(
+                        song = activeSong,
+                        fallbackDesc = playerState.description,
+                        fallbackImg = playerState.imageUrl,
+                        onDismiss = { showAddToLibrarySheet = false }
+                    )
+                }
+            }
+            if (showEqualizerSheet) {
+                EqualizerModalSheet(
+                    onDismiss = { showEqualizerSheet = false },
+                    onOpenSystemEq = {
+                        showEqualizerSheet = false
+                        launchSystemEqualizer(MusicPlayerManager.player?.audioSessionId ?: 0)
+                    }
+                )
+            }
+            if (showDeleteDownloadDialog) {
+                val activeSong = songResponseState?.data?.firstOrNull()
+                    ?: MusicPlayerManager.CURRENT_TRACK?.data?.firstOrNull()
+                if (activeSong != null) {
+                    LiquidAlertDialog(
+                        title = "Downloaded Song",
+                        message = "\"${activeSong.name()}\" is saved offline on this device.",
+                        confirmText = "Delete",
+                        dismissText = "Close",
+                        isDestructive = true,
+                        onDismiss = { showDeleteDownloadDialog = false },
+                        onConfirm = {
+                            showDeleteDownloadDialog = false
+                            if (TrackDownloader.deleteDownloadedSong(context, activeSong.name())) {
+                                isCurrentDownloaded = false
+                                Toast.makeText(context, "Song deleted from device", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 
     private fun launchSystemEqualizer(sessionId: Int) {
         try {
-            val intent = Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+            val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
                 putExtra("android.media.extra.AUDIO_SESSION_ID", sessionId)
                 putExtra("android.media.extra.PACKAGE_NAME", packageName)
                 putExtra("android.media.extra.CONTENT_TYPE", 0)
@@ -1923,41 +1351,468 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             if (intent.resolveActivity(packageManager) != null) {
                 startActivity(intent)
             } else {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Equalizer")
-                    .setMessage("No system audio equalizer panel found. You can install an audio control app like Wavelet or Poweramp Equalizer for system-wide DSP.")
-                    .setPositiveButton("OK", null)
-                    .show()
+                Toast.makeText(this, "No system equalizer app found", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Equalizer not available: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Equalizer unavailable", Toast.LENGTH_SHORT).show()
         }
     }
 
     companion object {
         fun convertPlayCount(playCount: Int): String {
-            if (playCount < 1000) return playCount.toString() + ""
-            if (playCount < 1000000) return (playCount / 1000).toString() + "K"
-            return (playCount / 1000000).toString() + "M"
+            if (playCount < 1000) return playCount.toString()
+            if (playCount < 1000000) return "${playCount / 1000}K"
+            return "${playCount / 1000000}M"
         }
 
         fun convertDuration(duration: Long): String {
-            var timeString = ""
-            val secondString: String?
+            val safe = duration.coerceAtLeast(0L)
+            val hours = (safe / (1000 * 60 * 60)).toInt()
+            val minutes = (safe % (1000 * 60 * 60)).toInt() / (1000 * 60)
+            val seconds = ((safe % (1000 * 60 * 60)) % (1000 * 60) / 1000).toInt()
+            val minStr = if (hours > 0 && minutes < 10) "0$minutes" else "$minutes"
+            val secStr = if (seconds < 10) "0$seconds" else "$seconds"
+            return if (hours > 0) "$hours:$minStr:$secStr" else "$minStr:$secStr"
+        }
+    }
+}
 
-            val hours = (duration / (1000 * 60 * 60)).toInt()
-            val minutes = (duration % (1000 * 60 * 60)).toInt() / (1000 * 60)
-            val seconds = ((duration % (1000 * 60 * 60)) % (1000 * 60) / 1000).toInt()
-            if (hours > 0) {
-                timeString = "$hours:"
+@Composable
+private fun SyncedLyricsPane(
+    lyrics: List<Pair<Long, String>>,
+    positionMs: Long,
+    textColor: Color = Color.White,
+    onSeek: (Long) -> Unit
+) {
+    val listState = rememberLazyListState()
+    val activeIdx = remember(lyrics, positionMs) {
+        var idx = -1
+        for (i in lyrics.indices) {
+            if (lyrics[i].first <= positionMs) idx = i else break
+        }
+        idx
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    ) {
+        val centerOffsetPx = -(constraints.maxHeight / 3)
+        LaunchedEffect(activeIdx) {
+            if (activeIdx >= 0) {
+                listState.animateScrollToItem(index = activeIdx, scrollOffset = centerOffsetPx)
             }
-            secondString = if (seconds < 10) {
-                "0$seconds"
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            contentPadding = PaddingValues(vertical = 72.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            itemsIndexed(lyrics, key = { idx, item -> "${item.first}_$idx" }) { idx, item ->
+                val isActive = idx == activeIdx
+                val scale by animateFloatAsState(
+                    targetValue = if (isActive) 1.06f else 0.96f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "lyric_scale"
+                )
+                Text(
+                    text = item.second,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = if (isActive) 22.sp else 18.sp,
+                        lineHeight = if (isActive) 30.sp else 25.sp,
+                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold
+                    ),
+                    color = if (isActive) textColor else textColor.copy(alpha = 0.40f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .clip(RoundedRectangle(12.dp))
+                        .clickable { onSeek(item.first) }
+                        .padding(vertical = 4.dp, horizontal = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QualitySelectorSheet(
+    currentQuality: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val options = listOf("320kbps", "160kbps", "96kbps", "48kbps", "12kbps")
+    LiquidModalSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Text("Audio Quality", style = MaterialTheme.typography.headlineMedium, color = IosTheme.colors.label)
+            Spacer(Modifier.height(12.dp))
+            IosGroupedSection {
+                options.forEachIndexed { idx, q ->
+                    IosGroupedRow(
+                        title = q,
+                        subtitle = if (q == "320kbps") "Highest fidelity" else null,
+                        showDivider = idx < options.lastIndex,
+                        trailing = {
+                            if (q == currentQuality) {
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = IosTheme.colors.accent)
+                            }
+                        },
+                        onClick = { onSelect(q) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun PlaybackSpeedSheet(
+    currentSpeed: Float,
+    onSelect: (Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val speeds = listOf(0.5f to "0.5x", 0.75f to "0.75x", 1.0f to "1.0x (Normal)", 1.25f to "1.25x", 1.5f to "1.5x", 2.0f to "2.0x")
+    LiquidModalSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Text("Playback Speed", style = MaterialTheme.typography.headlineMedium, color = IosTheme.colors.label)
+            Spacer(Modifier.height(12.dp))
+            IosGroupedSection {
+                speeds.forEachIndexed { idx, (value, label) ->
+                    val selected = abs(value - currentSpeed) < 0.05f
+                    IosGroupedRow(
+                        title = label,
+                        showDivider = idx < speeds.lastIndex,
+                        trailing = {
+                            if (selected) {
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = IosTheme.colors.accent)
+                            }
+                        },
+                        onClick = { onSelect(value) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingMoreSheet(
+    song: SongResponse.Song?,
+    title: String,
+    subtitle: String,
+    imageUrl: String,
+    isDownloaded: Boolean,
+    onDismiss: () -> Unit,
+    onGoToAlbum: () -> Unit,
+    onAddToLibrary: () -> Unit,
+    onDownloadClick: () -> Unit,
+    onRecommendations: () -> Unit,
+    onSleepTimer: () -> Unit,
+    onPlaybackSpeed: () -> Unit,
+    onEqualizer: () -> Unit,
+    onArtistClick: (SongResponse.Artist) -> Unit
+) {
+    val colors = IosTheme.colors
+    LiquidModalSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NetworkArtwork(url = imageUrl, shape = RoundedRectangle(12.dp), modifier = Modifier.size(50.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = colors.label)
+                    Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = colors.secondaryLabel)
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            IosGroupedSection {
+                if (song?.album != null) {
+                    IosGroupedRow(
+                        title = "Go to Album",
+                        subtitle = song.album.name(),
+                        icon = Icons.Rounded.Album,
+                        iconBackground = Color(0xFF5E5CE6),
+                        showChevron = true,
+                        onClick = onGoToAlbum
+                    )
+                }
+                IosGroupedRow(
+                    title = "Add to Playlist",
+                    icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                    iconBackground = colors.accent,
+                    showChevron = true,
+                    onClick = onAddToLibrary
+                )
+                IosGroupedRow(
+                    title = if (isDownloaded) "Downloaded Offline" else "Download Track",
+                    icon = if (isDownloaded) Icons.Rounded.CheckCircle else Icons.Rounded.Download,
+                    iconBackground = Color(0xFF30D158),
+                    onClick = onDownloadClick
+                )
+                IosGroupedRow(
+                    title = "Similar Songs",
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconBackground = Color(0xFFAF52DE),
+                    showChevron = true,
+                    onClick = onRecommendations
+                )
+                IosGroupedRow(
+                    title = "Sleep Timer",
+                    icon = Icons.Rounded.Bedtime,
+                    iconBackground = Color(0xFF0A84FF),
+                    showChevron = true,
+                    onClick = onSleepTimer
+                )
+                IosGroupedRow(
+                    title = "Playback Speed",
+                    icon = Icons.Rounded.Speed,
+                    iconBackground = Color(0xFFFF9500),
+                    showChevron = true,
+                    onClick = onPlaybackSpeed
+                )
+                IosGroupedRow(
+                    title = "Equalizer",
+                    icon = Icons.Rounded.Equalizer,
+                    iconBackground = Color(0xFF32ADE6),
+                    showChevron = true,
+                    showDivider = false,
+                    onClick = onEqualizer
+                )
+            }
+
+            val artists = song?.artists?.primary?.filterNotNull().orEmpty()
+            if (artists.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                IosGroupedSection(header = "Artists") {
+                    artists.forEachIndexed { idx, artist ->
+                        IosGroupedRow(
+                            title = artist.name(),
+                            icon = Icons.Rounded.Person,
+                            iconBackground = colors.tertiaryBackground,
+                            showChevron = true,
+                            showDivider = idx < artists.lastIndex,
+                            onClick = { onArtistClick(artist) }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun RecommendationsModalSheet(
+    currentSong: SongResponse.Song,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val colors = IosTheme.colors
+    val haptics = LocalIosHaptics.current
+    var isLoading by remember { mutableStateOf(true) }
+    val recs = remember { mutableStateListOf<SongResponse.Song>() }
+
+    LaunchedEffect(currentSong.id) {
+        isLoading = true
+        RecommendationManager.getRecommendationsForSong(context, currentSong, limit = 15) { list ->
+            recs.clear()
+            recs.addAll(list)
+            isLoading = false
+        }
+    }
+
+    LiquidModalSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Recommended", style = MaterialTheme.typography.headlineMedium, color = colors.label)
+                    Text("Similar to ${currentSong.name()}", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = colors.secondaryLabel)
+                }
+                if (recs.isNotEmpty()) {
+                    LiquidPillButton(
+                        onClick = {
+                            val ids = recs.mapNotNull { it.id }
+                            if (ids.isNotEmpty()) {
+                                haptics.confirm()
+                                MusicPlayerManager.trackQueue = ArrayList(ids)
+                                MusicPlayerManager.track_position = 0
+                                MusicPlayerManager.MUSIC_ID = ids[0]
+                                MusicPlayerManager.playTrack()
+                            }
+                            onDismiss()
+                        },
+                        tint = colors.accent,
+                        height = 34.dp,
+                        horizontalPadding = 14.dp
+                    ) {
+                        Text("Play All", style = MaterialTheme.typography.labelMedium, color = colors.onAccent)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+
+            if (isLoading) {
+                Box(modifier = Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = colors.accent)
+                }
+            } else if (recs.isEmpty()) {
+                Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                    Text("No recommendations found", style = MaterialTheme.typography.bodyMedium, color = colors.secondaryLabel)
+                }
             } else {
-                "" + seconds
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().height(360.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    itemsIndexed(recs, key = { idx, s -> "${s.id}_$idx" }) { idx, song ->
+                        IosTrackRow(
+                            title = song.name(),
+                            subtitle = song.artists?.primary?.joinToString(", ") { it?.name().orEmpty() }.orEmpty(),
+                            imageUrl = song.image?.lastOrNull()?.url ?: currentSong.image?.lastOrNull()?.url,
+                            trackIdForQueue = song.id,
+                            onClick = {
+                                val ids = recs.mapNotNull { it.id }
+                                MusicPlayerManager.trackQueue = ArrayList(ids)
+                                MusicPlayerManager.track_position = idx
+                                MusicPlayerManager.MUSIC_ID = song.id
+                                MusicPlayerManager.playTrack()
+                                onDismiss()
+                            }
+                        )
+                    }
+                }
             }
-            timeString = "$timeString$minutes:$secondString"
-            return timeString
+        }
+    }
+}
+
+@Composable
+private fun AddToLibrarySheet(
+    song: SongResponse.Song,
+    fallbackDesc: String,
+    fallbackImg: String,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { SharedPreferenceManager.getInstance(context) }
+    val saved = prefs.savedLibrariesData ?: SavedLibraries(ArrayList())
+    val userLists = saved.lists?.filterNotNull()?.filter { it.isCreatedByUser }.orEmpty()
+
+    LiquidModalSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Text("Add to Playlist", style = MaterialTheme.typography.headlineMedium, color = IosTheme.colors.label)
+            Spacer(Modifier.height(10.dp))
+            if (userLists.isEmpty()) {
+                Text(
+                    text = "Create a custom playlist in Library first.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IosTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(vertical = 24.dp)
+                )
+            } else {
+                IosGroupedSection {
+                    userLists.forEachIndexed { idx, lib ->
+                        IosGroupedRow(
+                            title = lib.name.orEmpty(),
+                            subtitle = "${lib.songs?.size ?: 0} songs",
+                            showDivider = idx < userLists.lastIndex,
+                            onClick = {
+                                val img = song.image?.lastOrNull()?.url ?: fallbackImg
+                                val entry = SavedLibraries.Library.Songs(song.id, song.name(), fallbackDesc, img)
+                                lib.songs?.add(entry)
+                                prefs.savedLibrariesData = saved
+                                Toast.makeText(context, "Added to ${lib.name}", Toast.LENGTH_SHORT).show()
+                                onDismiss()
+                            }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun EqualizerModalSheet(
+    onDismiss: () -> Unit,
+    onOpenSystemEq: () -> Unit
+) {
+    val context = LocalContext.current
+    val sessionId = MusicPlayerManager.player?.audioSessionId ?: 0
+    val eq = remember(sessionId) {
+        if (sessionId != 0) runCatching { Equalizer(0, sessionId).apply { enabled = true } }.getOrNull() else null
+    }
+    val presets = remember(eq) {
+        if (eq != null) (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) } else emptyList()
+    }
+
+    LiquidModalSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Equalizer", style = MaterialTheme.typography.headlineMedium, color = IosTheme.colors.label)
+                LiquidPillButton(onClick = onOpenSystemEq, height = 34.dp, horizontalPadding = 12.dp) {
+                    Text("System DSP", style = MaterialTheme.typography.labelMedium, color = IosTheme.colors.accent)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (presets.isEmpty() || eq == null) {
+                Text(
+                    text = "Start playing a track or open System DSP to configure audio presets.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IosTheme.colors.secondaryLabel,
+                    modifier = Modifier.padding(vertical = 20.dp)
+                )
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxWidth().height(300.dp)) {
+                    itemsIndexed(presets) { idx, name ->
+                        IosGroupedRow(
+                            title = name,
+                            showDivider = idx < presets.lastIndex,
+                            onClick = {
+                                runCatching {
+                                    eq.usePreset(idx.toShort())
+                                    Toast.makeText(context, "Preset: $name", Toast.LENGTH_SHORT).show()
+                                }
+                                onDismiss()
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -1,17 +1,18 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme with Material 3 DayNight foundation -->
     <style name="Base.Theme.Melotune" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Edge-to-edge & system bar configuration (Light mode) -->
+        <!-- Edge-to-edge & iOS system bar configuration (Light mode) -->
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:windowBackground">#F2F2F7</item>
 
-        <!-- Material 3 Surface hierarchy -->
-        <item name="android:colorBackground">@color/m3_surface_light</item>
-        <item name="colorOnBackground">@color/m3_on_surface_light</item>
-        <item name="colorSurface">@color/m3_surface_light</item>
-        <item name="colorOnSurface">@color/m3_on_surface_light</item>
+        <!-- iOS Light Surface hierarchy -->
+        <item name="android:colorBackground">#F2F2F7</item>
+        <item name="colorOnBackground">#000000</item>
+        <item name="colorSurface">#F2F2F7</item>
+        <item name="colorOnSurface">#000000</item>
         <item name="colorSurfaceVariant">@color/m3_surface_variant_light</item>
         <item name="colorOnSurfaceVariant">@color/m3_on_surface_variant_light</item>
         <item name="colorSurfaceContainerLowest">@color/m3_surface_container_lowest_light</item>

@@ -1,36 +1,30 @@
 package com.harsh.shah.saavnmp3.activities
 
-import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
-import android.view.View
+import android.view.KeyEvent
 import android.widget.Toast
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.harsh.shah.saavnmp3.adapters.ActivityDownloadManagerListAdapter
-import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
-import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
-import com.harsh.shah.saavnmp3.databinding.ActivityDownloadManagerBinding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.harsh.shah.saavnmp3.ui.components.SecondaryIosScaffold
+import com.harsh.shah.saavnmp3.ui.player.rememberPlayerUiState
+import com.harsh.shah.saavnmp3.ui.screens.DownloadsScreen
+import com.harsh.shah.saavnmp3.ui.theme.MelotuneIosTheme
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.StoragePermissionHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
-import com.harsh.shah.saavnmp3.utils.TrackDownloader
-import com.harsh.shah.saavnmp3.utils.applySectionSpanSizes
-import androidx.core.view.isVisible
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.harsh.shah.saavnmp3.utils.TvFocusHelper
 
 class DownloadManagerActivity : AppCompatActivity() {
-    private var binding: ActivityDownloadManagerBinding? = null
-    private val tracksList = mutableListOf<TrackDownloader.DownloadedTrack>()
-    private val playAllTracks = mutableListOf<TrackDownloader.DownloadedTrack>()
-    private var collectionFolder: String? = null
-    private var collectionTitle: String? = null
+
+    private var refreshSignal by mutableIntStateOf(0)
     private var permissionRequested = false
 
     private val permissionLauncher = registerForActivityResult(
@@ -43,42 +37,37 @@ class DownloadManagerActivity : AppCompatActivity() {
                 Toast.LENGTH_LONG
             ).show()
         }
-        refresh()
+        refreshSignal++
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        binding = ActivityDownloadManagerBinding.inflate(layoutInflater)
-        setContentView(binding!!.getRoot())
 
-        collectionFolder = intent.getStringExtra("collection_folder")
-        collectionTitle = intent.getStringExtra("collection_title")
+        val collectionFolder = intent.getStringExtra("collection_folder")
+        val collectionTitle = intent.getStringExtra("collection_title")
 
-        val widthDp = resources.configuration.screenWidthDp
-        val spanCount = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || widthDp >= 600) {
-            maxOf(2, if (widthDp > 0) widthDp / 320 else 2)
-        } else {
-            1
-        }
-        binding!!.recyclerView.setLayoutManager(GridLayoutManager(this, spanCount))
+        setContent {
+            MelotuneIosTheme {
+                val context = LocalContext.current
+                val isTv = remember { TvFocusHelper.isTvDevice(context) }
+                val playerState = rememberPlayerUiState()
+                val bottomPad = if (playerState.hasActiveTrack && !isTv) 100.dp else 28.dp
 
-        binding!!.btnPlayAllDownloads?.setOnClickListener {
-            val playable = playAllTracks.filter { !it.trackUID.isNullOrBlank() || it.title != null }
-            if (playable.isEmpty()) {
-                Toast.makeText(this, "No downloaded tracks available", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+                SecondaryIosScaffold {
+                    DownloadsScreen(
+                        bottomPadding = bottomPad,
+                        collectionFolder = collectionFolder,
+                        collectionTitle = collectionTitle,
+                        onRequestStoragePermission = {
+                            permissionLauncher.launch(StoragePermissionHelper.requiredPermissions())
+                        },
+                        onBack = { finish() },
+                        refreshSignal = refreshSignal
+                    )
+                }
             }
-            val ids = playable.mapNotNull { it.trackUID ?: it.title }
-            MusicPlayerManager.cancelAutoplay()
-            MusicPlayerManager.trackQueue = ArrayList(ids)
-            MusicPlayerManager.track_position = 0
-            MusicPlayerManager.MUSIC_ID = ids[0]
-            startActivity(
-                Intent(this, MusicOverviewActivity::class.java)
-                    .putExtra("id", ids[0])
-                    .putExtra("type", "clear")
-            )
         }
     }
 
@@ -89,124 +78,19 @@ class DownloadManagerActivity : AppCompatActivity() {
                 permissionRequested = true
                 permissionLauncher.launch(StoragePermissionHelper.requiredPermissions())
             } else {
-                refresh()
+                refreshSignal++
             }
         } else {
-            refresh()
+            refreshSignal++
         }
     }
 
-    private fun refresh() {
-        lifecycleScope.launch {
-            val library = withContext(Dispatchers.IO) {
-                TrackDownloader.getDownloadedLibrary(this@DownloadManagerActivity)
-            }
-            val filteredCollection = collectionFolder?.let { folder ->
-                library.collections.firstOrNull { it.folder.name == folder }
-            }
-            val collections = if (collectionFolder == null) library.collections else emptyList()
-            val tracks = filteredCollection?.songs ?: if (collectionFolder == null) {
-                library.looseTracks
-            } else {
-                emptyList()
-            }
-            render(collections, tracks)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (TvFocusHelper.isTvDevice(this) &&
+            TvFocusHelper.handleMediaKeyEvent(event, MusicPlayerManager.player)
+        ) {
+            return true
         }
-    }
-
-    private fun render(
-        collections: List<TrackDownloader.DownloadedCollection>,
-        tracks: List<TrackDownloader.DownloadedTrack>
-    ) {
-        val activityBinding = binding ?: return
-        activityBinding.toolbarTitle.text = if (collectionFolder != null) {
-            collectionTitle ?: "Downloads"
-        } else {
-            "Downloads"
-        }
-
-        tracksList.clear()
-        tracksList.addAll(tracks)
-        playAllTracks.clear()
-        if (collectionFolder == null) {
-            playAllTracks.addAll(collections.flatMap { it.songs })
-            playAllTracks.addAll(tracks)
-        } else {
-            playAllTracks.addAll(tracks)
-        }
-        activityBinding.btnPlayAllDownloads?.isVisible = playAllTracks.isNotEmpty()
-        val trackAdapter = ActivityDownloadManagerListAdapter(tracksList)
-        val adapters = mutableListOf<androidx.recyclerview.widget.RecyclerView.Adapter<out androidx.recyclerview.widget.RecyclerView.ViewHolder>>()
-
-        if (collections.isNotEmpty()) {
-            adapters.add(SectionHeaderAdapter("Downloaded Collections"))
-            adapters.add(
-                DownloadedCollectionAdapter(
-                    collections,
-                    onOpen = { collection ->
-                        startActivity(
-                            Intent(this, DownloadManagerActivity::class.java)
-                                .putExtra("collection_folder", collection.folder.name)
-                                .putExtra("collection_title", collection.title)
-                        )
-                    },
-                    onDelete = { collection ->
-                        confirmDeleteCollection(collection)
-                    }
-                )
-            )
-        }
-
-        if (tracks.isNotEmpty()) {
-            val heading = when {
-                collectionFolder != null -> "Songs"
-                collections.isNotEmpty() -> "Songs not in a collection"
-                else -> "Downloaded Songs"
-            }
-            adapters.add(SectionHeaderAdapter(heading))
-            adapters.add(trackAdapter)
-        }
-
-        activityBinding.recyclerView.adapter = if (adapters.isEmpty()) {
-            null
-        } else {
-            ConcatAdapter(*adapters.toTypedArray())
-        }
-        (activityBinding.recyclerView.layoutManager as? GridLayoutManager)
-            ?.applySectionSpanSizes(adapters)
-
-        if (adapters.isEmpty() && StoragePermissionHelper.hasAccess(this)) {
-            Toast.makeText(this, "No downloaded songs found", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun confirmDeleteCollection(collection: TrackDownloader.DownloadedCollection) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Delete ${collection.typeLabel}")
-            .setMessage("Delete \"${collection.title}\" and all ${collection.songCount} downloaded songs?")
-            .setPositiveButton("Delete") { _, _ ->
-                lifecycleScope.launch {
-                    val deleted = withContext(Dispatchers.IO) {
-                        TrackDownloader.deleteDownloadedCollection(
-                            this@DownloadManagerActivity,
-                            collection
-                        )
-                    }
-                    if (deleted) {
-                        Toast.makeText(
-                            this@DownloadManagerActivity,
-                            "Collection deleted from device",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    refresh()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    fun backPress(view: View?) {
-        finish()
+        return super.dispatchKeyEvent(event)
     }
 }

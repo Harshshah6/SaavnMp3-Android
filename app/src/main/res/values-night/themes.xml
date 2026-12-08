@@ -1,17 +1,18 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme (Dark mode) -->
     <style name="Base.Theme.Melotune" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Edge-to-edge & system bar configuration (Dark mode) -->
-        <item name="android:statusBarColor">@color/background</item>
+        <!-- Edge-to-edge & iOS system bar configuration (Dark mode) -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowBackground">#0A0A0E</item>
 
-        <!-- Material 3 Surface hierarchy -->
-        <item name="android:colorBackground">@color/m3_surface_dark</item>
-        <item name="colorOnBackground">@color/m3_on_surface_dark</item>
-        <item name="colorSurface">@color/m3_surface_dark</item>
-        <item name="colorOnSurface">@color/m3_on_surface_dark</item>
+        <!-- iOS Dark Surface hierarchy -->
+        <item name="android:colorBackground">#0A0A0E</item>
+        <item name="colorOnBackground">#FFFFFF</item>
+        <item name="colorSurface">#0A0A0E</item>
+        <item name="colorOnSurface">#FFFFFF</item>
         <item name="colorSurfaceVariant">@color/m3_surface_variant_dark</item>
         <item name="colorOnSurfaceVariant">@color/m3_on_surface_variant_dark</item>
         <item name="colorSurfaceContainerLowest">@color/m3_surface_container_lowest_dark</item>

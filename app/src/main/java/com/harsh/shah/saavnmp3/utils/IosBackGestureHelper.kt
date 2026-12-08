@@ -8,6 +8,7 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -21,6 +22,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.Window
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
@@ -133,6 +135,19 @@ object IosBackGestureHelper {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             activity.overridePendingTransition(R.anim.ios_modal_bg_in, R.anim.ios_modal_slide_down)
         }
+    }
+
+    fun captureSnapshot(activity: Activity) {
+        val entry = stackEntries.firstOrNull { it.identity == System.identityHashCode(activity) } ?: return
+        captureWindowSnapshot(activity, entry)
+    }
+
+    fun getPreviousSnapshot(activity: Activity): Bitmap? {
+        return findPreviousEntry(activity)?.snapshot
+    }
+
+    fun finishModalWithoutAnimation(activity: Activity) {
+        finishWithoutExitAnimation(activity)
     }
 
     private fun isSwipeBackEligible(activity: Activity): Boolean {
@@ -306,9 +321,11 @@ object IosBackGestureHelper {
 
         private var isCompleting = false
         private var currentProgress = 0f
+        private var crossedCommitThreshold = false
 
         private var contentParent: ViewGroup? = null
         private var foregroundViews: List<View> = emptyList()
+        private var foregroundOutlineSaved: List<Pair<ViewOutlineProvider?, Boolean>> = emptyList()
         private var underlayContainer: FrameLayout? = null
         private var dimView: View? = null
         private var shadowView: View? = null
@@ -410,13 +427,30 @@ object IosBackGestureHelper {
             return parent?.width?.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
         }
 
+        private fun performSubtleTick() = Unit
+
         private fun beginVisualGesture() {
             if (underlayContainer != null) return
             val parent = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
             if (parent.childCount == 0) return
 
+            crossedCommitThreshold = false
+            performSubtleTick()
+
             contentParent = parent
             foregroundViews = (0 until parent.childCount).map { parent.getChildAt(it) }
+            val cornerRadiusPx = 28f * density
+            foregroundOutlineSaved = foregroundViews.map { child ->
+                val prevProvider = child.outlineProvider
+                val prevClip = child.clipToOutline
+                child.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, cornerRadiusPx)
+                    }
+                }
+                child.clipToOutline = true
+                prevProvider to prevClip
+            }
 
             val rtl = isRtl()
             val decorView = activity.window?.decorView
@@ -491,6 +525,12 @@ object IosBackGestureHelper {
             val sign = if (rtl) -1f else 1f
 
             currentProgress = progress.coerceIn(0f, 1f)
+            if (!crossedCommitThreshold && currentProgress >= COMPLETE_PROGRESS_THRESHOLD) {
+                crossedCommitThreshold = true
+                performSubtleTick()
+            } else if (crossedCommitThreshold && currentProgress < COMPLETE_PROGRESS_THRESHOLD - 0.05f) {
+                crossedCommitThreshold = false
+            }
             val fgTranslation = sign * w * currentProgress
 
             for (child in foregroundViews) {
@@ -510,10 +550,16 @@ object IosBackGestureHelper {
         }
 
         private fun cleanupVisualGesture() {
-            for (child in foregroundViews) {
+            foregroundViews.forEachIndexed { idx, child ->
                 child.translationX = 0f
+                foregroundOutlineSaved.getOrNull(idx)?.let { (provider, clip) ->
+                    child.outlineProvider = provider
+                    child.clipToOutline = clip
+                }
             }
             foregroundViews = emptyList()
+            foregroundOutlineSaved = emptyList()
+            crossedCommitThreshold = false
 
             val parent = contentParent
             if (parent != null) {

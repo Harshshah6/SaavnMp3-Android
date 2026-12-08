@@ -1,63 +1,51 @@
 package com.harsh.shah.saavnmp3.activities
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.util.Log
-import android.view.View
-import android.content.Intent
-import android.content.res.Configuration
+import android.view.KeyEvent
 import android.widget.Toast
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
-import com.harsh.shah.saavnmp3.R
-import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
-import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
-import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
-import com.harsh.shah.saavnmp3.databinding.ActivitySavedLibrariesBinding
-import com.harsh.shah.saavnmp3.databinding.AddNewLibraryBottomSheetBinding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
-import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
+import com.harsh.shah.saavnmp3.ui.components.SecondaryIosScaffold
+import com.harsh.shah.saavnmp3.ui.player.rememberPlayerUiState
+import com.harsh.shah.saavnmp3.ui.screens.LibraryScreen
+import com.harsh.shah.saavnmp3.ui.theme.MelotuneIosTheme
+import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
-import com.harsh.shah.saavnmp3.utils.TrackDownloader
-import com.harsh.shah.saavnmp3.utils.applySectionSpanSizes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import me.everything.android.ui.overscroll.OverScrollDecoratorHelper
-import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
-import com.harsh.shah.saavnmp3.utils.attachSnapHelper
+import com.harsh.shah.saavnmp3.utils.TvFocusHelper
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.text.SimpleDateFormat
-import java.util.Date
 
 class SavedLibrariesActivity : AppCompatActivity() {
-    var binding: ActivitySavedLibrariesBinding? = null
-    var savedLibraries: SavedLibraries? = null
+
+    private var refreshSignal by mutableIntStateOf(0)
 
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
             try {
-                val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
-                val savedLibrariesObj = sharedPreferenceManager.savedLibrariesData
+                val spm = SharedPreferenceManager.getInstance(this)
+                val savedLibrariesObj = spm.savedLibrariesData
                 val exportMap = HashMap<String, Any?>()
                 exportMap["saved_libraries"] = savedLibrariesObj
 
                 val detailsMap = HashMap<String, String>()
                 savedLibrariesObj?.lists?.forEach { lib ->
                     if (lib != null && lib.id != null) {
-                        val detailJson = sharedPreferenceManager.getJson(lib.id)
+                        val detailJson = spm.getJson(lib.id)
                         if (!detailJson.isNullOrEmpty()) {
                             detailsMap[lib.id] = detailJson
                         }
@@ -65,14 +53,12 @@ class SavedLibrariesActivity : AppCompatActivity() {
                 }
                 exportMap["libraries_details"] = detailsMap
 
-                val exportJson = com.google.gson.Gson().toJson(exportMap)
-                contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    outputStream.write(exportJson.toByteArray())
-                }
-                Snackbar.make(binding!!.getRoot(), "Library exported successfully", Snackbar.LENGTH_SHORT).show()
+                val exportJson = Gson().toJson(exportMap)
+                contentResolver.openOutputStream(uri)?.use { it.write(exportJson.toByteArray()) }
+                Toast.makeText(this, "Library exported successfully", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 Log.e("SavedLibrariesActivity", "Export failed", e)
-                Snackbar.make(binding!!.getRoot(), "Export failed: ${e.message}", Snackbar.LENGTH_SHORT).show()
+                Toast.makeText(this, "Export failed: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -83,26 +69,21 @@ class SavedLibrariesActivity : AppCompatActivity() {
         if (uri != null) {
             try {
                 contentResolver.openInputStream(uri)?.use { inputStream ->
-                    val reader = BufferedReader(InputStreamReader(inputStream))
-                    val stringBuilder = StringBuilder()
-                    var line: String?
-                    while (reader.readLine().also { line = it } != null) {
-                        stringBuilder.append(line)
-                    }
-                    val importJson = stringBuilder.toString()
-                    val gson = com.google.gson.Gson()
-                    val type = object : com.google.gson.reflect.TypeToken<HashMap<String, Any?>>() {}.type
-                    val importMap = gson.fromJson<HashMap<String, Any?>>(importJson, type)
+                    val importJson = BufferedReader(InputStreamReader(inputStream)).readText()
+                    val gson = Gson()
+                    val mapType = object : TypeToken<HashMap<String, Any?>>() {}.type
+                    val importMap = gson.fromJson<HashMap<String, Any?>>(importJson, mapType)
 
                     val savedLibrariesJson = gson.toJson(importMap["saved_libraries"])
                     val importedSavedLibraries = gson.fromJson(savedLibrariesJson, SavedLibraries::class.java)
 
                     val detailsJson = gson.toJson(importMap["libraries_details"])
-                    val importedDetails = gson.fromJson<HashMap<String, String>>(detailsJson, object : com.google.gson.reflect.TypeToken<HashMap<String, String>>() {}.type)
+                    val detailsType = object : TypeToken<HashMap<String, String>>() {}.type
+                    val importedDetails = gson.fromJson<HashMap<String, String>>(detailsJson, detailsType)
 
-                    val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
-                    val currentSavedLibraries = sharedPreferenceManager.savedLibrariesData ?: SavedLibraries(ArrayList())
-                    val currentLists = currentSavedLibraries.lists ?: ArrayList()
+                    val spm = SharedPreferenceManager.getInstance(this)
+                    val currentSaved = spm.savedLibrariesData ?: SavedLibraries(ArrayList())
+                    val currentLists = currentSaved.lists ?: ArrayList()
 
                     importedSavedLibraries?.lists?.forEach { importedLib ->
                         if (importedLib != null && importedLib.id != null) {
@@ -111,206 +92,54 @@ class SavedLibrariesActivity : AppCompatActivity() {
                             }
                             val detailJson = importedDetails?.get(importedLib.id)
                             if (!detailJson.isNullOrEmpty()) {
-                                sharedPreferenceManager.putJson(importedLib.id, detailJson)
+                                spm.putJson(importedLib.id, detailJson)
                             }
                         }
                     }
-
-                    sharedPreferenceManager.savedLibrariesData = SavedLibraries(currentLists)
-                    showData(sharedPreferenceManager)
-                    Snackbar.make(binding!!.getRoot(), "Library imported successfully", Snackbar.LENGTH_SHORT).show()
+                    spm.savedLibrariesData = SavedLibraries(currentLists)
+                    refreshSignal++
+                    Toast.makeText(this, "Library imported successfully", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 Log.e("SavedLibrariesActivity", "Import failed", e)
-                Snackbar.make(binding!!.getRoot(), "Import failed: ${e.message}", Snackbar.LENGTH_SHORT).show()
+                Toast.makeText(this, "Import failed: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        binding = ActivitySavedLibrariesBinding.inflate(layoutInflater)
-        setContentView(binding!!.getRoot())
-        MiniPlayerHelper.initMiniPlayer(this)
 
-        val widthDp = resources.configuration.screenWidthDp
-        val spanCount = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || widthDp >= 600) {
-            maxOf(2, if (widthDp > 0) widthDp / 320 else 2)
-        } else {
-            1
-        }
-        binding!!.recyclerView.setLayoutManager(GridLayoutManager(this, spanCount))
-        OverScrollDecoratorHelper.setUpOverScroll(
-            binding!!.recyclerView,
-            OverScrollDecoratorHelper.ORIENTATION_VERTICAL
-        )
+        setContent {
+            MelotuneIosTheme {
+                val context = LocalContext.current
+                val isTv = remember { TvFocusHelper.isTvDevice(context) }
+                val playerState = rememberPlayerUiState()
+                val bottomPad = if (playerState.hasActiveTrack && !isTv) 100.dp else 28.dp
 
-        binding!!.addNewLibrary.setOnClickListener(View.OnClickListener {
-            val addNewLibraryBottomSheetBinding =
-                AddNewLibraryBottomSheetBinding.inflate(layoutInflater)
-            val bottomSheetDialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
-            bottomSheetDialog.setContentView(addNewLibraryBottomSheetBinding.getRoot())
-            addNewLibraryBottomSheetBinding.cancel.setOnClickListener {
-                bottomSheetDialog.dismiss()
-            }
-            addNewLibraryBottomSheetBinding.create.setOnClickListener(View.OnClickListener {
-                val name = addNewLibraryBottomSheetBinding.edittext.getText().toString()
-                if (name.isEmpty()) {
-                    addNewLibraryBottomSheetBinding.edittext.error = "Name cannot be empty"
-                    return@OnClickListener
-                }
-                addNewLibraryBottomSheetBinding.edittext.error = null
-                Log.i("SavedLibrariesActivity", "BottomSheetDialog_create: $name")
-
-                val currentTime = System.currentTimeMillis().toString()
-
-                val library = Library(
-                    "#" + currentTime,
-                    true,
-                    false,
-                    name,
-                    "",
-                    "Created on :- " + formatMillis(currentTime.toLong()),
-                    ArrayList<Library.Songs?>()
-                )
-
-                val sharedPreferenceManager: SharedPreferenceManager =
-                    SharedPreferenceManager.getInstance(this)
-                sharedPreferenceManager.addLibraryToSavedLibraries(library)
-                Snackbar.make(
-                    binding!!.getRoot(),
-                    "Library added successfully",
-                    Snackbar.LENGTH_SHORT
-                ).show()
-
-
-                bottomSheetDialog.dismiss()
-                showData(sharedPreferenceManager)
-            })
-            bottomSheetDialog.show()
-        })
-
-        binding?.importLibrary?.setOnClickListener {
-            importLauncher.launch(arrayOf("application/json"))
-        }
-
-        binding?.exportLibrary?.setOnClickListener {
-            exportLauncher.launch("melotune_library.json")
-        }
-
-        showData()
-    }
-
-    private fun formatMillis(millis: Long): String {
-        val date = Date(millis)
-        @SuppressLint("SimpleDateFormat") val simpleDateFormat =
-            SimpleDateFormat("MM-dd-yyyy HH:mm a")
-        return simpleDateFormat.format(date)
-    }
-
-
-    private fun showData(
-        sharedPreferenceManager: SharedPreferenceManager = SharedPreferenceManager.getInstance(
-            this
-        )
-    ) {
-        val libs = sharedPreferenceManager.savedLibrariesData
-        savedLibraries = libs
-
-        lifecycleScope.launch {
-            val downloadedCollections = withContext(Dispatchers.IO) {
-                TrackDownloader.getDownloadedCollections(this@SavedLibrariesActivity)
-            }
-            val libraryList = libs?.lists ?: mutableListOf()
-            val adapters = mutableListOf<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
-
-            if (downloadedCollections.isNotEmpty()) {
-                adapters.add(SectionHeaderAdapter("Downloaded"))
-                adapters.add(
-                    DownloadedCollectionAdapter(
-                        downloadedCollections,
-                        onOpen = { openDownloadedCollection(it) },
-                        onDelete = { confirmDeleteDownloadedCollection(it) }
+                SecondaryIosScaffold {
+                    LibraryScreen(
+                        bottomPadding = bottomPad,
+                        onImportLibrary = { importLauncher.launch(arrayOf("application/json")) },
+                        onExportLibrary = { exportLauncher.launch("melotune_library.json") },
+                        onBack = { finish() },
+                        refreshSignal = refreshSignal
                     )
-                )
-            }
-            if (libraryList.isNotEmpty()) {
-                adapters.add(
-                    SectionHeaderAdapter(
-                        if (downloadedCollections.isNotEmpty()) "Your Playlists" else "Your Library"
-                    )
-                )
-                adapters.add(SavedLibrariesAdapter(libraryList))
-            }
-
-            binding?.emptyListTv?.visibility = if (adapters.isEmpty()) View.VISIBLE else View.GONE
-            binding?.recyclerView?.adapter = if (adapters.isEmpty()) {
-                null
-            } else {
-                ConcatAdapter(*adapters.toTypedArray())
-            }
-            (binding?.recyclerView?.layoutManager as? GridLayoutManager)
-                ?.applySectionSpanSizes(adapters)
-        }
-    }
-
-    private fun openDownloadedCollection(collection: TrackDownloader.DownloadedCollection) {
-        startActivity(
-            Intent(this, DownloadManagerActivity::class.java)
-                .putExtra("collection_folder", collection.folder.name)
-                .putExtra("collection_title", collection.title)
-        )
-    }
-
-    private fun confirmDeleteDownloadedCollection(
-        collection: TrackDownloader.DownloadedCollection
-    ) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Delete ${collection.typeLabel}")
-            .setMessage("Delete \"${collection.title}\" and all ${collection.songCount} downloaded songs?")
-            .setPositiveButton("Delete") { _, _ ->
-                lifecycleScope.launch {
-                    val deleted = withContext(Dispatchers.IO) {
-                        TrackDownloader.deleteDownloadedCollection(
-                            this@SavedLibrariesActivity,
-                            collection
-                        )
-                    }
-                    if (deleted) {
-                        Toast.makeText(
-                            this@SavedLibrariesActivity,
-                            "Collection deleted from device",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    showData()
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        showData()
-        MiniPlayerHelper.onActivityResume(this)
+        refreshSignal++
     }
 
-    override fun onPause() {
-        super.onPause()
-        MiniPlayerHelper.onActivityPause(this)
-    }
-
-    fun backPress(view: View?) {
-        finish()
-    }
-
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
-            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
-                event, com.harsh.shah.saavnmp3.utils.MusicPlayerManager.player
-            )
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (TvFocusHelper.isTvDevice(this) &&
+            TvFocusHelper.handleMediaKeyEvent(event, MusicPlayerManager.player)
         ) {
             return true
         }

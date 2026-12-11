@@ -57,4 +57,15 @@ class IosUiUnitTests {
         assertEquals("12K", MusicOverviewActivity.convertPlayCount(12_400))
         assertEquals("3M", MusicOverviewActivity.convertPlayCount(3_400_000))
     }
+
+    @Test
+    fun testBuildIosColors_accessibleOnAccentContrast() {
+        val emerald = buildIosColors(isDark = true, isAmoled = false, palette = "emerald")
+        val amber = buildIosColors(isDark = true, isAmoled = false, palette = "amber")
+        val crimson = buildIosColors(isDark = true, isAmoled = false, palette = "crimson")
+
+        assertEquals(Color(0xFF080A0C), emerald.onAccent)
+        assertEquals(Color(0xFF080A0C), amber.onAccent)
+        assertEquals(Color.White, crimson.onAccent)
+    }
 }

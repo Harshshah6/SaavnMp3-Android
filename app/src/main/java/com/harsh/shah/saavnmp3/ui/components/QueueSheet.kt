@@ -248,8 +248,7 @@ fun LiquidQueueSheet(
                                     val absIdx = pos + 1 + idx
                                     if (absIdx < queue.size) {
                                         haptics.confirm()
-                                        MusicPlayerManager.track_position = absIdx
-                                        MusicPlayerManager.MUSIC_ID = queue[absIdx]
+                                        MusicPlayerManager.beginUserSelection(trackId = queue[absIdx], position = absIdx)
                                         MusicPlayerManager.playTrack()
                                         onDismiss()
                                     }

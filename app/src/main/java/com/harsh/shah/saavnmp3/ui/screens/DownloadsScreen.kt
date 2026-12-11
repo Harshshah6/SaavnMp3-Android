@@ -119,10 +119,7 @@ fun DownloadsScreen(
         val ordered = if (shuffled) playable.shuffled() else playable
         val ids = ordered.mapNotNull { it.trackUID ?: it.title }
         val safeIdx = startIndex.coerceIn(0, ids.lastIndex)
-        MusicPlayerManager.cancelAutoplay()
-        MusicPlayerManager.trackQueue = ArrayList(ids)
-        MusicPlayerManager.track_position = safeIdx
-        MusicPlayerManager.MUSIC_ID = ids[safeIdx]
+        MusicPlayerManager.beginUserSelection(trackId = ids[safeIdx], queue = ids, position = safeIdx)
         haptics.confirm()
         context.startActivity(
             Intent(context, MusicOverviewActivity::class.java)

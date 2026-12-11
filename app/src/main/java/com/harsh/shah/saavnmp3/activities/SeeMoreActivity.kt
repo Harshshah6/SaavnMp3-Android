@@ -185,8 +185,7 @@ class SeeMoreActivity : AppCompatActivity() {
                                     isActive = playerState.musicId == song.id,
                                     onClick = {
                                         val ids = songsList.mapNotNull { it.id }
-                                        MusicPlayerManager.trackQueue = ArrayList(ids)
-                                        MusicPlayerManager.track_position = idx
+                                        MusicPlayerManager.beginUserSelection(trackId = song.id, queue = ids, position = idx)
                                         startActivity(Intent(context, MusicOverviewActivity::class.java).putExtra("id", song.id))
                                     }
                                 )

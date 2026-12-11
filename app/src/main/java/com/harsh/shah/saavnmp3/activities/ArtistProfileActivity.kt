@@ -297,8 +297,7 @@ class ArtistProfileActivity : AppCompatActivity() {
                                         val ids = topSongs.mapNotNull { it.id }
                                         if (ids.isNotEmpty()) {
                                             haptics.confirm()
-                                            MusicPlayerManager.trackQueue = ArrayList(ids)
-                                            MusicPlayerManager.track_position = 0
+                                            MusicPlayerManager.beginUserSelection(trackId = ids[0], queue = ids, position = 0)
                                             startActivity(Intent(context, MusicOverviewActivity::class.java).putExtra("id", ids[0]))
                                         }
                                     }
@@ -368,8 +367,7 @@ class ArtistProfileActivity : AppCompatActivity() {
                                 isActive = playerState.musicId == song.id,
                                 onClick = {
                                     val ids = topSongs.mapNotNull { it.id }
-                                    MusicPlayerManager.trackQueue = ArrayList(ids)
-                                    MusicPlayerManager.track_position = idx
+                                    MusicPlayerManager.beginUserSelection(trackId = song.id, queue = ids, position = idx)
                                     startActivity(Intent(context, MusicOverviewActivity::class.java).putExtra("id", song.id))
                                 }
                             )

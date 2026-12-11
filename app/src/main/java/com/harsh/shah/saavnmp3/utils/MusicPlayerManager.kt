@@ -8,6 +8,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -93,7 +95,21 @@ object MusicPlayerManager {
     private var simpleCache: SimpleCache? = null
     private var sharedPreferenceManager: SharedPreferenceManager? = null
 
+    @Volatile
     var isTransitioning: Boolean = false
+    @Volatile
+    private var isPreparingUserSelection: Boolean = false
+    @Volatile
+    var playbackRequestSeq: Long = 0L
+
+    var eqPresetIndex: Int = -1
+    var bassBoostEnabled: Boolean = false
+    var bassBoostStrength: Int = 500
+    private var activeEqualizer: Equalizer? = null
+    private var activeBassBoost: BassBoost? = null
+    private var activeFxSessionId: Int = 0
+    private var fxPrefsLoaded: Boolean = false
+
     private var wakeLock: PowerManager.WakeLock? = null
     private var autoplayRequestId: Long = 0L
     private val shuffleHistory: MutableList<Int> = ArrayList()
@@ -103,6 +119,146 @@ object MusicPlayerManager {
         shuffleHistory.clear()
         shuffleHistoryIndex = -1
     }
+
+    /**
+     * Atomically marks a new user-initiated track selection so any dying outgoing song
+     * (STATE_ENDED) or in-flight async song/autoplay fetch cannot skip away from the clicked song.
+     */
+    fun beginUserSelection(
+        trackId: String?,
+        queue: List<String?>? = null,
+        position: Int? = null
+    ): Long {
+        val seq = ++playbackRequestSeq
+        cancelAutoplay()
+        clearShuffleHistory()
+        isTransitioning = true
+        isPreparingUserSelection = true
+
+        val isSwitchingTrack = !trackId.isNullOrBlank() && trackId != currentlyPlayingTrackId
+        if (isSwitchingTrack) {
+            try {
+                player?.playWhenReady = false
+            } catch (_: Exception) {
+            }
+            CURRENT_TRACK = null
+        }
+        MUSIC_ID = trackId
+
+        if (queue != null) {
+            trackQueue = ArrayList(queue)
+            track_position = position ?: queue.indexOf(trackId).coerceAtLeast(0)
+        } else if (position != null) {
+            track_position = position
+        }
+        return seq
+    }
+
+    private fun ensureFxPrefsLoaded(context: Context?) {
+        if (fxPrefsLoaded || context == null) return
+        fxPrefsLoaded = true
+        val sp = context.getSharedPreferences("audio_fx_prefs", Context.MODE_PRIVATE)
+        eqPresetIndex = sp.getInt("eq_preset", -1)
+        bassBoostEnabled = sp.getBoolean("bass_enabled", false)
+        bassBoostStrength = sp.getInt("bass_strength", 500).coerceIn(0, 1000)
+    }
+
+    private fun persistFxPrefs() {
+        val sp = appContext?.getSharedPreferences("audio_fx_prefs", Context.MODE_PRIVATE) ?: return
+        sp.edit()
+            .putInt("eq_preset", eqPresetIndex)
+            .putBoolean("bass_enabled", bassBoostEnabled)
+            .putInt("bass_strength", bassBoostStrength.coerceIn(0, 1000))
+            .apply()
+    }
+
+    private fun ensureAudioEffectsAttached(): Pair<Equalizer?, BassBoost?> {
+        ensureFxPrefsLoaded(appContext)
+        val sessionId = player?.audioSessionId ?: 0
+        if (sessionId == 0) return null to null
+        if (activeFxSessionId != sessionId) {
+            runCatching { activeEqualizer?.release() }
+            runCatching { activeBassBoost?.release() }
+            activeFxSessionId = sessionId
+            activeEqualizer = runCatching { Equalizer(0, sessionId) }.getOrNull()
+            activeBassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
+        }
+        return activeEqualizer to activeBassBoost
+    }
+
+    fun getEqualizerPresets(): List<String> {
+        val (eq, _) = ensureAudioEffectsAttached()
+        if (eq == null) return emptyList()
+        return runCatching {
+            (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun applyAudioEffects() {
+        val (eq, bass) = ensureAudioEffectsAttached()
+        if (eqPresetIndex == PRESET_BASS_BOOST) {
+            if (bass != null) {
+                runCatching {
+                    bass.enabled = true
+                    if (bass.strengthSupported) {
+                        bass.setStrength(BASS_BOOST_PRESET_STRENGTH)
+                    }
+                }
+            }
+            if (eq != null) {
+                applyBassBoostEqCurve(eq)
+            }
+            return
+        }
+
+        if (bass != null) {
+            runCatching { bass.enabled = false }
+        }
+        if (eq != null) {
+            runCatching {
+                if (eqPresetIndex in 0 until eq.numberOfPresets) {
+                    eq.enabled = true
+                    eq.usePreset(eqPresetIndex.toShort())
+                }
+            }
+        }
+    }
+
+    private fun applyBassBoostEqCurve(eq: Equalizer) {
+        runCatching {
+            eq.enabled = true
+            val bands = eq.numberOfBands.toInt()
+            val range = eq.bandLevelRange
+            val maxLevel = range[1].toInt()
+            val minLevel = range[0].toInt()
+            val subBoost = ((maxLevel * 0.72f).toInt()).coerceIn(minLevel, maxLevel).toShort()
+            val lowBoost = ((maxLevel * 0.48f).toInt()).coerceIn(minLevel, maxLevel).toShort()
+            val warmDip = ((minLevel * 0.08f).toInt()).coerceIn(minLevel, maxLevel).toShort()
+
+            for (bandIdx in 0 until bands) {
+                val band = bandIdx.toShort()
+                val centerFreqHz = eq.getCenterFreq(band) / 1000
+                val targetLevel = when {
+                    centerFreqHz <= 90 || bandIdx == 0 -> subBoost
+                    centerFreqHz <= 250 || bandIdx == 1 -> lowBoost
+                    centerFreqHz in 400..1200 -> warmDip
+                    else -> 0.toShort()
+                }
+                eq.setBandLevel(band, targetLevel)
+            }
+        }
+    }
+
+    fun setEqualizerPreset(index: Int) {
+        ensureFxPrefsLoaded(appContext)
+        eqPresetIndex = index
+        bassBoostEnabled = (index == PRESET_BASS_BOOST)
+        persistFxPrefs()
+        applyAudioEffects()
+    }
+
+    const val PRESET_BASS_BOOST = -2
+    private const val BASS_BOOST_PRESET_STRENGTH: Short = 850
 
     fun acquireWakeLock(timeoutMs: Long = 30000L) {
         try {
@@ -137,6 +293,7 @@ object MusicPlayerManager {
     fun init(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
+        ensureFxPrefsLoaded(appContext)
         sharedPreferenceManager = SharedPreferenceManager.getInstance(appContext!!)
         TRACK_QUALITY = sharedPreferenceManager?.trackQuality ?: "320kbps"
 
@@ -181,11 +338,15 @@ object MusicPlayerManager {
                 when (playbackState) {
                     Player.STATE_READY -> {
                         isTransitioning = false
+                        isPreparingUserSelection = false
+                        applyAudioEffects()
                         releaseWakeLock()
                         updateWidget()
                     }
                     Player.STATE_ENDED -> {
-                        nextTrack()
+                        if (!isTransitioning && !isPreparingUserSelection) {
+                            nextTrack()
+                        }
                     }
                     else -> {
                         updateWidget()
@@ -209,6 +370,7 @@ object MusicPlayerManager {
                 Log.e(TAG, "Player error: ${error.message}")
                 Log.e(TAG, "phonePlayerError: code=${error.errorCode} cause=${error.cause?.message} idx=${player?.currentMediaItemIndex} id=${player?.currentMediaItem?.mediaId}")
                 isTransitioning = false
+                isPreparingUserSelection = false
                 releaseWakeLock()
             }
 
@@ -565,9 +727,16 @@ object MusicPlayerManager {
 
     fun prepareMediaPlayer() {
         val p = player ?: return
-        if (p.isPlaying) p.stop()
+        isTransitioning = true
+        if (p.isPlaying || p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING) {
+            p.stop()
+        }
         p.clearMediaItems()
-        if (SONG_URL.isNullOrEmpty()) return
+        if (SONG_URL.isNullOrEmpty()) {
+            isTransitioning = false
+            isPreparingUserSelection = false
+            return
+        }
         acquireWakeLock(15000L)
 
         // Check if track is available locally offline
@@ -600,9 +769,15 @@ object MusicPlayerManager {
             )
             .build()
         currentlyPlayingTrackId = MUSIC_ID
+        val qIdx = trackQueue?.indexOf(MUSIC_ID) ?: -1
+        if (qIdx >= 0) {
+            track_position = qIdx
+        }
         p.setMediaItem(mediaItem)
         p.playWhenReady = true
         p.prepare()
+        isPreparingUserSelection = false
+        applyAudioEffects()
         showNotification()
         updateWidget()
     }
@@ -649,28 +824,39 @@ object MusicPlayerManager {
     }
 
     fun playTrack() {
-        if (MUSIC_ID.isNullOrEmpty()) {
+        val targetId = MUSIC_ID
+        if (targetId.isNullOrEmpty()) {
             isTransitioning = false
+            isPreparingUserSelection = false
             releaseWakeLock()
             return
         }
+        val requestSeq = ++playbackRequestSeq
         cancelAutoplay()
         isTransitioning = true
+        isPreparingUserSelection = true
         acquireWakeLock(30000L)
 
         val ctx = BaseApplicationClass.currentActivity ?: appContext ?: return
-        ApiManager(ctx).retrieveSongById(MUSIC_ID!!, null, object : RequestNetwork.RequestListener {
+        ApiManager(ctx).retrieveSongById(targetId, null, object : RequestNetwork.RequestListener {
             override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                if (playbackRequestSeq != requestSeq || MUSIC_ID != targetId) {
+                    Log.d(TAG, "Discarding stale playTrack response for $targetId (active=$MUSIC_ID)")
+                    return
+                }
                 try {
                     val songResponse = Gson().fromJson(response, SongResponse::class.java)
                     if (songResponse?.success == true && !songResponse.data.isNullOrEmpty()) {
-                        CURRENT_TRACK = songResponse
                         val firstSong = songResponse.data[0] ?: return
+                        if (!firstSong.id.isNullOrBlank() && !targetId.startsWith("http") && firstSong.id != targetId) {
+                            Log.w(TAG, "Mismatched song id in response: expected=$targetId got=${firstSong.id}")
+                        }
+                        CURRENT_TRACK = songResponse
                         MUSIC_TITLE = firstSong.name()
                         MUSIC_DESCRIPTION = "${MusicOverviewActivity.convertPlayCount(firstSong.playCount ?: 0)} plays | ${firstSong.year} | ${firstSong.copyright}"
                         firstSong.image?.lastOrNull()?.url?.let { IMAGE_URL = it }
                         SONG_URL = getDownloadUrl(firstSong.downloadUrl)
-                        setMusicDetails(IMAGE_URL, MUSIC_TITLE, MUSIC_DESCRIPTION, MUSIC_ID)
+                        setMusicDetails(IMAGE_URL, MUSIC_TITLE, MUSIC_DESCRIPTION, targetId)
                         prepareMediaPlayer()
 
                         // Record to recently played history
@@ -688,16 +874,20 @@ object MusicPlayerManager {
                         )
                     } else {
                         isTransitioning = false
+                        isPreparingUserSelection = false
                         releaseWakeLock()
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing song response in playTrack", e)
                     isTransitioning = false
+                    isPreparingUserSelection = false
                     releaseWakeLock()
                 }
             }
             override fun onErrorResponse(tag: String?, message: String?) {
+                if (playbackRequestSeq != requestSeq) return
                 isTransitioning = false
+                isPreparingUserSelection = false
                 releaseWakeLock()
             }
         })
@@ -709,6 +899,7 @@ object MusicPlayerManager {
         if (isFetchingAutoplay) return
         isFetchingAutoplay = true
         val currentRequestId = ++autoplayRequestId
+        val reqSeqSnapshot = playbackRequestSeq
         val currentSongId = currentSong.id ?: return
         val currentPosSnapshot = track_position
         val ctx = appContext ?: BaseApplicationClass.currentActivity ?: return
@@ -716,7 +907,7 @@ object MusicPlayerManager {
         RecommendationManager.getRecommendationsForSong(ctx, currentSong, limit = 10) { recommendedSongs ->
             isFetchingAutoplay = false
             // Verify that this autoplay callback is still valid and wasn't superseded by user selecting a track
-            if (currentRequestId != autoplayRequestId) {
+            if (currentRequestId != autoplayRequestId || reqSeqSnapshot != playbackRequestSeq) {
                 Log.d(TAG, "Autoplay discarded: newer request or user selection occurred")
                 return@getRecommendationsForSong
             }

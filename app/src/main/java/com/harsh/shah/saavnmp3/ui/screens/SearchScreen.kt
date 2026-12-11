@@ -84,6 +84,7 @@ import com.harsh.shah.saavnmp3.ui.components.LiquidSegmentedControl
 import com.harsh.shah.saavnmp3.ui.components.LocalLiquidBackdrop
 import com.harsh.shah.saavnmp3.ui.haptics.LocalIosHaptics
 import com.harsh.shah.saavnmp3.ui.theme.IosTheme
+import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
@@ -744,6 +745,7 @@ fun SearchScreen(
                         onClick = {
                             when (item.type) {
                                 SearchListItem.Type.SONG -> {
+                                    MusicPlayerManager.beginUserSelection(trackId = item.id, queue = listOf(item.id), position = 0)
                                     context.startActivity(
                                         Intent(context, MusicOverviewActivity::class.java)
                                             .putExtra("id", item.id)

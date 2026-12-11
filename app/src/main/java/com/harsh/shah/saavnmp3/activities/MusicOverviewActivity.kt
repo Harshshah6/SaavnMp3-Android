@@ -275,9 +275,47 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val id = extras.getString("id", "")
         idFromExtra = id
         val apiManager = ApiManager(this)
+        val fromMiniPlayer = extras.getBoolean("from_mini_player", false)
+
+        val isSameSongActive = (MusicPlayerManager.MUSIC_ID == id || MusicPlayerManager.currentlyPlayingTrackId == id) &&
+            MusicPlayerManager.player != null &&
+            !MusicPlayerManager.trackQueue.isNullOrEmpty()
+
+        val shouldClearQueue = !isActivityRecreated && !isSameSongActive && extras.getString("type", "") == "clear"
+
+        val selectionSeq = if (!isActivityRecreated && !fromMiniPlayer && id.isNotBlank()) {
+            when {
+                shouldClearQueue -> {
+                    intent.removeExtra("type")
+                    MusicPlayerManager.beginUserSelection(trackId = id, queue = listOf(id), position = 0)
+                }
+                MusicPlayerManager.trackQueue.isNullOrEmpty() -> {
+                    MusicPlayerManager.beginUserSelection(trackId = id, queue = listOf(id), position = 0)
+                }
+                else -> {
+                    val existingQueue = MusicPlayerManager.trackQueue!!
+                    val curPos = MusicPlayerManager.track_position
+                    val matchedPos = if (curPos in existingQueue.indices && existingQueue[curPos] == id) {
+                        curPos
+                    } else {
+                        existingQueue.indexOf(id)
+                    }
+                    if (matchedPos >= 0) {
+                        MusicPlayerManager.beginUserSelection(trackId = id, position = matchedPos)
+                    } else {
+                        MusicPlayerManager.beginUserSelection(trackId = id, queue = listOf(id), position = 0)
+                    }
+                }
+            }
+        } else {
+            MusicPlayerManager.playbackRequestSeq
+        }
 
         val requestListener = object : RequestNetwork.RequestListener {
             override fun onResponse(tag: String?, response: String?, responseHeaders: HashMap<String?, Any?>?) {
+                if (MusicPlayerManager.playbackRequestSeq != selectionSeq || (!fromMiniPlayer && MusicPlayerManager.MUSIC_ID != id)) {
+                    return
+                }
                 val parsed = runCatching { Gson().fromJson(response, SongResponse::class.java) }.getOrNull()
                 if (parsed?.success == true) {
                     onSongFetched(parsed)
@@ -289,23 +327,13 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
 
             override fun onErrorResponse(tag: String?, message: String?) {
+                if (MusicPlayerManager.playbackRequestSeq != selectionSeq || (!fromMiniPlayer && MusicPlayerManager.MUSIC_ID != id)) {
+                    return
+                }
                 val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(id)
                 if (cached != null) onSongFetched(cached)
                 else Toast.makeText(this@MusicOverviewActivity, message ?: "Error loading track", Toast.LENGTH_SHORT).show()
             }
-        }
-
-        val isSameSongActive = (MusicPlayerManager.MUSIC_ID == id || MusicPlayerManager.currentlyPlayingTrackId == id) &&
-            MusicPlayerManager.player != null &&
-            !MusicPlayerManager.trackQueue.isNullOrEmpty()
-
-        val shouldClearQueue = !isActivityRecreated && !isSameSongActive && extras.getString("type", "") == "clear"
-
-        if (shouldClearQueue) {
-            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(id))
-            intent.removeExtra("type")
-        } else if (MusicPlayerManager.trackQueue.isNullOrEmpty() && id.isNotEmpty()) {
-            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(id))
         }
 
         if ((id.startsWith("http") || id.startsWith("www")) && id.contains("jiosaavn.com")) {
@@ -337,9 +365,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
     @OptIn(UnstableApi::class)
     private fun onSongFetched(songResponse: SongResponse, forced: Boolean = false) {
+        val song = songResponse.data?.firstOrNull() ?: return
         songResponseState = songResponse
         MusicPlayerManager.CURRENT_TRACK = songResponse
-        val song = songResponse.data?.firstOrNull() ?: return
         offlineCoverBitmap = null
 
         val imageUrl = song.image?.lastOrNull()?.url.orEmpty()
@@ -352,12 +380,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val isPlayerActive = MusicPlayerManager.player != null &&
             MusicPlayerManager.player?.playbackState != Player.STATE_IDLE &&
             MusicPlayerManager.player?.playbackState != Player.STATE_ENDED
-        val isSameSong = MusicPlayerManager.currentlyPlayingTrackId == idFromExtra || MusicPlayerManager.MUSIC_ID == idFromExtra
+        val isSamePlayingSong = MusicPlayerManager.currentlyPlayingTrackId == idFromExtra
 
         val shouldPlay = when {
             forced -> true
             fromMiniPlayer || isActivityRecreated -> false
-            isSameSong && isPlayerActive -> {
+            isSamePlayingSong && isPlayerActive -> {
                 if (!isActivelyPlaying) {
                     MusicPlayerManager.player?.play()
                     MusicPlayerManager.showNotification()
@@ -369,9 +397,18 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
 
         if (shouldPlay) {
-            MusicPlayerManager.setMusicDetails(imageUrl, song.name(), desc, idFromExtra)
+            val resolvedId = idFromExtra ?: song.id
+            MusicPlayerManager.setMusicDetails(imageUrl, song.name(), desc, resolvedId)
             MusicPlayerManager.SONG_URL = songUrl
             MusicPlayerManager.prepareMediaPlayer()
+
+            val primaryArtist = song.artists?.primary?.firstOrNull()
+            val artistsStr = song.artists?.all?.joinToString(", ") { it?.name().orEmpty() }.orEmpty()
+            SharedPreferenceManager.getInstance(this).addRecentlyPlayed(
+                SavedLibraries.Library.Songs(song.id, song.name(), artistsStr, imageUrl),
+                artistId = primaryArtist?.id,
+                artistName = primaryArtist?.name()
+            )
         }
 
         isCurrentDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
@@ -1662,9 +1699,7 @@ private fun RecommendationsModalSheet(
                             val ids = recs.mapNotNull { it.id }
                             if (ids.isNotEmpty()) {
                                 haptics.confirm()
-                                MusicPlayerManager.trackQueue = ArrayList(ids)
-                                MusicPlayerManager.track_position = 0
-                                MusicPlayerManager.MUSIC_ID = ids[0]
+                                MusicPlayerManager.beginUserSelection(trackId = ids[0], queue = ids, position = 0)
                                 MusicPlayerManager.playTrack()
                             }
                             onDismiss()
@@ -1700,9 +1735,7 @@ private fun RecommendationsModalSheet(
                             trackIdForQueue = song.id,
                             onClick = {
                                 val ids = recs.mapNotNull { it.id }
-                                MusicPlayerManager.trackQueue = ArrayList(ids)
-                                MusicPlayerManager.track_position = idx
-                                MusicPlayerManager.MUSIC_ID = song.id
+                                MusicPlayerManager.beginUserSelection(trackId = song.id, queue = ids, position = idx)
                                 MusicPlayerManager.playTrack()
                                 onDismiss()
                             }
@@ -1768,12 +1801,22 @@ private fun EqualizerModalSheet(
     onOpenSystemEq: () -> Unit
 ) {
     val context = LocalContext.current
+    val colors = IosTheme.colors
     val sessionId = MusicPlayerManager.player?.audioSessionId ?: 0
-    val eq = remember(sessionId) {
-        if (sessionId != 0) runCatching { Equalizer(0, sessionId).apply { enabled = true } }.getOrNull() else null
+    val hwPresets = remember(sessionId) {
+        MusicPlayerManager.getEqualizerPresets()
     }
-    val presets = remember(eq) {
-        if (eq != null) (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) } else emptyList()
+    var selectedPreset by remember { mutableIntStateOf(MusicPlayerManager.eqPresetIndex) }
+
+    val presetItems = remember(hwPresets) {
+        buildList {
+            if (hwPresets.none { it.equals("Bass Boost", ignoreCase = true) }) {
+                add(MusicPlayerManager.PRESET_BASS_BOOST to "Bass Boost")
+            }
+            hwPresets.forEachIndexed { idx, name ->
+                add(idx to name)
+            }
+        }
     }
 
     LiquidModalSheet(onDismiss = onDismiss) {
@@ -1783,35 +1826,49 @@ private fun EqualizerModalSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Equalizer", style = MaterialTheme.typography.headlineMedium, color = IosTheme.colors.label)
+                Text("Equalizer", style = MaterialTheme.typography.headlineMedium, color = colors.label)
                 LiquidPillButton(onClick = onOpenSystemEq, height = 34.dp, horizontalPadding = 12.dp) {
-                    Text("System DSP", style = MaterialTheme.typography.labelMedium, color = IosTheme.colors.accent)
+                    Text("System DSP", style = MaterialTheme.typography.labelMedium, color = colors.label)
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            if (presets.isEmpty() || eq == null) {
+            Spacer(Modifier.height(14.dp))
+
+            if (sessionId == 0) {
                 Text(
                     text = "Start playing a track or open System DSP to configure audio presets.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = IosTheme.colors.secondaryLabel,
+                    color = colors.secondaryLabel,
                     modifier = Modifier.padding(vertical = 20.dp)
                 )
             } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().height(300.dp)) {
-                    itemsIndexed(presets) { idx, name ->
-                        IosGroupedRow(
-                            title = name,
-                            showDivider = idx < presets.lastIndex,
-                            onClick = {
-                                runCatching {
-                                    eq.usePreset(idx.toShort())
+                IosGroupedSection {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().height(320.dp)) {
+                        itemsIndexed(presetItems, key = { _, item -> item.first }) { listIdx, (presetIdx, name) ->
+                            val isBassBoost = presetIdx == MusicPlayerManager.PRESET_BASS_BOOST
+                            IosGroupedRow(
+                                title = name,
+                                subtitle = if (isBassBoost) "Deep sub-bass & warm low-end" else null,
+                                showDivider = listIdx < presetItems.lastIndex,
+                                trailing = {
+                                    if (selectedPreset == presetIdx) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CheckCircle,
+                                            contentDescription = "Selected",
+                                            tint = colors.accent
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    selectedPreset = presetIdx
+                                    MusicPlayerManager.setEqualizerPreset(presetIdx)
                                     Toast.makeText(context, "Preset: $name", Toast.LENGTH_SHORT).show()
+                                    onDismiss()
                                 }
-                                onDismiss()
-                            }
-                        )
+                            )
+                        }
                     }
                 }
+                Spacer(Modifier.height(8.dp))
             }
         }
     }

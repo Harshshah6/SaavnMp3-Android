@@ -745,6 +745,7 @@ fun HomeScreen(
 
 private fun openSong(context: Context, songId: String?) {
     if (songId.isNullOrBlank()) return
+    MusicPlayerManager.beginUserSelection(trackId = songId, queue = listOf(songId), position = 0)
     context.startActivity(
         Intent(context, MusicOverviewActivity::class.java)
             .putExtra("id", songId)

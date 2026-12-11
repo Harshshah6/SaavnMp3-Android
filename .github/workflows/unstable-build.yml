@@ -51,7 +51,6 @@ jobs:
           body: |
             ⚠️ This is an **unstable build**.
 
-            - Built from latest commit on `master`
             - May contain bugs or incomplete features
             - Not recommended for daily use
 

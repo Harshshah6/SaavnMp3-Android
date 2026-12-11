@@ -547,8 +547,7 @@ class ListActivity : AppCompatActivity() {
                                     onClick = {
                                         if (trackQueue.isNotEmpty()) {
                                             haptics.confirm()
-                                            MusicPlayerManager.trackQueue = ArrayList(trackQueue)
-                                            MusicPlayerManager.track_position = 0
+                                            MusicPlayerManager.beginUserSelection(trackId = trackQueue[0], queue = trackQueue, position = 0)
                                             startActivity(
                                                 Intent(context, MusicOverviewActivity::class.java)
                                                     .putExtra("id", trackQueue[0])
@@ -569,8 +568,7 @@ class ListActivity : AppCompatActivity() {
                                         if (trackQueue.isNotEmpty()) {
                                             haptics.confirm()
                                             val shuffled = trackQueue.shuffled()
-                                            MusicPlayerManager.trackQueue = ArrayList(shuffled)
-                                            MusicPlayerManager.track_position = 0
+                                            MusicPlayerManager.beginUserSelection(trackId = shuffled[0], queue = shuffled, position = 0)
                                             startActivity(
                                                 Intent(context, MusicOverviewActivity::class.java)
                                                     .putExtra("id", shuffled[0])
@@ -632,8 +630,7 @@ class ListActivity : AppCompatActivity() {
                                 trackNumber = idx + 1,
                                 isActive = playerState.musicId == song.id,
                                 onClick = {
-                                    MusicPlayerManager.trackQueue = ArrayList(trackQueue)
-                                    MusicPlayerManager.track_position = idx
+                                    MusicPlayerManager.beginUserSelection(trackId = song.id, queue = trackQueue, position = idx)
                                     startActivity(Intent(context, MusicOverviewActivity::class.java).putExtra("id", song.id))
                                 }
                             )
@@ -652,8 +649,7 @@ class ListActivity : AppCompatActivity() {
                                 trackNumber = idx + 1,
                                 isActive = playerState.musicId == song.id,
                                 onClick = {
-                                    MusicPlayerManager.trackQueue = ArrayList(trackQueue)
-                                    MusicPlayerManager.track_position = idx
+                                    MusicPlayerManager.beginUserSelection(trackId = song.id, queue = trackQueue, position = idx)
                                     startActivity(Intent(context, MusicOverviewActivity::class.java).putExtra("id", song.id))
                                 }
                             )

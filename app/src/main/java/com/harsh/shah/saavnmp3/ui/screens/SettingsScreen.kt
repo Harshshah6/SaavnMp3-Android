@@ -1,12 +1,10 @@
 package com.harsh.shah.saavnmp3.ui.screens
 
 import android.content.Intent
-import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -33,8 +30,6 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Explicit
@@ -66,7 +61,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.google.android.material.color.DynamicColors
 import com.harsh.shah.saavnmp3.BuildConfig
 import com.harsh.shah.saavnmp3.activities.AboutActivity
 import com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager
@@ -91,16 +85,6 @@ import com.harsh.shah.saavnmp3.utils.ThemeManager
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 import org.json.JSONObject
-
-private data class AccentOption(val key: String, val label: String, val color: Color)
-
-private val ACCENT_OPTIONS = listOf(
-    AccentOption("emerald", "Emerald", Color(0xFF30D158)),
-    AccentOption("crimson", "Apple Rose", Color(0xFFFA2D48)),
-    AccentOption("ocean", "iOS Blue", Color(0xFF007AFF)),
-    AccentOption("purple", "Violet", Color(0xFFAF52DE)),
-    AccentOption("amber", "Amber", Color(0xFFFF9500))
-)
 
 @Composable
 fun SettingsScreen(
@@ -131,9 +115,6 @@ fun SettingsScreen(
     var selectedThemeIdx by remember {
         mutableIntStateOf(themeModes.indexOf(ThemeManager.getThemeMode(context)).coerceAtLeast(0))
     }
-    var dynamicColor by remember { mutableStateOf(ThemeManager.isDynamicColorEnabled(context)) }
-    var selectedPalette by remember { mutableStateOf(ThemeManager.getThemePalette(context)) }
-    var amoledMode by remember { mutableStateOf(ThemeManager.isAmoledEnabled(context)) }
 
     var sleepTimerActive by remember { mutableStateOf(SleepTimerManager.isTimerActive) }
     var sleepTimerRemaining by remember {
@@ -220,105 +201,6 @@ fun SettingsScreen(
                             backdrop = backdrop
                         )
                     }
-
-                    if (DynamicColors.isDynamicColorAvailable()) {
-                        IosGroupedRow(
-                            title = "Material You Accent",
-                            subtitle = "Match system wallpaper palette",
-                            icon = Icons.Rounded.ColorLens,
-                            iconBackground = Color(0xFF5E5CE6),
-                            trailing = {
-                                LiquidToggle(
-                                    checked = dynamicColor,
-                                    onCheckedChange = { enabled ->
-                                        dynamicColor = enabled
-                                        ThemeManager.setDynamicColorEnabled(context, enabled)
-                                        onThemeChanged()
-                                    },
-                                    backdrop = backdrop
-                                )
-                            }
-                        )
-                    }
-
-                    if (!dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = "Accent Tint",
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                                color = colors.label,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                ACCENT_OPTIONS.forEach { opt ->
-                                    val active = selectedPalette == opt.key
-                                    Row(
-                                        modifier = Modifier
-                                            .clip(Capsule())
-                                            .background(if (active) opt.color.copy(alpha = 0.18f) else colors.tertiaryBackground)
-                                            .border(
-                                                if (active) 1.2.dp else 0.5.dp,
-                                                if (active) opt.color else colors.separator,
-                                                Capsule()
-                                            )
-                                            .clickable {
-                                                haptics.tick()
-                                                selectedPalette = opt.key
-                                                ThemeManager.setThemePalette(context, opt.key)
-                                                onThemeChanged()
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(12.dp)
-                                                .clip(CircleShape)
-                                                .background(opt.color)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = opt.label,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
-                                            ),
-                                            color = colors.label
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    IosGroupedRow(
-                        title = "AMOLED Pure Black",
-                        subtitle = "True #000000 canvas in Dark mode",
-                        icon = Icons.Rounded.Contrast,
-                        iconBackground = Color(0xFF1C1C1E),
-                        showDivider = false,
-                        trailing = {
-                            LiquidToggle(
-                                checked = amoledMode,
-                                onCheckedChange = { enabled ->
-                                    amoledMode = enabled
-                                    ThemeManager.setAmoledEnabled(context, enabled)
-                                    onThemeChanged()
-                                },
-                                backdrop = backdrop
-                            )
-                        }
-                    )
                 }
             }
             Spacer(Modifier.height(22.dp))

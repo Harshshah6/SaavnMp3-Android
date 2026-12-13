@@ -113,14 +113,6 @@
             android:src="@drawable/baseline_album_24"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/favorite"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Add to Liked Songs"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/favorite_outline_24px"/>
-
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
             android:id="@+id/share"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

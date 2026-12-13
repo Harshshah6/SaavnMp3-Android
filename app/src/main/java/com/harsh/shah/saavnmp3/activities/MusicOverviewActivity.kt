@@ -71,8 +71,7 @@ import android.view.ViewConfiguration
 class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnection {
     private val TAG = "MusicOverviewActivity"
 
-    // private final MediaPlayer mediaPlayer = new MediaPlayer();
-    private val handler = Handler()
+    private val handler = Handler(Looper.getMainLooper())
     var binding: ActivityMusicOverviewBinding? = null
     private var SONG_URL = ""
     private var ID_FROM_EXTRA: String? = ""
@@ -159,7 +158,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     }
 
     private var artistsList: MutableList<SongResponse.Artist> = ArrayList()
-    private val isDebugMode = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -294,8 +292,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
         })
 
-        // val baseApplicationClass = getApplicationContext() as BaseApplicationClass
-
         binding!!.nextIcon.setOnClickListener(View.OnClickListener {
             try {
                 Log.i(TAG, "Next button clicked")
@@ -326,12 +322,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 } else {
                     binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
                 }
-
-                if (isDebugMode) Toast.makeText(
-                    this@MusicOverviewActivity,
-                    "Playing next track",
-                    Toast.LENGTH_SHORT
-                ).show()
             } catch (e: Exception) {
                 Log.e(TAG, "Error skipping to next track", e)
                 Toast.makeText(
@@ -364,20 +354,8 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 val player = MusicPlayerManager.player
                 if (player != null && player.currentPosition > 3000) {
                     player.seekTo(0)
-                    if (isDebugMode) Toast.makeText(
-                        this@MusicOverviewActivity,
-                        "Restarting current track",
-                        Toast.LENGTH_SHORT
-                    )
-                        .show()
                 } else {
-                    // Call previous track method
                     MusicPlayerManager.prevTrack()
-                    if (isDebugMode) Toast.makeText(
-                        this@MusicOverviewActivity,
-                        "Playing previous track",
-                        Toast.LENGTH_SHORT
-                    ).show()
                 }
 
                 // Update UI state
@@ -418,28 +396,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                         modeMessage = "Repeat All"
                     }
 
-                    Player.REPEAT_MODE_ALL -> {
-                        newMode = Player.REPEAT_MODE_OFF
-                        modeMessage = "Repeat Off"
-                    }
-
-                    else -> {
-                        newMode = Player.REPEAT_MODE_OFF
-                        modeMessage = "Repeat Off"
-                    }
+                    Player.REPEAT_MODE_ALL -> newMode = Player.REPEAT_MODE_OFF
+                    else -> newMode = Player.REPEAT_MODE_OFF
                 }
 
                 player.repeatMode = newMode
 
                 // Update UI to reflect the current mode
                 updateRepeatButtonUI()
-
-                if (isDebugMode) Toast.makeText(
-                    this@MusicOverviewActivity,
-                    modeMessage,
-                    Toast.LENGTH_SHORT
-                ).show()
-
                 Log.i(TAG, "Repeat mode changed to: $newMode")
             } catch (e: Exception) {
                 Log.e(TAG, "Error changing repeat mode", e)
@@ -462,11 +426,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     resources.getColor(R.color.textSec, null)
                 )
             }
-            if (isDebugMode) Toast.makeText(
-                this@MusicOverviewActivity,
-                "Shuffle Mode Changed.",
-                Toast.LENGTH_SHORT
-            ).show()
         }
 
 
@@ -505,10 +464,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             val linearLayout = _binding.main
 
             _binding.goToAlbum.setOnClickListener(View.OnClickListener {
-                if (mSongResponse == null) return@OnClickListener
-                val song = mSongResponse!!.data?.get(0)
-                if (song?.album == null) return@OnClickListener
-                val album = song.album
+                val song = mSongResponse?.data?.getOrNull(0) ?: return@OnClickListener
+                val album = song.album ?: return@OnClickListener
+                dismissSheet()
                 startActivity(
                     Intent(this@MusicOverviewActivity, ListActivity::class.java)
                         .putExtra("type", "album")
@@ -544,46 +502,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 materialAlertDialogBuilder.show()
             })
 
-            val song = mSongResponse!!.data?.get(0) ?: return@OnClickListener
-
-            val currentId = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
-            val isLiked = if (!currentId.isNullOrEmpty()) {
-                SharedPreferenceManager.getInstance(this@MusicOverviewActivity).isSongLiked(currentId)
-            } else false
-            val textMainColor = resources.getColor(R.color.textMain, null)
-
-            if (isLiked) {
-                _binding.favorite.titleTextView?.text = "Remove from Liked Songs"
-                _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_24px)
-                _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.red, null))
-            } else {
-                _binding.favorite.titleTextView?.text = "Add to Liked Songs"
-                _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_outline_24px)
-                _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
-            }
-
-            _binding.favorite.setOnClickListener {
-                if (currentId.isNullOrEmpty()) return@setOnClickListener
-                val title = song.name()
-                val desc = song.artists?.all?.joinToString(", ") { it?.name() ?: "" } ?: binding!!.description.text.toString()
-                val img = IMAGE_URL ?: ""
-                val songItem = SavedLibraries.Library.Songs(currentId, title, desc, img)
-                val nowLiked = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).toggleLikedSong(songItem)
-
-                if (nowLiked) {
-                    _binding.favorite.titleTextView?.text = "Remove from Liked Songs"
-                    _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_24px)
-                    _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.red, null))
-                } else {
-                    _binding.favorite.titleTextView?.text = "Add to Liked Songs"
-                    _binding.favorite.iconImageView?.setImageResource(R.drawable.favorite_outline_24px)
-                    _binding.favorite.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
-                }
-
-                val msg = if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs"
-                updateLikeIcon()
-                Snackbar.make(binding!!.root, msg, Snackbar.LENGTH_SHORT).show()
-            }
+            val song = mSongResponse?.data?.getOrNull(0) ?: return@OnClickListener
 
             updateDownloadButtonUI(song.name(), _binding)
 
@@ -625,7 +544,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     bottomSheetItemView.setFocusable(true)
                     bottomSheetItemView.isClickable = true
                     bottomSheetItemView.setOnClickListener {
-                        Log.i(TAG, "BottomSheetItemView: onCLicked!")
+                        dismissSheet()
                         startActivity(
                             Intent(this@MusicOverviewActivity, ArtistProfileActivity::class.java)
                                 .putExtra(
@@ -653,15 +572,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             val popupMenu = PopupMenu(this@MusicOverviewActivity, view!!)
             popupMenu.menuInflater.inflate(R.menu.track_quality_menu, popupMenu.menu)
             popupMenu.setOnMenuItemClickListener { menuItem: MenuItem? ->
+                val title = menuItem?.title?.toString() ?: return@setOnMenuItemClickListener false
                 Toast.makeText(
                     this@MusicOverviewActivity,
-                    menuItem!!.title,
+                    title,
                     Toast.LENGTH_SHORT
                 ).show()
-                // Objects.requireNonNull(menuItem.getTitle());
-                MusicPlayerManager.setTrackQuality(menuItem.title.toString())
-                onSongFetched(mSongResponse!!, true)
-                prepareMediaPLayer()
+                MusicPlayerManager.setTrackQuality(title)
+                mSongResponse?.let { onSongFetched(it, true) }
                 binding!!.trackQuality.text = MusicPlayerManager.TRACK_QUALITY
                 true
             }
@@ -684,14 +602,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             Toast.makeText(this, "Song details not loaded yet", Toast.LENGTH_SHORT).show()
             return
         }
-        val currentId = MusicPlayerManager.MUSIC_ID ?: ID_FROM_EXTRA
-        val isLiked = !currentId.isNullOrEmpty() &&
-                SharedPreferenceManager.getInstance(this).isSongLiked(currentId)
         val isDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
 
         val options = mutableListOf(
             song.album?.let { "Go to Album: ${it.name()}" } ?: "Go to Album",
-            if (isLiked) "Remove from Liked Songs" else "Add to Liked Songs",
             "Add to Library",
             if (isDownloaded) "Downloaded \u2713" else "Download",
             "Recommendations",
@@ -700,7 +614,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             "Equalizer"
         )
         // Append artists
-        artistsList.filterNotNull().forEach { artist ->
+        artistsList.forEach { artist ->
             options.add("Artist: ${artist.name()}")
         }
 
@@ -719,22 +633,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                             )
                     )
                     which == 1 -> {
-                        if (currentId.isNullOrEmpty()) return@setItems
-                        val title = song.name()
-                        val desc = song.artists?.all?.joinToString(
-                            ", ",
-                        ) { it?.name() ?: "" } ?: binding?.description?.text?.toString() ?: ""
-                        val img = IMAGE_URL ?: ""
-                        val songItem = SavedLibraries.Library.Songs(currentId, title, desc, img)
-                        val nowLiked = SharedPreferenceManager.getInstance(this)
-                            .toggleLikedSong(songItem)
-                        Snackbar.make(
-                            binding!!.root,
-                            if (nowLiked) "Added to Liked Songs" else "Removed from Liked Songs",
-                            Snackbar.LENGTH_SHORT
-                        ).show()
-                    }
-                    which == 2 -> {
                         val sharedPreferenceManager =
                             SharedPreferenceManager.getInstance(this)
                         var savedLibraries = sharedPreferenceManager.savedLibrariesData
@@ -754,17 +652,17 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                             sharedPreferenceManager
                         ).show()
                     }
-                    which == 3 -> {
+                    which == 2 -> {
                         if (!isDownloaded) {
                             startDownloadTrack(song, null)
                         }
                     }
-                    which == 4 -> showRecommendationsBottomSheet()
-                    which == 5 -> showSleepTimerBottomSheet()
-                    which == 6 -> showPlaybackSpeedDialog()
-                    which == 7 -> openEqualizer()
+                    which == 3 -> showRecommendationsBottomSheet()
+                    which == 4 -> showSleepTimerBottomSheet()
+                    which == 5 -> showPlaybackSpeedDialog()
+                    which == 6 -> openEqualizer()
                     else -> {
-                        val artistIndex = which - 8
+                        val artistIndex = which - 7
                         artistsList.getOrNull(artistIndex)?.let { artist ->
                             val images = artist.image
                             val imgUrl = if (images.isNullOrEmpty()) ""
@@ -910,17 +808,52 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private var SHARE_URL = ""
 
     fun showData() {
-        if (intent.extras == null) return
+        val extras = intent.extras ?: return
         val apiManager = ApiManager(this)
-        val ID = intent.extras!!.getString("id", "")
+        val ID = extras.getString("id", "")
         ID_FROM_EXTRA = ID
-        // ((ApplicationClass)getApplicationContext()).setMusicDetails(null,null,null,ID);
-        if (MusicPlayerManager.currentlyPlayingTrackId == ID || MusicPlayerManager.MUSIC_ID == ID) {
+        val fromMiniPlayer = extras.getBoolean("from_mini_player", false)
+
+        if (MusicPlayerManager.currentlyPlayingTrackId == ID || (fromMiniPlayer && MusicPlayerManager.MUSIC_ID == ID)) {
             updateSeekbar()
             if (MusicPlayerManager.player?.isPlaying == true) binding!!.playPauseImage.setImageResource(
                 R.drawable.baseline_pause_24
             )
             else binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
+        }
+
+        val isSameSongActive = (MusicPlayerManager.currentlyPlayingTrackId == ID || (fromMiniPlayer && MusicPlayerManager.MUSIC_ID == ID)) &&
+            MusicPlayerManager.player != null &&
+            !MusicPlayerManager.trackQueue.isNullOrEmpty()
+
+        val shouldClearQueue = !isActivityRecreated && !isSameSongActive && extras.getString("type", "") == "clear"
+
+        val selectionSeq = if (!isActivityRecreated && !fromMiniPlayer && ID.isNotBlank()) {
+            when {
+                shouldClearQueue -> {
+                    intent.removeExtra("type")
+                    MusicPlayerManager.beginUserSelection(trackId = ID, queue = listOf(ID), position = 0)
+                }
+                MusicPlayerManager.trackQueue.isNullOrEmpty() -> {
+                    MusicPlayerManager.beginUserSelection(trackId = ID, queue = listOf(ID), position = 0)
+                }
+                else -> {
+                    val existingQueue = MusicPlayerManager.trackQueue!!
+                    val curPos = MusicPlayerManager.track_position
+                    val matchedPos = if (curPos in existingQueue.indices && existingQueue[curPos] == ID) {
+                        curPos
+                    } else {
+                        existingQueue.indexOf(ID)
+                    }
+                    if (matchedPos >= 0) {
+                        MusicPlayerManager.beginUserSelection(trackId = ID, position = matchedPos)
+                    } else {
+                        MusicPlayerManager.beginUserSelection(trackId = ID, queue = listOf(ID), position = 0)
+                    }
+                }
+            }
+        } else {
+            MusicPlayerManager.playbackRequestSeq
         }
 
         val requestListener: RequestNetwork.RequestListener =
@@ -930,15 +863,16 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     response: String?,
                     responseHeaders: HashMap<String?, Any?>?
                 ) {
-                    val songResponse =
-                        Gson().fromJson<SongResponse>(response, SongResponse::class.java)
-                    if (songResponse.success) {
+                    if (MusicPlayerManager.playbackRequestSeq != selectionSeq || (!fromMiniPlayer && MusicPlayerManager.MUSIC_ID != ID)) {
+                        return
+                    }
+                    val songResponse = runCatching {
+                        Gson().fromJson(response, SongResponse::class.java)
+                    }.getOrNull()
+                    if (songResponse?.success == true) {
                         onSongFetched(songResponse)
                         SharedPreferenceManager.getInstance(this@MusicOverviewActivity)
-                            .setSongResponseById(
-                                ID,
-                                songResponse
-                            )
+                            .setSongResponseById(ID, songResponse)
                     } else {
                         val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(ID)
                         if (cached != null) {
@@ -950,27 +884,18 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 }
 
                 override fun onErrorResponse(tag: String?, message: String?) {
+                    if (MusicPlayerManager.playbackRequestSeq != selectionSeq || (!fromMiniPlayer && MusicPlayerManager.MUSIC_ID != ID)) {
+                        return
+                    }
                     val cached = SharedPreferenceManager.getInstance(this@MusicOverviewActivity).getSongResponseById(ID)
                     if (cached != null) {
                         onSongFetched(cached)
                     } else {
-                        Toast.makeText(this@MusicOverviewActivity, message, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MusicOverviewActivity, message ?: "Error loading track", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
 
-        val isSameSongActive = (MusicPlayerManager.MUSIC_ID == ID || MusicPlayerManager.currentlyPlayingTrackId == ID)
-                && MusicPlayerManager.player != null
-                && !MusicPlayerManager.trackQueue.isNullOrEmpty()
-
-        val shouldClearQueue = !isActivityRecreated && !isSameSongActive && intent.extras?.getString("type", "") == "clear"
-
-        if (shouldClearQueue) {
-            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(ID))
-            intent.removeExtra("type")
-        } else if (MusicPlayerManager.trackQueue.isNullOrEmpty() && ID.isNotEmpty()) {
-            MusicPlayerManager.trackQueue = ArrayList(mutableListOf<String?>(ID))
-        }
         if ((ID.startsWith("http") || ID.startsWith("www")) && ID.contains("jiosaavn.com")) {
             apiManager.retrieveSongByLink(ID, requestListener)
         } else {
@@ -1037,7 +962,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val isPlayerActive = MusicPlayerManager.player != null &&
                 MusicPlayerManager.player?.playbackState != Player.STATE_IDLE &&
                 MusicPlayerManager.player?.playbackState != Player.STATE_ENDED
-        val isSameSong = (MusicPlayerManager.currentlyPlayingTrackId == ID_FROM_EXTRA || MusicPlayerManager.MUSIC_ID == ID_FROM_EXTRA)
+        val isSameSong = MusicPlayerManager.currentlyPlayingTrackId == ID_FROM_EXTRA
 
         val shouldPlay: Boolean
         if (forced) {
@@ -1045,11 +970,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         } else if (fromMiniPlayer || isActivityRecreated) {
             shouldPlay = false
         } else if (isSameSong && isPlayerActive) {
-            if (!isActivelyPlaying) {
-                MusicPlayerManager.player?.play()
-                MusicPlayerManager.showNotification()
-                MusicPlayerManager.updateWidget()
-            }
+            MusicPlayerManager.resumeCurrentSelection()
             shouldPlay = false
         } else {
             shouldPlay = true
@@ -1481,9 +1402,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             // BaseApplicationClass handles notification updates
         } catch (e: Exception) {
             Log.e(TAG, "Error preparing media player", e)
-            // Try to recover
-            Toast.makeText(this, "Error playing track. Retrying...", Toast.LENGTH_SHORT).show()
-            Handler().postDelayed(Runnable { this.prepareMediaPLayer() }, 1000)
+            Toast.makeText(this, "Error playing track.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1516,7 +1435,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         handler.postDelayed(runnable, 250)
     }
 
-    private val mHandler = Handler()
+    private val mHandler = Handler(Looper.getMainLooper())
     private val mUpdateTimeTask = Runnable { this.updateTrackInfo() }
 
     private fun updateTrackInfo() {
@@ -1560,16 +1479,17 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
         val p = MusicPlayerManager.player ?: return
-        binding!!.seekbar.progress = ((p.currentPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
+        if (p.duration > 0) {
+            binding!!.seekbar.progress = ((p.currentPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
+            binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
 
-        binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
+            val currentDuration: Long = p.currentPosition
+            binding!!.elapsedDuration.text = convertDuration(currentDuration)
 
-        val currentDuration: Long = p.currentPosition
-        binding!!.elapsedDuration.text = convertDuration(currentDuration)
-
-        if (binding!!.totalDuration.text.toString()
-            != convertDuration(p.duration)
-        ) binding!!.totalDuration.text = convertDuration(p.duration)
+            if (binding!!.totalDuration.text.toString() != convertDuration(p.duration)) {
+                binding!!.totalDuration.text = convertDuration(p.duration)
+            }
+        }
 
         // Unconditional drawable swaps every second also re-lay-out the
         // focused play button — only swap on actual state change.
@@ -1699,11 +1619,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
     override fun onProgressChanged(progress: Int) {
     }
-
-    fun showNotification(playPauseButton: Int) {
-        MusicPlayerManager.showNotification()
-    }
-
 
     private fun showRecommendationsBottomSheet() {
         val currentSong = mSongResponse?.data?.getOrNull(0)
@@ -1883,28 +1798,31 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         try {
             val sessionId = MusicPlayerManager.player?.audioSessionId ?: 0
             if (sessionId != 0) {
-                val eq = android.media.audiofx.Equalizer(0, sessionId).apply { enabled = true }
-                val numBands = eq.numberOfBands
-                val minLevel = eq.bandLevelRange[0]
-                val maxLevel = eq.bandLevelRange[1]
-                val presets = (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) }.toTypedArray()
+                val hwPresets = MusicPlayerManager.getEqualizerPresets()
+                val presetEntries = buildList {
+                    if (hwPresets.none { it.equals("Bass Boost", ignoreCase = true) }) {
+                        add(MusicPlayerManager.PRESET_BASS_BOOST to "Bass Boost")
+                    }
+                    hwPresets.forEachIndexed { idx, name ->
+                        add(idx to name)
+                    }
+                }
+                val labels = presetEntries.map { it.second }.toTypedArray()
+                val checkedIdx = presetEntries.indexOfFirst { it.first == MusicPlayerManager.eqPresetIndex }
 
-                val eqDialog = MaterialAlertDialogBuilder(this)
+                MaterialAlertDialogBuilder(this)
                     .setTitle("Equalizer Presets")
-                    .setItems(presets) { _, which ->
-                        try {
-                            eq.usePreset(which.toShort())
-                            Toast.makeText(this, "Preset applied: ${presets[which]}", Toast.LENGTH_SHORT).show()
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error applying preset", e)
-                        }
+                    .setSingleChoiceItems(labels, checkedIdx) { dialog, which ->
+                        val (presetId, label) = presetEntries[which]
+                        MusicPlayerManager.setEqualizerPreset(presetId)
+                        Toast.makeText(this, "Preset applied: $label", Toast.LENGTH_SHORT).show()
+                        dialog.dismiss()
                     }
                     .setNeutralButton("System EQ") { _, _ ->
                         launchSystemEqualizer(sessionId)
                     }
                     .setPositiveButton("Close", null)
-                    .create()
-                eqDialog.show()
+                    .show()
                 return
             }
             launchSystemEqualizer(sessionId)
@@ -1942,22 +1860,13 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
 
         fun convertDuration(duration: Long): String {
-            var timeString = ""
-            val secondString: String?
-
-            val hours = (duration / (1000 * 60 * 60)).toInt()
-            val minutes = (duration % (1000 * 60 * 60)).toInt() / (1000 * 60)
-            val seconds = ((duration % (1000 * 60 * 60)) % (1000 * 60) / 1000).toInt()
-            if (hours > 0) {
-                timeString = "$hours:"
-            }
-            secondString = if (seconds < 10) {
-                "0$seconds"
-            } else {
-                "" + seconds
-            }
-            timeString = "$timeString$minutes:$secondString"
-            return timeString
+            val safeDuration = duration.coerceAtLeast(0L)
+            val hours = (safeDuration / (1000 * 60 * 60)).toInt()
+            val minutes = (safeDuration % (1000 * 60 * 60)).toInt() / (1000 * 60)
+            val seconds = ((safeDuration % (1000 * 60 * 60)) % (1000 * 60) / 1000).toInt()
+            val minStr = if (hours > 0 && minutes < 10) "0$minutes" else "$minutes"
+            val secStr = if (seconds < 10) "0$seconds" else "$seconds"
+            return if (hours > 0) "$hours:$minStr:$secStr" else "$minStr:$secStr"
         }
     }
 }

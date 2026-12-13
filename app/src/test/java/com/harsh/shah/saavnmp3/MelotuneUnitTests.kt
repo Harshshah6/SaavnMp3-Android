@@ -1,5 +1,6 @@
 package com.harsh.shah.saavnmp3
 
+import com.harsh.shah.saavnmp3.utils.AudioWaveformAnalyzer
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.UpdateUtil
 import com.samyak.lrclib.LrcLib
@@ -67,5 +68,29 @@ class MelotuneUnitTests {
         val map = parsed!!
         assertEquals("Repeated line", map[2000L])
         assertEquals("Repeated line", map[8000L])
+    }
+
+    @Test
+    fun testAudioWaveformAnalyzer_frequencyDiscrimination() {
+        AudioWaveformAnalyzer.reset()
+        val sampleRate = 44100
+        val sampleCount = 512
+
+        // 180 Hz bass sine wave (below 1 kHz)
+        val bassPcm = ShortArray(sampleCount) { i ->
+            (kotlin.math.sin(2.0 * kotlin.math.PI * 180.0 * i / sampleRate) * 20000.0).toInt().toShort()
+        }
+        AudioWaveformAnalyzer.analyzePcm16Samples(bassPcm, sampleRate = sampleRate, channels = 1)
+        val (bassLowEnergy, bassHighEnergy) = AudioWaveformAnalyzer.getLowVsHighBandEnergy()
+        assertTrue("Bass signal must produce strong low-band energy", bassLowEnergy > bassHighEnergy)
+
+        // Reset and feed 5500 Hz treble sine wave
+        AudioWaveformAnalyzer.reset()
+        val treblePcm = ShortArray(sampleCount) { i ->
+            (kotlin.math.sin(2.0 * kotlin.math.PI * 5500.0 * i / sampleRate) * 20000.0).toInt().toShort()
+        }
+        AudioWaveformAnalyzer.analyzePcm16Samples(treblePcm, sampleRate = sampleRate, channels = 1)
+        val (trebleLowEnergy, trebleHighEnergy) = AudioWaveformAnalyzer.getLowVsHighBandEnergy()
+        assertTrue("Treble signal must produce stronger high-band energy", trebleHighEnergy > trebleLowEnergy)
     }
 }

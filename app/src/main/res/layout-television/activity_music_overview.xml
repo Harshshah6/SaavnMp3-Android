@@ -237,7 +237,7 @@
 
                 </com.google.android.material.card.MaterialCardView>
 
-                <com.harsh.shah.saavnmp3.utils.customview.WavySeekBar
+                <com.harsh.shah.saavnmp3.utils.customview.WaveformSeekBar
                     android:id="@+id/seekbar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

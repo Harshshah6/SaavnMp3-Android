@@ -856,6 +856,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             MusicPlayerManager.playbackRequestSeq
         }
 
+        binding?.shuffleIcon?.visibility =
+            if ((MusicPlayerManager.trackQueue?.size ?: 0) > 1) View.VISIBLE else View.INVISIBLE
+
         val requestListener: RequestNetwork.RequestListener =
             object : RequestNetwork.RequestListener {
                 override fun onResponse(
@@ -891,7 +894,13 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     if (cached != null) {
                         onSongFetched(cached)
                     } else {
-                        Toast.makeText(this@MusicOverviewActivity, message ?: "Error loading track", Toast.LENGTH_SHORT).show()
+                        val offlineTrack = TrackDownloader.findDownloadedTrack(this@MusicOverviewActivity, ID)
+                        val offlineFile = offlineTrack?.file?.takeIf { it.exists() }
+                        if (offlineTrack != null && offlineFile != null) {
+                            playOfflineDownloadedTrack(offlineTrack, offlineFile, ID)
+                        } else {
+                            Toast.makeText(this@MusicOverviewActivity, message ?: "Error loading track", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }
@@ -901,18 +910,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         } else {
             val localTrackFile = TrackDownloader.findDownloadedFile(ID)
             if (localTrackFile != null && localTrackFile.exists()) {
-                val downloadedTrack = TrackDownloader.getDownloadedTracks(this)
-                    .firstOrNull { it?.title.equals(ID, ignoreCase = true) || it?.trackUID == ID }
+                val downloadedTrack = TrackDownloader.findDownloadedTrack(this, ID)
                 if (downloadedTrack != null) {
-                    binding!!.title.text = downloadedTrack.title ?: ID
-                    binding!!.description.text = "${downloadedTrack.artist} | Offline"
-                    if (downloadedTrack.coverImage != null) {
-                        binding!!.coverImage.setImageBitmap(downloadedTrack.coverImage)
-                    }
-                    MusicPlayerManager.MUSIC_TITLE = downloadedTrack.title ?: ID
-                    MusicPlayerManager.MUSIC_DESCRIPTION = "${downloadedTrack.artist} | Offline"
-                    MusicPlayerManager.MUSIC_ID = ID
-                    prepareMediaPLayer()
+                    playOfflineDownloadedTrack(downloadedTrack, localTrackFile, ID)
                     return
                 }
             }
@@ -922,6 +922,35 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 onSongFetched(cached)
             } else {
                 apiManager.retrieveSongById(ID, null, requestListener)
+            }
+        }
+    }
+
+    private fun playOfflineDownloadedTrack(
+        downloadedTrack: TrackDownloader.DownloadedTrack,
+        localTrackFile: java.io.File,
+        trackId: String
+    ) {
+        val titleText = downloadedTrack.title ?: trackId
+        val descText = "${downloadedTrack.artist ?: "Unknown"} | Offline"
+        binding!!.title.text = titleText
+        binding!!.description.text = descText
+        if (downloadedTrack.coverImage != null) {
+            binding!!.coverImage.setImageBitmap(downloadedTrack.coverImage)
+        }
+        val fromMiniPlayer = intent.getBooleanExtra("from_mini_player", false)
+        val isPlayerActive = MusicPlayerManager.player != null &&
+            MusicPlayerManager.player?.playbackState != Player.STATE_IDLE &&
+            MusicPlayerManager.player?.playbackState != Player.STATE_ENDED
+        val isSameSong = MusicPlayerManager.currentlyPlayingTrackId == trackId
+
+        when {
+            fromMiniPlayer || isActivityRecreated -> Unit
+            isSameSong && isPlayerActive -> MusicPlayerManager.resumeCurrentSelection()
+            else -> {
+                MusicPlayerManager.setMusicDetails(null, titleText, descText, trackId)
+                MusicPlayerManager.SONG_URL = Uri.fromFile(localTrackFile).toString()
+                prepareMediaPLayer()
             }
         }
     }

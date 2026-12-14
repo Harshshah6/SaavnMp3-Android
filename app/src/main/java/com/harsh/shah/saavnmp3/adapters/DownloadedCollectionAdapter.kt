@@ -84,23 +84,35 @@ class DownloadedCollectionAdapter(
         context: android.content.Context,
         collection: TrackDownloader.DownloadedCollection
     ) {
-        val ids = collection.songs.mapNotNull { it.trackUID ?: it.title }
-        if (ids.isEmpty()) {
-            Toast.makeText(context, "No playable songs in this collection", Toast.LENGTH_SHORT).show()
-            return
-        }
-        MusicPlayerManager.cancelAutoplay()
-        MusicPlayerManager.trackQueue = ArrayList(ids)
-        MusicPlayerManager.track_position = 0
-        MusicPlayerManager.MUSIC_ID = ids[0]
-        context.startActivity(
-            Intent(context, MusicOverviewActivity::class.java)
-                .putExtra("id", ids[0])
-                .putExtra("type", "clear")
-        )
+        playTracks(context, collection.songs, "No playable songs in this collection")
     }
 
     override fun getItemCount(): Int = data.size
+
+    companion object {
+        /** Starts playback of all downloaded [tracks] while preserving the full up-next queue. */
+        fun playTracks(
+            context: android.content.Context,
+            tracks: List<TrackDownloader.DownloadedTrack>,
+            emptyMessage: String = "No downloaded tracks available"
+        ) {
+            val ids = tracks.mapNotNull {
+                it.trackUID?.takeIf { uid -> uid.isNotBlank() }
+                    ?: it.title?.takeIf { title -> title.isNotBlank() }
+            }
+            if (ids.isEmpty()) {
+                Toast.makeText(context, emptyMessage, Toast.LENGTH_SHORT).show()
+                return
+            }
+            MusicPlayerManager.cancelAutoplay()
+            MusicPlayerManager.trackQueue = ArrayList(ids)
+            MusicPlayerManager.track_position = 0
+            context.startActivity(
+                Intent(context, MusicOverviewActivity::class.java)
+                    .putExtra("id", ids[0])
+            )
+        }
+    }
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val cover: ImageView = itemView.findViewById(R.id.coverImage)

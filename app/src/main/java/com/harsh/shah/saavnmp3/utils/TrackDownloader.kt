@@ -388,6 +388,14 @@ object TrackDownloader {
         return null
     }
 
+    /** Finds a downloaded track matching either a track UID or track title. */
+    fun findDownloadedTrack(context: Context, idOrTitle: String?): DownloadedTrack? {
+        if (idOrTitle.isNullOrBlank()) return null
+        return getDownloadedTracks(context).firstOrNull {
+            it != null && (it.trackUID == idOrTitle || it.title.equals(idOrTitle, ignoreCase = true))
+        }
+    }
+
     private fun writeCollectionMetadata(
         context: Context,
         folder: File,

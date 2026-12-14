@@ -754,24 +754,22 @@ object MusicPlayerManager {
             p.stop()
         }
         p.clearMediaItems()
-        if (SONG_URL.isNullOrEmpty()) {
-            isTransitioning = false
-            isPreparingUserSelection = false
-            return
-        }
-        acquireWakeLock(15000L)
-
-        // Check if track is available locally offline
         val localFile = TrackDownloader.findDownloadedFile(MUSIC_TITLE)
         val finalUrl = if (localFile != null && localFile.exists()) {
             isTrackDownloaded = true
             Uri.fromFile(localFile).toString()
         } else {
+            if (SONG_URL.isNullOrEmpty()) {
+                isTransitioning = false
+                isPreparingUserSelection = false
+                return
+            }
             isTrackDownloaded = false
             var remoteUrl = SONG_URL ?: ""
             if (remoteUrl.startsWith("http:")) remoteUrl = remoteUrl.replace("http:", "https:")
             remoteUrl
         }
+        acquireWakeLock(15000L)
 
         // Carry full metadata on the player item: the Android Auto Now Playing
         // card is rendered from the Media3 session, which reads the current
@@ -893,25 +891,40 @@ object MusicPlayerManager {
                             artistId = primaryArtist?.id,
                             artistName = primaryArtist?.name()
                         )
-                    } else {
+                    } else if (!tryPlayOfflineTrack(ctx, targetId)) {
                         isTransitioning = false
                         isPreparingUserSelection = false
                         releaseWakeLock()
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing song response in playTrack", e)
+                    if (!tryPlayOfflineTrack(ctx, targetId)) {
+                        isTransitioning = false
+                        isPreparingUserSelection = false
+                        releaseWakeLock()
+                    }
+                }
+            }
+            override fun onErrorResponse(tag: String?, message: String?) {
+                if (playbackRequestSeq != requestSeq || MUSIC_ID != targetId) return
+                if (!tryPlayOfflineTrack(ctx, targetId)) {
                     isTransitioning = false
                     isPreparingUserSelection = false
                     releaseWakeLock()
                 }
             }
-            override fun onErrorResponse(tag: String?, message: String?) {
-                if (playbackRequestSeq != requestSeq) return
-                isTransitioning = false
-                isPreparingUserSelection = false
-                releaseWakeLock()
-            }
         })
+    }
+
+    private fun tryPlayOfflineTrack(ctx: Context, targetId: String): Boolean {
+        val localTrack = TrackDownloader.findDownloadedTrack(ctx, targetId) ?: return false
+        val file = localTrack.file?.takeIf { it.exists() } ?: return false
+        MUSIC_TITLE = localTrack.title ?: targetId
+        MUSIC_DESCRIPTION = "${localTrack.artist ?: "Unknown"} | Offline"
+        SONG_URL = Uri.fromFile(file).toString()
+        setMusicDetails(null, MUSIC_TITLE, MUSIC_DESCRIPTION, targetId)
+        prepareMediaPlayer()
+        return true
     }
 
     private var isFetchingAutoplay = false

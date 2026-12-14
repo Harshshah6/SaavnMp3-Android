@@ -64,21 +64,7 @@ class DownloadManagerActivity : AppCompatActivity() {
         binding!!.recyclerView.setLayoutManager(GridLayoutManager(this, spanCount))
 
         binding!!.btnPlayAllDownloads?.setOnClickListener {
-            val playable = playAllTracks.filter { !it.trackUID.isNullOrBlank() || it.title != null }
-            if (playable.isEmpty()) {
-                Toast.makeText(this, "No downloaded tracks available", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val ids = playable.mapNotNull { it.trackUID ?: it.title }
-            MusicPlayerManager.cancelAutoplay()
-            MusicPlayerManager.trackQueue = ArrayList(ids)
-            MusicPlayerManager.track_position = 0
-            MusicPlayerManager.MUSIC_ID = ids[0]
-            startActivity(
-                Intent(this, MusicOverviewActivity::class.java)
-                    .putExtra("id", ids[0])
-                    .putExtra("type", "clear")
-            )
+            DownloadedCollectionAdapter.playTracks(this, playAllTracks)
         }
     }
 

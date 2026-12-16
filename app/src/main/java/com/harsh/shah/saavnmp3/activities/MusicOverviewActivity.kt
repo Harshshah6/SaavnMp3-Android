@@ -1829,6 +1829,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             if (sessionId != 0) {
                 val hwPresets = MusicPlayerManager.getEqualizerPresets()
                 val presetEntries = buildList {
+                    add(MusicPlayerManager.PRESET_OFF to "Off (System Default)")
                     if (hwPresets.none { it.equals("Bass Boost", ignoreCase = true) }) {
                         add(MusicPlayerManager.PRESET_BASS_BOOST to "Bass Boost")
                     }
@@ -1868,6 +1869,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 putExtra("android.media.extra.CONTENT_TYPE", 0)
             }
             if (intent.resolveActivity(packageManager) != null) {
+                MusicPlayerManager.setEqualizerPreset(MusicPlayerManager.PRESET_OFF)
                 startActivity(intent)
             } else {
                 MaterialAlertDialogBuilder(this)

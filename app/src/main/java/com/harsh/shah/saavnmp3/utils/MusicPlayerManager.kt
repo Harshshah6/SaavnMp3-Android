@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.net.Uri
@@ -99,6 +100,7 @@ object MusicPlayerManager {
     private var simpleCache: SimpleCache? = null
     private var sharedPreferenceManager: SharedPreferenceManager? = null
 
+    const val PRESET_OFF = -1
     const val PRESET_BASS_BOOST = -2
     private const val BASS_BOOST_PRESET_STRENGTH: Short = 850
 
@@ -109,11 +111,12 @@ object MusicPlayerManager {
     @Volatile
     var playbackRequestSeq: Long = 0L
 
-    var eqPresetIndex: Int = -1
+    var eqPresetIndex: Int = PRESET_OFF
     var bassBoostEnabled: Boolean = false
     private var activeEqualizer: Equalizer? = null
     private var activeBassBoost: BassBoost? = null
     private var activeFxSessionId: Int = 0
+    private var openedEffectSessionId: Int = 0
     private var fxPrefsLoaded: Boolean = false
 
     private var wakeLock: PowerManager.WakeLock? = null
@@ -183,55 +186,145 @@ object MusicPlayerManager {
             .apply()
     }
 
-    private fun ensureAudioEffectsAttached(): Pair<Equalizer?, BassBoost?> {
+    private fun releaseAudioEffects() {
+        runCatching { activeEqualizer?.release() }
+        runCatching { activeBassBoost?.release() }
+        activeEqualizer = null
+        activeBassBoost = null
+        activeFxSessionId = 0
+    }
+
+    /** Notifies system/external equalizers of the active playback audio session. */
+    private fun syncAudioEffectControlSession(sessionId: Int) {
+        val ctx = appContext ?: return
+        if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) {
+            closeAudioEffectControlSession()
+            return
+        }
+        if (openedEffectSessionId == sessionId) return
+        closeAudioEffectControlSession()
+        openedEffectSessionId = sessionId
+        runCatching {
+            ctx.sendBroadcast(
+                Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION).apply {
+                    putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+                    putExtra(AudioEffect.EXTRA_PACKAGE_NAME, ctx.packageName)
+                    putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                }
+            )
+        }
+    }
+
+    /** Closes any previously announced system/external audio effect session. */
+    fun closeAudioEffectControlSession() {
+        val ctx = appContext ?: return
+        val sessionId = openedEffectSessionId
+        if (sessionId == 0) return
+        openedEffectSessionId = 0
+        runCatching {
+            ctx.sendBroadcast(
+                Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION).apply {
+                    putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+                    putExtra(AudioEffect.EXTRA_PACKAGE_NAME, ctx.packageName)
+                }
+            )
+        }
+    }
+
+    private fun createEqualizer(sessionId: Int): Equalizer? =
+        runCatching { Equalizer(1, sessionId) }.getOrNull()
+            ?: runCatching { Equalizer(0, sessionId) }.getOrNull()
+
+    private fun createBassBoost(sessionId: Int): BassBoost? =
+        runCatching { BassBoost(1, sessionId) }.getOrNull()
+            ?: runCatching { BassBoost(0, sessionId) }.getOrNull()
+
+    private fun ensureAudioEffectsAttached(forceRecreate: Boolean = false): Pair<Equalizer?, BassBoost?> {
         ensureFxPrefsLoaded(appContext)
         val sessionId = player?.audioSessionId ?: 0
-        if (sessionId == 0) return null to null
-        if (activeFxSessionId != sessionId) {
-            runCatching { activeEqualizer?.release() }
-            runCatching { activeBassBoost?.release() }
+        if (sessionId == 0 || sessionId == C.AUDIO_SESSION_ID_UNSET) return null to null
+
+        val lostControl =
+            (activeEqualizer != null && runCatching { !activeEqualizer!!.hasControl() }.getOrDefault(true)) ||
+                (activeBassBoost != null && runCatching { !activeBassBoost!!.hasControl() }.getOrDefault(true))
+
+        if (forceRecreate || activeFxSessionId != sessionId || lostControl ||
+            (activeEqualizer == null && activeBassBoost == null)
+        ) {
+            releaseAudioEffects()
             activeFxSessionId = sessionId
-            activeEqualizer = runCatching { Equalizer(0, sessionId) }.getOrNull()
-            activeBassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
+            activeEqualizer = createEqualizer(sessionId)
+            activeBassBoost = createBassBoost(sessionId)
         }
         return activeEqualizer to activeBassBoost
     }
 
     fun getEqualizerPresets(): List<String> {
-        val (eq, _) = ensureAudioEffectsAttached()
-        if (eq == null) return emptyList()
-        return runCatching {
-            (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) }
-        }.getOrDefault(emptyList())
+        ensureFxPrefsLoaded(appContext)
+        val sessionId = player?.audioSessionId ?: 0
+        if (sessionId == 0 || sessionId == C.AUDIO_SESSION_ID_UNSET) return emptyList()
+        val existingEq = activeEqualizer?.takeIf {
+            activeFxSessionId == sessionId && runCatching { it.numberOfPresets >= 0 }.getOrDefault(false)
+        }
+        if (existingEq != null) {
+            return runCatching {
+                (0 until existingEq.numberOfPresets).map { existingEq.getPresetName(it.toShort()) }
+            }.getOrDefault(emptyList())
+        }
+        val tempEq = createEqualizer(sessionId) ?: return emptyList()
+        return try {
+            (0 until tempEq.numberOfPresets).map { tempEq.getPresetName(it.toShort()) }
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            runCatching { tempEq.release() }
+        }
     }
 
-    fun applyAudioEffects() {
+    fun applyAudioEffects(retryIfNeeded: Boolean = true) {
+        ensureFxPrefsLoaded(appContext)
+        val sessionId = player?.audioSessionId ?: 0
+        if (sessionId != 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+            syncAudioEffectControlSession(sessionId)
+        }
+
+        if (eqPresetIndex == PRESET_OFF) {
+            // Release in-app effect handles so system/external equalizers own the session cleanly.
+            releaseAudioEffects()
+            return
+        }
+
         val (eq, bass) = ensureAudioEffectsAttached()
-        if (eqPresetIndex == PRESET_BASS_BOOST) {
-            if (bass != null) {
-                runCatching {
+        if (eq == null && bass == null) return
+
+        val appliedOk = runCatching {
+            if (eqPresetIndex == PRESET_BASS_BOOST) {
+                if (bass != null) {
                     bass.enabled = true
                     if (bass.strengthSupported) {
                         bass.setStrength(BASS_BOOST_PRESET_STRENGTH)
                     }
                 }
-            }
-            if (eq != null) {
-                applyBassBoostEqCurve(eq)
-            }
-            return
-        }
-
-        if (bass != null) {
-            runCatching { bass.enabled = false }
-        }
-        if (eq != null) {
-            runCatching {
-                if (eqPresetIndex in 0 until eq.numberOfPresets) {
+                if (eq != null) {
+                    applyBassBoostEqCurve(eq)
+                }
+            } else {
+                if (bass != null) {
+                    runCatching { bass.enabled = false }
+                }
+                if (eq != null && eqPresetIndex in 0 until eq.numberOfPresets) {
                     eq.enabled = true
                     eq.usePreset(eqPresetIndex.toShort())
                 }
             }
+            val eqStillValid = eq == null || (eq.hasControl() && eq.enabled)
+            val bassStillValid = eqPresetIndex != PRESET_BASS_BOOST || bass == null || (bass.hasControl() && bass.enabled)
+            eqStillValid && bassStillValid
+        }.getOrDefault(false)
+
+        if (!appliedOk && retryIfNeeded) {
+            ensureAudioEffectsAttached(forceRecreate = true)
+            applyAudioEffects(retryIfNeeded = false)
         }
     }
 
@@ -384,8 +477,19 @@ object MusicPlayerManager {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.i(TAG, "Player isPlaying changed to: $isPlaying")
+                if (isPlaying) {
+                    applyAudioEffects()
+                }
                 showNotification()
                 updateWidget()
+            }
+
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                Log.i(TAG, "Audio session ID changed to: $audioSessionId")
+                syncAudioEffectControlSession(audioSessionId)
+                if (audioSessionId != C.AUDIO_SESSION_ID_UNSET && audioSessionId != 0) {
+                    applyAudioEffects()
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -600,11 +704,7 @@ object MusicPlayerManager {
         allowNoArtwork: Boolean = false
     ) {
         val ctx = appContext ?: return
-        // Phone behavior is unchanged: artwork stays required unless the caller
-        // is the Auto sync path (allowNoArtwork), where tracks may have no art.
-        // Glide's onLoadFailed path posts the notification without a large icon.
         if (MUSIC_ID.isNullOrEmpty() || MUSIC_TITLE.isNullOrEmpty()) return
-        if (!allowNoArtwork && IMAGE_URL.isNullOrEmpty()) return
 
         val position = player?.currentPosition ?: 0
         val state = PlaybackStateCompat.Builder()
@@ -658,6 +758,11 @@ object MusicPlayerManager {
                 .build()
             mediaSession?.setMetadata(metadataWithArt)
             builder.setLargeIcon(bitmap)
+            showBasicNotification(builder, playPauseButton != R.drawable.play_arrow_24px)
+            return
+        }
+
+        if (IMAGE_URL.isNullOrBlank()) {
             showBasicNotification(builder, playPauseButton != R.drawable.play_arrow_24px)
             return
         }

@@ -104,6 +104,7 @@ class MusicService : Service() {
             } catch (e: Exception) {
                 Log.e("MusicService", "Error stopping player on task removed", e)
             }
+            MusicPlayerManager.closeAudioEffectControlSession()
             MusicPlayerManager.cancelNotification()
             stopForeground(true)
             stopSelf()

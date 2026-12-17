@@ -98,6 +98,17 @@ object PlaylistTrackMatcher {
             val titleOnlyCandidates = searchCandidates(apiManager, seed.title)
             pickBestCandidate(seed, titleOnlyCandidates)?.let { return it }
         }
+
+        // Fallback: strip soundtrack parentheticals / dash suffixes like `(From "...")` or `- Remastered`
+        val bareTitle = seed.title
+            .replace(Regex("""\s*\([^)]*\)"""), "")
+            .replace(Regex("""\s+-\s+(?:from|remaster).*$""", RegexOption.IGNORE_CASE), "")
+            .trim()
+        if (bareTitle.isNotBlank() && bareTitle != seed.title) {
+            val bareQuery = if (seed.artist.isNotBlank()) "$bareTitle ${seed.artist}" else bareTitle
+            val bareCandidates = searchCandidates(apiManager, bareQuery)
+            pickBestCandidate(seed.copy(title = bareTitle), bareCandidates)?.let { return it }
+        }
         return null
     }
 

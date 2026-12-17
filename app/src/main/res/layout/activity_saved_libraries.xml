@@ -23,8 +23,8 @@
         android:paddingVertical="@dimen/_8sdp">
 
         <ImageView
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
             android:padding="@dimen/_6sdp"
             android:onClick="backPress"
             android:clickable="true"
@@ -42,47 +42,67 @@
             android:text="Your Library"
             android:fontFamily="@font/avenir_next_bold"
             android:textColor="@color/textMain"
-            android:textSize="@dimen/_18ssp"
+            android:textSize="@dimen/_17ssp"
             android:layout_weight="1" />
 
         <ImageView
-            android:contentDescription="Import library"
-            android:id="@+id/importLibrary"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:src="@drawable/ic_import"
+            android:id="@+id/more_options_btn"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
+            android:src="@drawable/more_vert_24px"
             android:padding="@dimen/_6sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
             app:tint="@color/textMain"
+            android:contentDescription="Library options"
             tools:ignore="HardcodedText" />
 
-        <ImageView
-            android:contentDescription="Export library"
-            android:id="@+id/exportLibrary"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:src="@drawable/ic_export"
-            android:padding="@dimen/_6sdp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/textMain"
-            tools:ignore="HardcodedText" />
+    </LinearLayout>
 
-        <ImageView
-            android:contentDescription="Add new library"
+    <LinearLayout
+        android:id="@+id/library_actions_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/_12sdp"
+        android:paddingBottom="@dimen/_10sdp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar">
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/addNewLibrary"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:src="@drawable/round_add_24"
-            android:padding="@dimen/_6sdp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/green"
-            tools:ignore="HardcodedText" />
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:text="New Playlist"
+            android:textSize="@dimen/_11ssp"
+            app:icon="@drawable/round_add_24"
+            app:iconSize="18dp"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:cornerRadius="999dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/import_library_btn"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:minHeight="40dp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:text="Import Playlist"
+            android:textSize="@dimen/_11ssp"
+            app:icon="@drawable/baseline_library_music_24"
+            app:iconSize="18dp"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:cornerRadius="999dp" />
 
     </LinearLayout>
 
@@ -91,7 +111,7 @@
         android:layout_width="match_parent"
         android:layout_height="0.6dp"
         app:dividerColor="@color/dividerBackground"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintTop_toBottomOf="@id/library_actions_bar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
@@ -152,7 +172,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/_4sdp"
-            android:text="Tap + at the top right to create your first playlist or import an existing library."
+            android:text="Tap New Playlist to create one, or Import Playlist for Spotify, Apple Music, YouTube Music, Amazon Music, and CSV links."
             android:gravity="center"
             android:fontFamily="@font/avenir_next_regular"
             android:textColor="@color/textSec"

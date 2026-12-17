@@ -120,65 +120,93 @@ class SavedLibrariesActivity : AppCompatActivity() {
             OverScrollDecoratorHelper.ORIENTATION_VERTICAL
         )
 
-        binding!!.addNewLibrary.setOnClickListener(View.OnClickListener {
-            val addNewLibraryBottomSheetBinding =
-                AddNewLibraryBottomSheetBinding.inflate(layoutInflater)
-            val bottomSheetDialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
-            bottomSheetDialog.setContentView(addNewLibraryBottomSheetBinding.getRoot())
-            addNewLibraryBottomSheetBinding.btnOpenImport.setOnClickListener {
-                bottomSheetDialog.dismiss()
-                showImportPlaylistSheet()
-            }
-            addNewLibraryBottomSheetBinding.cancel.setOnClickListener {
-                bottomSheetDialog.dismiss()
-            }
-            addNewLibraryBottomSheetBinding.create.setOnClickListener(View.OnClickListener {
-                val name = addNewLibraryBottomSheetBinding.edittext.getText().toString()
-                if (name.isEmpty()) {
-                    addNewLibraryBottomSheetBinding.edittext.error = "Name cannot be empty"
-                    return@OnClickListener
-                }
-                addNewLibraryBottomSheetBinding.edittext.error = null
-                Log.i("SavedLibrariesActivity", "BottomSheetDialog_create: $name")
+        binding!!.addNewLibrary.setOnClickListener {
+            openNewPlaylistSheet()
+        }
 
-                val currentTime = System.currentTimeMillis().toString()
-
-                val library = Library(
-                    "#" + currentTime,
-                    true,
-                    false,
-                    name,
-                    "",
-                    "Created on :- " + formatMillis(currentTime.toLong()),
-                    ArrayList<Library.Songs?>()
-                )
-
-                val sharedPreferenceManager: SharedPreferenceManager =
-                    SharedPreferenceManager.getInstance(this)
-                sharedPreferenceManager.addLibraryToSavedLibraries(library)
-                Snackbar.make(
-                    binding!!.getRoot(),
-                    "Library added successfully",
-                    Snackbar.LENGTH_SHORT
-                ).show()
-
-
-                bottomSheetDialog.dismiss()
-                showData(sharedPreferenceManager)
-            })
-            bottomSheetDialog.show()
-        })
-
-        binding?.importLibrary?.setOnClickListener {
+        binding?.importLibraryBtn?.setOnClickListener {
             showImportPlaylistSheet()
         }
 
-        binding?.exportLibrary?.setOnClickListener {
-            exportLauncher.launch("melotune_library.json")
+        binding?.moreOptionsBtn?.setOnClickListener { anchor ->
+            val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
+            popup.menu.add("New Playlist")
+            popup.menu.add("Import from App / Link / CSV")
+            popup.menu.add("Restore Backup (JSON)")
+            popup.menu.add("Export Library Backup")
+            popup.setOnMenuItemClickListener { item ->
+                when (item.title) {
+                    "New Playlist" -> {
+                        openNewPlaylistSheet()
+                        true
+                    }
+                    "Import from App / Link / CSV" -> {
+                        showImportPlaylistSheet()
+                        true
+                    }
+                    "Restore Backup (JSON)" -> {
+                        importLauncher.launch(arrayOf("application/json", "*/*"))
+                        true
+                    }
+                    "Export Library Backup" -> {
+                        exportLauncher.launch("melotune_library.json")
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
         }
 
         showData()
         handleIncomingShareIntent(intent)
+    }
+
+    private fun openNewPlaylistSheet() {
+        val addNewLibraryBottomSheetBinding =
+            AddNewLibraryBottomSheetBinding.inflate(layoutInflater)
+        val bottomSheetDialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
+        bottomSheetDialog.setContentView(addNewLibraryBottomSheetBinding.getRoot())
+        addNewLibraryBottomSheetBinding.btnOpenImport.setOnClickListener {
+            bottomSheetDialog.dismiss()
+            showImportPlaylistSheet()
+        }
+        addNewLibraryBottomSheetBinding.cancel.setOnClickListener {
+            bottomSheetDialog.dismiss()
+        }
+        addNewLibraryBottomSheetBinding.create.setOnClickListener {
+            val name = addNewLibraryBottomSheetBinding.edittext.text.toString()
+            if (name.isEmpty()) {
+                addNewLibraryBottomSheetBinding.edittext.error = "Name cannot be empty"
+                return@setOnClickListener
+            }
+            addNewLibraryBottomSheetBinding.edittext.error = null
+            Log.i("SavedLibrariesActivity", "BottomSheetDialog_create: $name")
+
+            val currentTime = System.currentTimeMillis().toString()
+            val library = Library(
+                "#" + currentTime,
+                true,
+                false,
+                name,
+                "",
+                "Created on :- " + formatMillis(currentTime.toLong()),
+                ArrayList<Library.Songs?>()
+            )
+
+            val sharedPreferenceManager: SharedPreferenceManager =
+                SharedPreferenceManager.getInstance(this)
+            sharedPreferenceManager.addLibraryToSavedLibraries(library)
+            Snackbar.make(
+                binding!!.getRoot(),
+                "Library added successfully",
+                Snackbar.LENGTH_SHORT
+            ).show()
+
+            bottomSheetDialog.dismiss()
+            showData(sharedPreferenceManager)
+        }
+        bottomSheetDialog.show()
     }
 
     private fun handleIncomingShareIntent(incoming: Intent?) {
@@ -516,12 +544,9 @@ class SavedLibrariesActivity : AppCompatActivity() {
             val recentSongs = sharedPreferenceManager.getRecentlyPlayed()
             val adapters = mutableListOf<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
 
-            if (recentSongs.isNotEmpty()) {
-                val recentItems = recentSongs.map<SavedLibraries.Library.Songs, AlbumItem?> { song ->
-                    AlbumItem(song.title ?: "", song.description ?: "", song.image ?: "", song.id)
-                }.toMutableList()
-                adapters.add(SectionHeaderAdapter("Recently Played"))
-                adapters.add(HorizontalSongsRowAdapter(recentItems))
+            if (libraryList.isNotEmpty()) {
+                adapters.add(SectionHeaderAdapter("Your Playlists"))
+                adapters.add(SavedLibrariesAdapter(libraryList))
             }
             if (downloadedCollections.isNotEmpty()) {
                 adapters.add(SectionHeaderAdapter("Downloaded"))
@@ -533,13 +558,12 @@ class SavedLibrariesActivity : AppCompatActivity() {
                     )
                 )
             }
-            if (libraryList.isNotEmpty()) {
-                adapters.add(
-                    SectionHeaderAdapter(
-                        if (downloadedCollections.isNotEmpty()) "Your Playlists" else "Your Library"
-                    )
-                )
-                adapters.add(SavedLibrariesAdapter(libraryList))
+            if (recentSongs.isNotEmpty()) {
+                val recentItems = recentSongs.map<SavedLibraries.Library.Songs, AlbumItem?> { song ->
+                    AlbumItem(song.title ?: "", song.description ?: "", song.image ?: "", song.id)
+                }.toMutableList()
+                adapters.add(SectionHeaderAdapter("Recently Played"))
+                adapters.add(HorizontalSongsRowAdapter(recentItems))
             }
 
             binding?.emptyListTv?.visibility = if (adapters.isEmpty()) View.VISIBLE else View.GONE

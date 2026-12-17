@@ -88,7 +88,13 @@
             android:exported="false" />
         <activity
             android:name=".activities.SavedLibrariesActivity"
-            android:exported="false" />
+            android:exported="true">
+            <intent-filter android:label="Import Playlist to Melotune">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".activities.SeeMoreActivity"
             android:exported="false" />

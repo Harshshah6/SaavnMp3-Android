@@ -84,21 +84,6 @@
                         android:orientation="vertical">
 
                         <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
-                            android:id="@+id/download_over_cellular"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            app:textHead="Download over cellular"
-                            app:textOff="Downloads start or continue only when connected to Wi-Fi."
-                            app:textOn="Downloads start or continue on Wi-Fi or cellular." />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="16dp"
-                            android:layout_marginEnd="16dp"
-                            android:background="?attr/colorOutlineVariant" />
-
-                        <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
                             android:id="@+id/high_quality_track"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -120,21 +105,6 @@
                             app:textHead="Play in Background"
                             app:textOff="Music stops when you clear the app from recents."
                             app:textOn="Music playback continues in background." />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="16dp"
-                            android:layout_marginEnd="16dp"
-                            android:background="?attr/colorOutlineVariant" />
-
-                        <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
-                            android:id="@+id/explicit"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            app:textHead="Allow explicit tracks"
-                            app:textOff="Explicit 18+ tracks are blocked from playing."
-                            app:textOn="Explicit 18+ songs are allowed to play." />
 
                         <View
                             android:layout_width="match_parent"

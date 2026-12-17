@@ -21,6 +21,7 @@ object ServerConfig {
     private const val KEY_REVISION = "revision"
 
     const val DEFAULT_BASE_URL = "https://melotune.harshbits.com/api/"
+    const val DEFAULT_BACKUP_BASE_URL = "https://melotune-1.harshbits.com/api/"
 
     /**
      * Unhealthy servers are moved to the back of the list for a short while so
@@ -98,7 +99,11 @@ object ServerConfig {
     }
 
     fun getBackupBaseUrl(context: Context?): String? {
-        val stored = prefs(context)?.getString(KEY_BACKUP_URL, null)
+        val sp = prefs(context)
+        if (sp == null || !sp.contains(KEY_BACKUP_URL)) {
+            return DEFAULT_BACKUP_BASE_URL
+        }
+        val stored = sp.getString(KEY_BACKUP_URL, null)
         return if (stored.isNullOrBlank()) null else normalizeBaseUrl(stored)
     }
 
@@ -141,7 +146,8 @@ object ServerConfig {
     fun setBackupBaseUrl(context: Context?, url: String?) {
         val normalized = url?.trim().orEmpty()
         prefs(context)?.edit {
-            if (normalized.isEmpty()) remove(KEY_BACKUP_URL)
+            if (url == null) remove(KEY_BACKUP_URL)
+            else if (normalized.isEmpty()) putString(KEY_BACKUP_URL, "")
             else putString(KEY_BACKUP_URL, normalizeBaseUrl(normalized))
         }
         bumpRevision(context)

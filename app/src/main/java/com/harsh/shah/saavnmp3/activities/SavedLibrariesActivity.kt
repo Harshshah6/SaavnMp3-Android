@@ -19,8 +19,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
+import com.harsh.shah.saavnmp3.adapters.HorizontalSongsRowAdapter
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
 import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
+import com.harsh.shah.saavnmp3.model.AlbumItem
 import com.harsh.shah.saavnmp3.databinding.ActivitySavedLibrariesBinding
 import com.harsh.shah.saavnmp3.databinding.AddNewLibraryBottomSheetBinding
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
@@ -223,8 +225,16 @@ class SavedLibrariesActivity : AppCompatActivity() {
                 TrackDownloader.getDownloadedCollections(this@SavedLibrariesActivity)
             }
             val libraryList = libs?.lists ?: mutableListOf()
+            val recentSongs = sharedPreferenceManager.getRecentlyPlayed()
             val adapters = mutableListOf<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
 
+            if (recentSongs.isNotEmpty()) {
+                val recentItems = recentSongs.map<SavedLibraries.Library.Songs, AlbumItem?> { song ->
+                    AlbumItem(song.title ?: "", song.description ?: "", song.image ?: "", song.id)
+                }.toMutableList()
+                adapters.add(SectionHeaderAdapter("Recently Played"))
+                adapters.add(HorizontalSongsRowAdapter(recentItems))
+            }
             if (downloadedCollections.isNotEmpty()) {
                 adapters.add(SectionHeaderAdapter("Downloaded"))
                 adapters.add(

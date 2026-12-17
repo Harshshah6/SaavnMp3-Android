@@ -1,11 +1,16 @@
 package com.harsh.shah.saavnmp3.activities
 
+import android.animation.ValueAnimator
 import android.app.ProgressDialog
 import android.content.ComponentName
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -50,6 +55,11 @@ import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.TrackDownloader.TrackDownloadListener
 import com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.transition.Transition
+import androidx.core.graphics.ColorUtils
+import androidx.palette.graphics.Palette
+import com.google.android.material.color.MaterialColors
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,6 +96,140 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     // needlessly re-lays-out the Now Playing hierarchy.
     private var lastNowPlayingCoverUrl: String? = null
     private var lastPlayPauseIconRes: Int = 0
+    private var lastGradientCoverUrl: String? = null
+    private var currentGradientTopColor: Int = 0
+    private var gradientAnimator: ValueAnimator? = null
+
+    /** Subtle scale pop feedback for clickable Now Playing controls. */
+    private fun playIconPopAnimation(target: View) {
+        val isTvFocused = target.hasFocus() &&
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)
+        val baseScale = if (isTvFocused) 1.12f else 1.0f
+        target.animate().cancel()
+        target.animate()
+            .scaleX(baseScale * 0.86f)
+            .scaleY(baseScale * 0.86f)
+            .setDuration(75L)
+            .withEndAction {
+                target.animate()
+                    .scaleX(baseScale * 1.08f)
+                    .scaleY(baseScale * 1.08f)
+                    .setDuration(110L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(2.2f))
+                    .withEndAction {
+                        target.animate()
+                            .scaleX(baseScale)
+                            .scaleY(baseScale)
+                            .setDuration(90L)
+                            .start()
+                    }
+                    .start()
+            }
+            .start()
+    }
+
+    private fun resolveSurfaceColor(): Int {
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val fallback = resources.getColor(
+            if (isDark) R.color.background_dark else R.color.background_light,
+            theme
+        )
+        val root = binding?.main ?: return fallback
+        return MaterialColors.getColor(root, com.google.android.material.R.attr.colorSurface, fallback)
+    }
+
+    private fun animateBackgroundGradient(targetTopColor: Int) {
+        val root = binding?.main ?: return
+        val surfaceColor = resolveSurfaceColor()
+        val startColor = if (currentGradientTopColor != 0) currentGradientTopColor else surfaceColor
+        gradientAnimator?.cancel()
+        gradientAnimator = ValueAnimator.ofArgb(startColor, targetTopColor).apply {
+            duration = 550L
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { anim ->
+                val top = anim.animatedValue as Int
+                currentGradientTopColor = top
+                val upperMid = ColorUtils.blendARGB(surfaceColor, top, 0.74f)
+                val mid = ColorUtils.blendARGB(surfaceColor, top, 0.42f)
+                val lowMid = ColorUtils.blendARGB(surfaceColor, top, 0.16f)
+                root.background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(top, upperMid, mid, lowMid, surfaceColor)
+                )
+            }
+            start()
+        }
+    }
+
+    private fun updateBackgroundGradientFromBitmap(bitmap: Bitmap?, key: String) {
+        lastGradientCoverUrl = key
+        if (bitmap == null) {
+            animateBackgroundGradient(resolveSurfaceColor())
+            return
+        }
+        Palette.from(bitmap).generate { palette ->
+            if (isDestroyed || isFinishing || lastGradientCoverUrl != key) return@generate
+            val surfaceColor = resolveSurfaceColor()
+            val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            val rawSwatch = if (isDark) {
+                palette?.vibrantSwatch?.rgb
+                    ?: palette?.darkVibrantSwatch?.rgb
+                    ?: palette?.mutedSwatch?.rgb
+                    ?: palette?.darkMutedSwatch?.rgb
+                    ?: palette?.dominantSwatch?.rgb
+            } else {
+                palette?.lightVibrantSwatch?.rgb
+                    ?: palette?.vibrantSwatch?.rgb
+                    ?: palette?.lightMutedSwatch?.rgb
+                    ?: palette?.dominantSwatch?.rgb
+            }
+            val targetTop = if (rawSwatch != null) {
+                val hsl = FloatArray(3)
+                ColorUtils.colorToHSL(rawSwatch, hsl)
+                if (isDark) {
+                    hsl[2] = hsl[2].coerceAtMost(0.36f)
+                    if (hsl[1] > 0.12f) hsl[2] = hsl[2].coerceAtLeast(0.20f)
+                } else {
+                    hsl[2] = hsl[2].coerceIn(0.62f, 0.84f)
+                }
+                val balancedColor = ColorUtils.HSLToColor(hsl)
+                ColorUtils.blendARGB(surfaceColor, balancedColor, if (isDark) 0.78f else 0.56f)
+            } else {
+                surfaceColor
+            }
+            animateBackgroundGradient(targetTop)
+        }
+    }
+
+    private fun updateBackgroundGradientFromUrl(url: String?) {
+        if (url.isNullOrBlank()) {
+            lastGradientCoverUrl = null
+            animateBackgroundGradient(resolveSurfaceColor())
+            return
+        }
+        if (lastGradientCoverUrl == url) return
+        lastGradientCoverUrl = url
+        Glide.with(this)
+            .asBitmap()
+            .load(url)
+            .override(128, 128)
+            .into(object : CustomTarget<Bitmap>() {
+                override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                    if (isDestroyed || isFinishing || lastGradientCoverUrl != url) return
+                    updateBackgroundGradientFromBitmap(resource, url)
+                }
+
+                override fun onLoadCleared(placeholder: Drawable?) = Unit
+
+                override fun onLoadFailed(errorDrawable: Drawable?) {
+                    if (!isDestroyed && !isFinishing && lastGradientCoverUrl == url) {
+                        animateBackgroundGradient(resolveSurfaceColor())
+                    }
+                }
+            })
+    }
 
     inner class LyricsAdapter(private val lyrics: List<Pair<Long, String>>) : androidx.recyclerview.widget.RecyclerView.Adapter<LyricsAdapter.ViewHolder>() {
         var activeIndex = -1
@@ -112,15 +256,21 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
             
             holder.textView.setOnClickListener {
-                MusicPlayerManager.player?.seekTo(lyrics[position].first)
+                val targetTime = lyrics[position].first
+                MusicPlayerManager.player?.seekTo(targetTime)
+                updateTime(targetTime, currentLyricsRecyclerView, instantSnap = false)
             }
         }
 
         override fun getItemCount() = lyrics.size
 
-        fun updateTime(timeInMillis: Long, recyclerView: androidx.recyclerview.widget.RecyclerView?) {
+        fun updateTime(
+            timeInMillis: Long,
+            recyclerView: androidx.recyclerview.widget.RecyclerView?,
+            instantSnap: Boolean = false
+        ) {
+            if (lyrics.isEmpty()) return
             var newIndex = -1
-            // Use binary search for efficiency if list is large
             for (i in lyrics.indices) {
                 if (lyrics[i].first <= timeInMillis) {
                     newIndex = i
@@ -128,31 +278,56 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     break
                 }
             }
-            
-            if (newIndex != activeIndex) {
+
+            val indexChanged = newIndex != activeIndex
+            if (indexChanged) {
                 val oldIndex = activeIndex
                 activeIndex = newIndex
-                
                 if (oldIndex != -1) notifyItemChanged(oldIndex)
-                if (activeIndex != -1) {
-                    notifyItemChanged(activeIndex)
-                    
-                    // Keep the active item centered
-                    val layoutManager = recyclerView?.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
-                    if (layoutManager != null) {
+                if (activeIndex != -1) notifyItemChanged(activeIndex)
+            }
+
+            if ((indexChanged || instantSnap) && activeIndex != -1 && recyclerView != null && recyclerView.isVisible) {
+                scrollToActiveLine(recyclerView, instantSnap)
+            }
+        }
+
+        private fun scrollToActiveLine(
+            recyclerView: androidx.recyclerview.widget.RecyclerView,
+            instantSnap: Boolean
+        ) {
+            val targetPos = activeIndex
+            if (targetPos < 0 || !recyclerView.isVisible) return
+            val layoutManager = recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+                ?: return
+
+            val performCenterScroll = {
+                if (recyclerView.isVisible && targetPos == activeIndex) {
+                    if (instantSnap && recyclerView.height > 0) {
+                        val childHeight = recyclerView.getChildAt(0)?.height?.takeIf { it > 0 }
+                            ?: (recyclerView.height / 5)
+                        val offset = ((recyclerView.height - childHeight) / 2).coerceAtLeast(0)
+                        layoutManager.scrollToPositionWithOffset(targetPos, offset)
+                    } else {
                         val smoothScroller = object : androidx.recyclerview.widget.LinearSmoothScroller(recyclerView.context) {
                             override fun calculateDtToFit(viewStart: Int, viewEnd: Int, boxStart: Int, boxEnd: Int, snapPreference: Int): Int {
                                 return (boxStart + (boxEnd - boxStart) / 2) - (viewStart + (viewEnd - viewStart) / 2)
                             }
-                            
+
                             override fun calculateSpeedPerPixel(displayMetrics: android.util.DisplayMetrics): Float {
                                 return 100f / displayMetrics.densityDpi
                             }
                         }
-                        smoothScroller.targetPosition = activeIndex
+                        smoothScroller.targetPosition = targetPos
                         layoutManager.startSmoothScroll(smoothScroller)
                     }
                 }
+            }
+
+            if (instantSnap || recyclerView.height == 0 || recyclerView.isLayoutRequested) {
+                recyclerView.post { performCenterScroll() }
+            } else {
+                performCenterScroll()
             }
         }
     }
@@ -222,12 +397,13 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
                 val p = MusicPlayerManager.player
                 if (p != null) {
-                    lyricsAdapter?.updateTime(p.currentPosition, currentLyricsRecyclerView)
+                    lyricsAdapter?.updateTime(p.currentPosition, currentLyricsRecyclerView, instantSnap = true)
                 }
             }
         }
 
         binding!!.lyricsIcon.setOnClickListener {
+            playIconPopAnimation(it)
             if (currentLyricsList.isNullOrEmpty()) return@setOnClickListener
             toggleLyrics()
         }
@@ -240,6 +416,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
 
         binding!!.queueIcon?.setOnClickListener {
+            playIconPopAnimation(it)
             com.harsh.shah.saavnmp3.utils.MiniPlayerHelper.showQueueBottomSheet(this)
         }
 
@@ -247,6 +424,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         binding!!.playPauseImage.setOnClickListener(View.OnClickListener { _: View? ->
             try {
+                playIconPopAnimation(binding!!.PlayPauseIconBg)
                 if (MusicPlayerManager.player == null) {
                     Log.e(TAG, "Player is null, cannot toggle playback")
                     Toast.makeText(this, "Media player not ready. Try again.", Toast.LENGTH_SHORT)
@@ -288,6 +466,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                             * binding!!.seekbar.progress).toLong()
                     p.seekTo(playPosition)
                     binding!!.elapsedDuration.text = convertDuration(p.currentPosition)
+                    lyricsAdapter?.updateTime(playPosition, currentLyricsRecyclerView, instantSnap = true)
                 }
             }
         })
@@ -305,9 +484,8 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     return@OnClickListener
                 }
 
-                // Add visual feedback
-                binding!!.nextIcon.alpha = 0.5f
-                binding!!.nextIcon.animate().alpha(1.0f).setDuration(200).start()
+                // Pop animation feedback
+                playIconPopAnimation(binding!!.nextIcon)
 
                 // Call next track method
                 MusicPlayerManager.nextTrack()
@@ -345,9 +523,8 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     return@OnClickListener
                 }
 
-                // Add visual feedback
-                binding!!.prevIcon.alpha = 0.5f
-                binding!!.prevIcon.animate().alpha(1.0f).setDuration(200).start()
+                // Pop animation feedback
+                playIconPopAnimation(binding!!.prevIcon)
 
                 // If we're already at the beginning of the track, go to previous track
                 // Otherwise just restart the current track
@@ -380,6 +557,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         binding!!.repeatIcon.setOnClickListener(View.OnClickListener {
             try {
+                playIconPopAnimation(binding!!.repeatIcon)
                 // Cycle through all three repeat modes
                 val player = MusicPlayerManager.player ?: return@OnClickListener
                 val currentMode: Int = player.repeatMode
@@ -416,6 +594,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         })
 
         binding!!.shuffleIcon.setOnClickListener {
+            playIconPopAnimation(it)
             val player = MusicPlayerManager.player
             val primaryColor = ThemeManager.getPrimaryColor(this)
             if (player != null) {
@@ -430,12 +609,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
 
         binding!!.likeIcon.setOnClickListener {
+            playIconPopAnimation(it)
             toggleCurrentSongLike()
         }
 
         updateLikeIcon()
 
         binding!!.moreIcon.setOnClickListener(View.OnClickListener {
+            playIconPopAnimation(binding!!.moreIcon)
             // TV: use a framework list dialog — native D-pad highlight/select.
             if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this@MusicOverviewActivity)) {
                 showMoreOptionsTvDialog()
@@ -789,6 +970,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     override fun onDestroy() {
         super.onDestroy()
         // Final cleanup
+        gradientAnimator?.cancel()
         handler.removeCallbacks(runnable)
         mHandler.removeCallbacks(mUpdateTimeTask)
     }
@@ -938,6 +1120,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         if (downloadedTrack.coverImage != null) {
             binding!!.coverImage.setImageBitmap(downloadedTrack.coverImage)
         }
+        updateBackgroundGradientFromBitmap(downloadedTrack.coverImage, "offline:$trackId")
         val fromMiniPlayer = intent.getBooleanExtra("from_mini_player", false)
         val isPlayerActive = MusicPlayerManager.player != null &&
             MusicPlayerManager.player?.playbackState != Player.STATE_IDLE &&
@@ -977,8 +1160,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 .placeholder(R.drawable.baseline_album_24)
                 .error(R.drawable.baseline_album_24)
                 .into(binding!!.coverImage)
+            updateBackgroundGradientFromUrl(IMAGE_URL)
         } else {
             binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
+            updateBackgroundGradientFromUrl(null)
         }
         val downloadUrls = song.downloadUrl
 
@@ -1135,21 +1320,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                         }
                         if (!currentLyricsList.isNullOrEmpty()) {
                             Log.i(TAG, "Fetched ${currentLyricsList?.size} lyric lines")
-                            
-                            lyricsAdapter = LyricsAdapter(currentLyricsList!!)
-                            val rv = binding!!.lyricsRecycler
-                            run {
-                                rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
-                                rv.adapter = lyricsAdapter
-                                currentLyricsRecyclerView = rv
-                                binding!!.lyricsIcon.visibility = View.VISIBLE
-
-                                if (wasVisible) {
-                                    binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
-                                    rv.visibility = View.VISIBLE
-                                    binding!!.coverImageCard.visibility = View.GONE
-                                }
-                            }
+                            attachLyricsAdapter(currentLyricsList!!, wasVisible)
                         }
                     } else {
                         Log.i(TAG, "No lyrics found for this song")
@@ -1163,18 +1334,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                                 if (!embeddedLyrics.isNullOrBlank()) {
                                     val parsed = com.samyak.lrclib.LrcLib.Lyrics(embeddedLyrics).sentences
                                     val list = if (!parsed.isNullOrEmpty()) parsed.toList() else embeddedLyrics.lines().filter { it.isNotBlank() }.mapIndexed { idx, l -> Pair(idx * 4000L, l) }
-                                    currentLyricsList = list
-                                    lyricsAdapter = LyricsAdapter(list)
-                                    val rv = binding!!.lyricsRecycler
-                                    rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
-                                    rv.adapter = lyricsAdapter
-                                    currentLyricsRecyclerView = rv
-                                    binding!!.lyricsIcon.visibility = View.VISIBLE
-                                    if (wasVisible) {
-                                        binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
-                                        rv.visibility = View.VISIBLE
-                                        binding!!.coverImageCard.visibility = View.GONE
-                                    }
+                                    attachLyricsAdapter(list, wasVisible)
                                 }
                             }
                         }
@@ -1182,6 +1342,25 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch lyrics", e)
+            }
+        }
+    }
+
+    private fun attachLyricsAdapter(list: List<Pair<Long, String>>, wasVisible: Boolean) {
+        if (list.isEmpty()) return
+        currentLyricsList = list
+        lyricsAdapter = LyricsAdapter(list)
+        val rv = binding?.lyricsRecycler ?: return
+        rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
+        rv.adapter = lyricsAdapter
+        currentLyricsRecyclerView = rv
+        binding!!.lyricsIcon.visibility = View.VISIBLE
+        if (wasVisible) {
+            binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
+            rv.visibility = View.VISIBLE
+            binding!!.coverImageCard.visibility = View.GONE
+            MusicPlayerManager.player?.let { p ->
+                lyricsAdapter?.updateTime(p.currentPosition, rv, instantSnap = true)
             }
         }
     }
@@ -1387,6 +1566,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     }
 
     fun backPress(view: View?) {
+        view?.let { playIconPopAnimation(it) }
         finish()
     }
 
@@ -1502,10 +1682,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     .placeholder(R.drawable.baseline_album_24)
                     .error(R.drawable.baseline_album_24)
                     .into(binding!!.coverImage)
+                updateBackgroundGradientFromUrl(newCoverUrl)
             }
         } else {
             lastNowPlayingCoverUrl = null
             binding!!.coverImage.setImageResource(R.drawable.baseline_album_24)
+            updateBackgroundGradientFromUrl(null)
         }
         val p = MusicPlayerManager.player ?: return
         if (p.duration > 0) {

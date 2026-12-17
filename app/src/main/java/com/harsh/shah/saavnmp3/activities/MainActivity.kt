@@ -176,13 +176,6 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        binding!!.recentlyPlayedRecyclerView.setLayoutManager(
-            LinearLayoutManager(
-                this,
-                LinearLayoutManager.HORIZONTAL,
-                false
-            )
-        )
         binding!!.recommendedRecyclerView.setLayoutManager(
             LinearLayoutManager(
                 this,
@@ -192,7 +185,6 @@ class MainActivity : AppCompatActivity() {
         )
 
         // Snap helpers — smooth magnetic scroll on all horizontal lists
-        binding!!.recentlyPlayedRecyclerView.attachSnapHelper()
         binding!!.recommendedRecyclerView.attachSnapHelper()
         binding!!.trendingRecyclerView.attachSnapHelper()
         binding!!.chartsRecyclerView.attachSnapHelper()
@@ -201,12 +193,6 @@ class MainActivity : AppCompatActivity() {
         binding!!.popularAlbumsRecyclerView.attachSnapHelper()
         binding!!.savedRecyclerView.attachSnapHelper()
 
-        binding!!.recentlyPlayedRecyclerView.let {
-            OverScrollDecoratorHelper.setUpOverScroll(
-                it,
-                OverScrollDecoratorHelper.ORIENTATION_HORIZONTAL
-            )
-        }
         binding!!.recommendedRecyclerView.let {
             OverScrollDecoratorHelper.setUpOverScroll(
                 it,
@@ -424,7 +410,6 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         NetworkChangeReceiver.registerReceiver(this, networkChangeReceiver)
         showSavedLibrariesData()
-        showRecentlyPlayedData()
         showRecommendedData()
         MiniPlayerHelper.onActivityResume(this)
 
@@ -482,7 +467,6 @@ class MainActivity : AppCompatActivity() {
         playlists.clear()
         trendingSongs.clear()
         charts.clear()
-        showRecentlyPlayedData()
         showRecommendedData()
         showTrendingData()
         showChartsData()
@@ -844,20 +828,6 @@ class MainActivity : AppCompatActivity() {
             )
         )
         binding!!.playlistRecyclerView.setAdapter(ActivityMainPlaylistAdapter(dataShimmer))
-    }
-
-    private fun showRecentlyPlayedData() {
-        val prefs = SharedPreferenceManager.getInstance(this)
-        val recentList = prefs.getRecentlyPlayed()
-        if (recentList.isEmpty()) {
-            binding?.recentlyPlayedSection?.visibility = View.GONE
-        } else {
-            binding?.recentlyPlayedSection?.visibility = View.VISIBLE
-            val items = recentList.map { song ->
-                AlbumItem(song.title ?: "", song.description ?: "", song.image ?: "", song.id)
-            }
-            binding?.recentlyPlayedRecyclerView?.adapter = ActivityMainPopularSongs(items.toMutableList())
-        }
     }
 
     private fun showRecommendedData() {

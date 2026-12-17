@@ -42,7 +42,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/_8sdp"
         android:hint="Backup server URL (optional)"
-        app:helperText="A second instance to use if the primary goes down.">
+        app:helperText="Default: https://melotune-1.harshbits.com/api/">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/backup_url_input"

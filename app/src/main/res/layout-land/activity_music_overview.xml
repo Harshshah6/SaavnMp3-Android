@@ -6,6 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:background="?attr/colorSurface"
     tools:context=".activities.MusicOverviewActivity">
 
@@ -16,6 +18,8 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:paddingHorizontal="@dimen/_12sdp"
         android:paddingVertical="@dimen/_6sdp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -159,6 +163,8 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:scrollbars="none"
         android:overScrollMode="never"
         app:layout_constraintStart_toEndOf="@id/guideline_vertical_50"
@@ -170,6 +176,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:paddingHorizontal="@dimen/_16sdp"
             android:paddingVertical="@dimen/_8sdp">
 
@@ -177,6 +185,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 app:layout_constrainedWidth="true"
                 app:layout_constraintWidth_max="520dp"
                 app:layout_constraintStart_toStartOf="parent"
@@ -288,7 +298,10 @@
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_8sdp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingVertical="@dimen/_6sdp"
+                    android:layout_marginTop="@dimen/_4sdp"
                     android:layout_marginBottom="@dimen/_4sdp">
 
                     <!-- Shuffle Button -->

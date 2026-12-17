@@ -43,17 +43,10 @@ class SettingsActivity : AppCompatActivity() {
             SharedPreferenceManager.getInstance(this)
 
         // Initialize switch states before listeners
-        binding!!.downloadOverCellular.setChecked(settingsSharedPrefManager.downloadOverCellular)
         binding!!.highQualityTrack.setChecked(settingsSharedPrefManager.highQualityTrack)
         binding!!.storeInCache.setChecked(settingsSharedPrefManager.storeInCache)
-        binding!!.explicit.setChecked(settingsSharedPrefManager.explicit)
         binding!!.playInBackground?.setChecked(settingsSharedPrefManager.playInBackground)
 
-        binding!!.downloadOverCellular.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.downloadOverCellular = isChecked
-            }
-        })
         binding!!.highQualityTrack.setOnCheckChangeListener(object : OnCheckChangeListener {
             override fun onCheckChanged(isChecked: Boolean) {
                 settingsSharedPrefManager.highQualityTrack = isChecked
@@ -64,11 +57,6 @@ class SettingsActivity : AppCompatActivity() {
         binding!!.storeInCache.setOnCheckChangeListener(object : OnCheckChangeListener {
             override fun onCheckChanged(isChecked: Boolean) {
                 settingsSharedPrefManager.storeInCache = isChecked
-            }
-        })
-        binding!!.explicit.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.explicit = isChecked
             }
         })
         binding!!.playInBackground?.setOnCheckChangeListener(object : OnCheckChangeListener {
@@ -329,7 +317,7 @@ class SettingsActivity : AppCompatActivity() {
 
         dialogBinding.resetServerButton.setOnClickListener {
             dialogBinding.primaryUrlInput.setText(ServerConfig.DEFAULT_BASE_URL)
-            dialogBinding.backupUrlInput.setText("")
+            dialogBinding.backupUrlInput.setText(ServerConfig.DEFAULT_BACKUP_BASE_URL)
             dialogBinding.autoFailoverSwitch.isChecked = true
             dialogBinding.primaryUrlLayout.error = null
             dialogBinding.backupUrlLayout.error = null
@@ -431,10 +419,8 @@ class SettingsActivity : AppCompatActivity() {
         var sharedPreferences: SharedPreferences = context.getSharedPreferences("settings", MODE_PRIVATE)
 
         var downloadOverCellular: Boolean
-            get() = sharedPreferences.getBoolean("download_over_cellular", true)
-            set(value) {
-                sharedPreferences.edit { putBoolean("download_over_cellular", value) }
-            }
+            get() = true
+            set(_) {}
 
         var highQualityTrack: Boolean
             get() = sharedPreferences.getBoolean("high_quality_track", true)
@@ -449,10 +435,8 @@ class SettingsActivity : AppCompatActivity() {
             }
 
         var explicit: Boolean
-            get() = sharedPreferences.getBoolean("explicit", true)
-            set(value) {
-                sharedPreferences.edit { putBoolean("explicit", value) }
-            }
+            get() = true
+            set(_) {}
 
         var playInBackground: Boolean
             get() = sharedPreferences.getBoolean("play_in_background", true)

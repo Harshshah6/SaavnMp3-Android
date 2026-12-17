@@ -304,22 +304,6 @@
                         app:textOn="Music playback continues in background." />
 
                     <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
-                        android:id="@+id/download_over_cellular"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:textHead="Downloads over Cellular"
-                        app:textOff="Download starts or continues only on Wi-Fi."
-                        app:textOn="Download tracks on both Wi-Fi and cellular networks." />
-
-                    <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
-                        android:id="@+id/explicit"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:textHead="Allow Explicit Content"
-                        app:textOff="Filter out tracks marked with explicit (18+) label."
-                        app:textOn="Explicit content is playable and listed." />
-
-                    <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
                         android:id="@+id/autoplay_switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

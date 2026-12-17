@@ -341,38 +341,6 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/recently_played_section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_12sdp"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/trending_section">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:includeFontPadding="false"
-                        android:text="Recently Played"
-                        android:textColor="@color/textMain"
-                        android:textSize="@dimen/_16ssp" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/recently_played_recycler_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/_6sdp"
-                        android:orientation="horizontal"
-                        android:scrollbars="none"
-                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                        tools:listitem="@layout/activity_main_songs_item" />
-                </LinearLayout>
-
-                <LinearLayout
                     android:id="@+id/recommended_for_you_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -382,7 +350,7 @@
                     tools:visibility="visible"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/recently_played_section">
+                    app:layout_constraintTop_toBottomOf="@id/trending_section">
 
                     <TextView
                         android:id="@+id/recommended_title"

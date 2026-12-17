@@ -394,58 +394,6 @@
 
                 </LinearLayout>
 
-                <!-- Recently Played Section -->
-                <LinearLayout
-                    android:id="@+id/recently_played_section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingTop="@dimen/_12sdp"
-                    android:visibility="gone"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/trending_section">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="@dimen/_12sdp"
-                        android:layout_marginBottom="@dimen/_8sdp">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/avenir_next_bold"
-                            android:includeFontPadding="false"
-                            android:text="Recently Played"
-                            android:textColor="@color/textMain"
-                            android:textSize="@dimen/_16ssp" />
-
-                        <ImageView
-                            android:layout_width="@dimen/_18sdp"
-                            android:layout_height="@dimen/_18sdp"
-                            android:src="@drawable/ic_history"
-                            app:tint="@color/textSec"
-                            android:contentDescription="Recently Played" />
-
-                    </LinearLayout>
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/recently_played_recycler_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:clipToPadding="false"
-                        android:paddingHorizontal="@dimen/_8sdp"
-                        android:scrollbars="none"
-                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                        tools:itemCount="5"
-                        tools:listitem="@layout/activity_main_songs_item" />
-
-                </LinearLayout>
-
                 <!-- Recommended For You Section -->
                 <LinearLayout
                     android:id="@+id/recommended_for_you_section"
@@ -454,7 +402,7 @@
                     android:layout_marginTop="@dimen/_14sdp"
                     android:orientation="vertical"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/recently_played_section">
+                    app:layout_constraintTop_toBottomOf="@id/trending_section">
 
                     <LinearLayout
                         android:layout_width="match_parent"

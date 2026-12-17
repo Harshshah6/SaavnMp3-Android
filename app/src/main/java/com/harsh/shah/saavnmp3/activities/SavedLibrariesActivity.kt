@@ -1,18 +1,20 @@
 package com.harsh.shah.saavnmp3.activities
 
 import android.annotation.SuppressLint
-import android.os.Bundle
-import android.util.Log
-import android.view.View
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
+import android.os.Bundle
+import android.provider.OpenableColumns
+import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -22,29 +24,35 @@ import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
 import com.harsh.shah.saavnmp3.adapters.HorizontalSongsRowAdapter
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
 import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
-import com.harsh.shah.saavnmp3.model.AlbumItem
 import com.harsh.shah.saavnmp3.databinding.ActivitySavedLibrariesBinding
 import com.harsh.shah.saavnmp3.databinding.AddNewLibraryBottomSheetBinding
+import com.harsh.shah.saavnmp3.databinding.ImportPlaylistBottomSheetBinding
+import com.harsh.shah.saavnmp3.model.AlbumItem
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries
 import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
+import com.harsh.shah.saavnmp3.utils.ExternalPlaylistFetcher
+import com.harsh.shah.saavnmp3.utils.ExternalPlaylistParser
+import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
+import com.harsh.shah.saavnmp3.utils.PlaylistTrackMatcher
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
+import com.harsh.shah.saavnmp3.utils.ThemeManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.applySectionSpanSizes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.everything.android.ui.overscroll.OverScrollDecoratorHelper
-import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
-import com.harsh.shah.saavnmp3.utils.ThemeManager
-import com.harsh.shah.saavnmp3.utils.attachSnapHelper
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
 
 class SavedLibrariesActivity : AppCompatActivity() {
     var binding: ActivitySavedLibrariesBinding? = null
     var savedLibraries: SavedLibraries? = null
+    private var activeImportDialog: BottomSheetDialog? = null
+    private var activeImportBinding: ImportPlaylistBottomSheetBinding? = null
+    private var activeImportJob: Job? = null
 
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -83,50 +91,14 @@ class SavedLibrariesActivity : AppCompatActivity() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            try {
-                contentResolver.openInputStream(uri)?.use { inputStream ->
-                    val reader = BufferedReader(InputStreamReader(inputStream))
-                    val stringBuilder = StringBuilder()
-                    var line: String?
-                    while (reader.readLine().also { line = it } != null) {
-                        stringBuilder.append(line)
-                    }
-                    val importJson = stringBuilder.toString()
-                    val gson = com.google.gson.Gson()
-                    val type = object : com.google.gson.reflect.TypeToken<HashMap<String, Any?>>() {}.type
-                    val importMap = gson.fromJson<HashMap<String, Any?>>(importJson, type)
-
-                    val savedLibrariesJson = gson.toJson(importMap["saved_libraries"])
-                    val importedSavedLibraries = gson.fromJson(savedLibrariesJson, SavedLibraries::class.java)
-
-                    val detailsJson = gson.toJson(importMap["libraries_details"])
-                    val importedDetails = gson.fromJson<HashMap<String, String>>(detailsJson, object : com.google.gson.reflect.TypeToken<HashMap<String, String>>() {}.type)
-
-                    val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
-                    val currentSavedLibraries = sharedPreferenceManager.savedLibrariesData ?: SavedLibraries(ArrayList())
-                    val currentLists = currentSavedLibraries.lists ?: ArrayList()
-
-                    importedSavedLibraries?.lists?.forEach { importedLib ->
-                        if (importedLib != null && importedLib.id != null) {
-                            if (currentLists.none { it?.id == importedLib.id }) {
-                                currentLists.add(importedLib)
-                            }
-                            val detailJson = importedDetails?.get(importedLib.id)
-                            if (!detailJson.isNullOrEmpty()) {
-                                sharedPreferenceManager.putJson(importedLib.id, detailJson)
-                            }
-                        }
-                    }
-
-                    sharedPreferenceManager.savedLibrariesData = SavedLibraries(currentLists)
-                    showData(sharedPreferenceManager)
-                    Snackbar.make(binding!!.getRoot(), "Library imported successfully", Snackbar.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Log.e("SavedLibrariesActivity", "Import failed", e)
-                Snackbar.make(binding!!.getRoot(), "Import failed: ${e.message}", Snackbar.LENGTH_SHORT).show()
-            }
+            handlePickedImportFile(uri)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShareIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -153,6 +125,10 @@ class SavedLibrariesActivity : AppCompatActivity() {
                 AddNewLibraryBottomSheetBinding.inflate(layoutInflater)
             val bottomSheetDialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
             bottomSheetDialog.setContentView(addNewLibraryBottomSheetBinding.getRoot())
+            addNewLibraryBottomSheetBinding.btnOpenImport.setOnClickListener {
+                bottomSheetDialog.dismiss()
+                showImportPlaylistSheet()
+            }
             addNewLibraryBottomSheetBinding.cancel.setOnClickListener {
                 bottomSheetDialog.dismiss()
             }
@@ -194,7 +170,7 @@ class SavedLibrariesActivity : AppCompatActivity() {
         })
 
         binding?.importLibrary?.setOnClickListener {
-            importLauncher.launch(arrayOf("application/json"))
+            showImportPlaylistSheet()
         }
 
         binding?.exportLibrary?.setOnClickListener {
@@ -202,6 +178,318 @@ class SavedLibrariesActivity : AppCompatActivity() {
         }
 
         showData()
+        handleIncomingShareIntent(intent)
+    }
+
+    private fun handleIncomingShareIntent(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_SEND) return
+        val sharedText = incoming.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        if (sharedText.isBlank()) return
+        incoming.removeExtra(Intent.EXTRA_TEXT)
+        binding?.root?.post {
+            showImportPlaylistSheet(prefillInput = sharedText)
+        }
+    }
+
+    private fun showImportPlaylistSheet(prefillInput: String? = null) {
+        if (isFinishing || isDestroyed) return
+        activeImportDialog?.dismiss()
+
+        val sheetBinding = ImportPlaylistBottomSheetBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
+        dialog.setContentView(sheetBinding.root)
+        activeImportDialog = dialog
+        activeImportBinding = sheetBinding
+
+        if (!prefillInput.isNullOrBlank()) {
+            sheetBinding.sourceInput.setText(prefillInput)
+        }
+
+        sheetBinding.btnPaste.setOnClickListener {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+            val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+            if (clipText.isNotEmpty()) {
+                sheetBinding.sourceInput.setText(clipText)
+                sheetBinding.sourceInputLayout.error = null
+            } else {
+                Toast.makeText(this, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        sheetBinding.btnPickFile.setOnClickListener {
+            importLauncher.launch(
+                arrayOf(
+                    "text/csv",
+                    "text/comma-separated-values",
+                    "text/plain",
+                    "application/json",
+                    "audio/x-mpegurl",
+                    "*/*"
+                )
+            )
+        }
+
+        sheetBinding.btnCancel.setOnClickListener {
+            activeImportJob?.cancel()
+            dialog.dismiss()
+        }
+
+        dialog.setOnDismissListener {
+            activeImportJob?.cancel()
+            activeImportJob = null
+            if (activeImportDialog == dialog) {
+                activeImportDialog = null
+                activeImportBinding = null
+            }
+        }
+
+        sheetBinding.btnImport.setOnClickListener {
+            val rawInput = sheetBinding.sourceInput.text?.toString()?.trim().orEmpty()
+            if (rawInput.isEmpty()) {
+                sheetBinding.sourceInputLayout.error = "Paste a playlist URL or song list"
+                return@setOnClickListener
+            }
+            sheetBinding.sourceInputLayout.error = null
+            val customName = sheetBinding.playlistNameInput.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            startImportFlow(
+                sheetBinding = sheetBinding,
+                dialog = dialog,
+                customName = customName
+            ) {
+                val url = ExternalPlaylistParser.extractFirstHttpUrl(rawInput)
+                if (url != null) {
+                    ExternalPlaylistFetcher.fetchFromUrl(url)
+                } else {
+                    ExternalPlaylistParser.parseStructuredTextOrCsv(rawInput, customName)
+                        ?: throw IllegalArgumentException(
+                            "Could not parse tracks from the pasted text. Try 'Song Name - Artist Name' on each line or a CSV export."
+                        )
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun handlePickedImportFile(uri: Uri) {
+        lifecycleScope.launch {
+            val (displayName, content) = withContext(Dispatchers.IO) {
+                val name = resolveFileDisplayName(uri)
+                val body = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                name to body
+            }
+            if (content.isBlank()) {
+                Toast.makeText(this@SavedLibrariesActivity, "Selected file is empty", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+
+            if (tryImportMelotuneBackupJson(content)) {
+                activeImportDialog?.dismiss()
+                return@launch
+            }
+
+            val suggestedTitle = displayName?.substringBeforeLast('.')?.takeIf { it.isNotBlank() }
+            val sheetBinding = activeImportBinding
+            val dialog = activeImportDialog
+            if (sheetBinding == null || dialog == null || !dialog.isShowing) {
+                showImportPlaylistSheet()
+            }
+            val targetBinding = activeImportBinding ?: return@launch
+            val targetDialog = activeImportDialog ?: return@launch
+            val customName = targetBinding.playlistNameInput.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                ?: suggestedTitle
+            if (targetBinding.playlistNameInput.text.isNullOrBlank() && !suggestedTitle.isNullOrBlank()) {
+                targetBinding.playlistNameInput.setText(suggestedTitle)
+            }
+
+            startImportFlow(
+                sheetBinding = targetBinding,
+                dialog = targetDialog,
+                customName = customName
+            ) {
+                ExternalPlaylistParser.parseStructuredTextOrCsv(content, suggestedTitle)
+                    ?: throw IllegalArgumentException(
+                        "Unsupported file format. Choose a CSV (Spotify Exportify/TuneMyMusic/Soundiiz), M3U, TXT track list, or Melotune JSON backup."
+                    )
+            }
+        }
+    }
+
+    private fun tryImportMelotuneBackupJson(rawText: String): Boolean {
+        val trimmed = rawText.trim()
+        if (!trimmed.startsWith("{") || !trimmed.contains("\"saved_libraries\"")) {
+            return false
+        }
+        return runCatching {
+            val gson = com.google.gson.Gson()
+            val type = object : com.google.gson.reflect.TypeToken<HashMap<String, Any?>>() {}.type
+            val importMap = gson.fromJson<HashMap<String, Any?>>(trimmed, type) ?: return false
+            if (!importMap.containsKey("saved_libraries")) return false
+
+            val savedLibrariesJson = gson.toJson(importMap["saved_libraries"])
+            val importedSavedLibraries = gson.fromJson(savedLibrariesJson, SavedLibraries::class.java)
+            val detailsJson = gson.toJson(importMap["libraries_details"])
+            val importedDetails = gson.fromJson<HashMap<String, String>>(
+                detailsJson,
+                object : com.google.gson.reflect.TypeToken<HashMap<String, String>>() {}.type
+            )
+
+            val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
+            val currentSavedLibraries = sharedPreferenceManager.savedLibrariesData ?: SavedLibraries(ArrayList())
+            val currentLists = currentSavedLibraries.lists ?: ArrayList()
+
+            importedSavedLibraries?.lists?.forEach { importedLib ->
+                if (importedLib != null && importedLib.id != null) {
+                    if (currentLists.none { it?.id == importedLib.id }) {
+                        currentLists.add(importedLib)
+                    }
+                    val detailJson = importedDetails?.get(importedLib.id)
+                    if (!detailJson.isNullOrEmpty()) {
+                        sharedPreferenceManager.putJson(importedLib.id, detailJson)
+                    }
+                }
+            }
+
+            sharedPreferenceManager.savedLibrariesData = SavedLibraries(currentLists)
+            showData(sharedPreferenceManager)
+            Snackbar.make(binding!!.getRoot(), "Library backup imported", Snackbar.LENGTH_SHORT).show()
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun startImportFlow(
+        sheetBinding: ImportPlaylistBottomSheetBinding,
+        dialog: BottomSheetDialog,
+        customName: String?,
+        extractPlaylist: suspend () -> ExternalPlaylistParser.ParsedExternalPlaylist
+    ) {
+        if (activeImportJob?.isActive == true) return
+
+        fun setLoadingUi(loading: Boolean) {
+            sheetBinding.progressContainer.visibility = if (loading) View.VISIBLE else View.GONE
+            sheetBinding.btnImport.isEnabled = !loading
+            sheetBinding.btnPickFile.isEnabled = !loading
+            sheetBinding.btnPaste.isEnabled = !loading
+            sheetBinding.sourceInput.isEnabled = !loading
+            sheetBinding.playlistNameInput.isEnabled = !loading
+            dialog.setCancelable(!loading)
+        }
+
+        setLoadingUi(true)
+        sheetBinding.importProgressBar.isIndeterminate = true
+        sheetBinding.importStatusText.text = "Reading playlist tracks..."
+
+        activeImportJob = lifecycleScope.launch {
+            try {
+                val parsed = extractPlaylist()
+                if (parsed.tracks.isEmpty()) {
+                    throw IllegalStateException("No tracks were found in this playlist.")
+                }
+
+                sheetBinding.importProgressBar.isIndeterminate = false
+                sheetBinding.importProgressBar.max = parsed.tracks.size
+                sheetBinding.importProgressBar.progress = 0
+                sheetBinding.importStatusText.text =
+                    "Found ${parsed.tracks.size} tracks from ${parsed.source.label}. Matching..."
+
+                val matchResult = PlaylistTrackMatcher.matchTracks(
+                    this@SavedLibrariesActivity,
+                    parsed.tracks
+                ) { progress ->
+                    sheetBinding.importProgressBar.progress = progress.processed
+                    sheetBinding.importStatusText.text =
+                        "Matching ${progress.processed} / ${progress.total} (${progress.matched} matched) • ${progress.currentTrack}"
+                }
+
+                if (matchResult.matchedSongs.isEmpty()) {
+                    setLoadingUi(false)
+                    MaterialAlertDialogBuilder(this@SavedLibrariesActivity)
+                        .setTitle("No Matches Found")
+                        .setMessage("Found ${parsed.tracks.size} tracks, but none matched tracks in the catalog. Check your internet connection or try editing the track names.")
+                        .setPositiveButton("OK", null)
+                        .show()
+                    return@launch
+                }
+
+                val finalName = customName ?: parsed.title.ifBlank { "Imported Playlist" }
+                val coverUrl = parsed.coverUrl?.takeIf { it.isNotBlank() }
+                    ?: matchResult.matchedSongs.firstOrNull { !it.image.isNullOrBlank() }?.image
+                    ?: ""
+                val libraryId = "#${System.currentTimeMillis()}"
+                val newLibrary = Library(
+                    libraryId,
+                    true,
+                    false,
+                    finalName,
+                    coverUrl,
+                    "Imported from ${parsed.source.label} • ${matchResult.matchedSongs.size} songs",
+                    matchResult.matchedSongs.toMutableList<Library.Songs?>()
+                )
+
+                val prefs = SharedPreferenceManager.getInstance(this@SavedLibrariesActivity)
+                prefs.addLibraryToSavedLibraries(newLibrary)
+                prefs.setSavedLibraryDataById(libraryId, newLibrary)
+
+                dialog.dismiss()
+                showData(prefs)
+                showImportSummaryDialog(finalName, parsed.source.label, parsed.tracks.size, matchResult)
+            } catch (_: CancellationException) {
+                setLoadingUi(false)
+            } catch (e: Exception) {
+                Log.w("SavedLibrariesActivity", "External playlist import failed", e)
+                setLoadingUi(false)
+                MaterialAlertDialogBuilder(this@SavedLibrariesActivity)
+                    .setTitle("Could Not Import Playlist")
+                    .setMessage(e.message ?: "Unable to import this playlist.")
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun showImportSummaryDialog(
+        playlistName: String,
+        sourceLabel: String,
+        totalExtracted: Int,
+        result: PlaylistTrackMatcher.MatchResult
+    ) {
+        if (result.unmatchedTracks.isEmpty()) {
+            Snackbar.make(
+                binding!!.getRoot(),
+                "Imported \"$playlistName\" (${result.matchedSongs.size} songs)",
+                Snackbar.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val skippedPreview = result.unmatchedTracks.take(8).joinToString("\n") { seed ->
+            if (seed.artist.isNotBlank()) "• ${seed.title} — ${seed.artist}" else "• ${seed.title}"
+        }
+        val extraCount = (result.unmatchedTracks.size - 8).coerceAtLeast(0)
+        val message = buildString {
+            append("Imported ${result.matchedSongs.size} of $totalExtracted tracks from $sourceLabel into \"$playlistName\".\n\n")
+            append("Couldn't find (${result.unmatchedTracks.size}):\n")
+            append(skippedPreview)
+            if (extraCount > 0) append("\n...and $extraCount more")
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Playlist Imported")
+            .setMessage(message)
+            .setPositiveButton("Done", null)
+            .show()
+    }
+
+    private fun resolveFileDisplayName(uri: Uri): String? {
+        return runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cursor.getString(idx) else null
+                    } else null
+                }
+        }.getOrNull()
     }
 
     private fun formatMillis(millis: Long): String {

@@ -17,21 +17,37 @@ import androidx.core.net.toUri
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import android.widget.Toast
 
-class SavedLibrariesAdapter(private val data: MutableList<Library?>) :
-    RecyclerView.Adapter<SavedLibrariesAdapter.ViewHolder>() {
+class SavedLibrariesAdapter(
+    private val data: MutableList<Library?>,
+    private val isBoxLayout: Boolean = false
+) : RecyclerView.Adapter<SavedLibrariesAdapter.ViewHolder>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val _v = View.inflate(parent.context, R.layout.activity_list_song_item, null)
-        _v.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        return ViewHolder(_v)
+        val layoutRes = if (isBoxLayout) R.layout.activity_main_songs_item else R.layout.activity_list_song_item
+        val _v = View.inflate(parent.context, layoutRes, null)
+        _v.layoutParams = if (isBoxLayout) {
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        } else {
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        return ViewHolder(_v, isBoxLayout)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val library = data[position]!!
         holder.title.text = library.name
         holder.artist.text = library.description
+        holder.title.isSelected = true
+        holder.artist.isSelected = true
+
+        if (isBoxLayout && com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
+        }
 
         // Use first song's image if library cover is blank
         val coverUrl = library.image?.takeIf { it.isNotBlank() }
@@ -104,9 +120,9 @@ class SavedLibrariesAdapter(private val data: MutableList<Library?>) :
         return data.size
     }
 
-    class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class ViewHolder(itemView: View, isBoxLayout: Boolean) : RecyclerView.ViewHolder(itemView) {
         val coverImage: ImageView? = itemView.findViewById(R.id.coverImage)
-        val title: TextView = itemView.findViewById(R.id.title)
-        val artist: TextView = itemView.findViewById(R.id.artist)
+        val title: TextView = itemView.findViewById(if (isBoxLayout) R.id.albumTitle else R.id.title)
+        val artist: TextView = itemView.findViewById(if (isBoxLayout) R.id.albumSubTitle else R.id.artist)
     }
 }

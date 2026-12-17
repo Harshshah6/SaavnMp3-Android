@@ -544,19 +544,27 @@ class SavedLibrariesActivity : AppCompatActivity() {
             val recentSongs = sharedPreferenceManager.getRecentlyPlayed()
             val adapters = mutableListOf<RecyclerView.Adapter<out RecyclerView.ViewHolder>>()
 
-            if (libraryList.isNotEmpty()) {
+            val (likedPlaylists, nonLikedPlaylists) = libraryList
+                .filterNotNull()
+                .partition { SharedPreferenceManager.isLikedSongsLibrary(it) }
+
+            if (nonLikedPlaylists.isNotEmpty() || downloadedCollections.isNotEmpty() || likedPlaylists.isNotEmpty()) {
                 adapters.add(SectionHeaderAdapter("Your Playlists"))
-                adapters.add(SavedLibrariesAdapter(libraryList))
-            }
-            if (downloadedCollections.isNotEmpty()) {
-                adapters.add(SectionHeaderAdapter("Downloaded"))
-                adapters.add(
-                    DownloadedCollectionAdapter(
-                        downloadedCollections,
-                        onOpen = { openDownloadedCollection(it) },
-                        onDelete = { confirmDeleteDownloadedCollection(it) }
+                if (nonLikedPlaylists.isNotEmpty()) {
+                    adapters.add(SavedLibrariesAdapter(nonLikedPlaylists.toMutableList()))
+                }
+                if (downloadedCollections.isNotEmpty()) {
+                    adapters.add(
+                        DownloadedCollectionAdapter(
+                            downloadedCollections,
+                            onOpen = { openDownloadedCollection(it) },
+                            onDelete = { confirmDeleteDownloadedCollection(it) }
+                        )
                     )
-                )
+                }
+                if (likedPlaylists.isNotEmpty()) {
+                    adapters.add(SavedLibrariesAdapter(likedPlaylists.toMutableList()))
+                }
             }
             if (recentSongs.isNotEmpty()) {
                 val recentItems = recentSongs.map<SavedLibraries.Library.Songs, AlbumItem?> { song ->

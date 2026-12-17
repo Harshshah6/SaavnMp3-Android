@@ -298,6 +298,9 @@ class SharedPreferenceManager private constructor(context: Context) {
             // if SavedLibraries has a setter, ideally set here; we assume lists() returns modifiable list
         }
         list.add(library)
+        val sorted = sortLibrariesLikedLast(list)
+        list.clear()
+        list.addAll(sorted)
         // reserialize full object
         this.savedLibrariesData = savedLibraries
     }
@@ -395,7 +398,7 @@ class SharedPreferenceManager private constructor(context: Context) {
     private fun syncLikedSongsToLibrary(likedSongs: List<SavedLibraries.Library.Songs>) {
         val savedLibraries = this.savedLibrariesData ?: SavedLibraries(ArrayList())
         val lists = savedLibraries.lists ?: ArrayList()
-        val likedLibId = "user_liked_songs_library"
+        val likedLibId = LIKED_SONGS_LIBRARY_ID
         val existingIndex = lists.indexOfFirst { it?.id == likedLibId }
 
         val coverImage = likedSongs.firstOrNull()?.image ?: ""
@@ -410,9 +413,10 @@ class SharedPreferenceManager private constructor(context: Context) {
         )
 
         if (existingIndex >= 0) {
-            lists[existingIndex] = likedLibrary
+            lists.removeAt(existingIndex)
+            lists.add(likedLibrary)
         } else if (likedSongs.isNotEmpty()) {
-            lists.add(0, likedLibrary)
+            lists.add(likedLibrary)
         }
         this.savedLibrariesData = savedLibraries
         setSavedLibraryDataById(likedLibId, likedLibrary)
@@ -564,10 +568,21 @@ class SharedPreferenceManager private constructor(context: Context) {
         private const val OLD_PREFS_NAME = "cache"
 
         private const val KEY_LIKED_SONGS = "user_liked_songs"
+        const val LIKED_SONGS_LIBRARY_ID = "user_liked_songs_library"
         private const val KEY_RECENTLY_PLAYED = "user_recently_played_songs"
         private const val KEY_AUTOPLAY = "autoplay_recommendations"
         private const val KEY_LAST_ARTIST_ID = "last_played_artist_id"
         private const val KEY_LAST_ARTIST_NAME = "last_played_artist_name"
+
+        fun isLikedSongsLibrary(library: Library?): Boolean =
+            library?.id == LIKED_SONGS_LIBRARY_ID
+
+        /** Orders playlists so Liked Songs always appears at the end. */
+        fun sortLibrariesLikedLast(lists: List<Library?>?): MutableList<Library?> {
+            val nonNull = lists?.filterNotNull().orEmpty()
+            val (liked, others) = nonNull.partition { isLikedSongsLibrary(it) }
+            return (others + liked).toMutableList()
+        }
 
         fun getInstance(context: Context): SharedPreferenceManager {
             if (instance == null) instance = SharedPreferenceManager(context)

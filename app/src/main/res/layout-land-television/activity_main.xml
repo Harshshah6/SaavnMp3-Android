@@ -409,13 +409,46 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/saved_libraries_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/tv_section_spacing"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/recommended_for_you_section">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/tv_row_spacing"
+                        android:fontFamily="@font/avenir_next_bold"
+                        android:includeFontPadding="false"
+                        android:text="Your Playlists"
+                        android:textColor="@color/textMain"
+                        android:textSize="@dimen/tv_section_title_size" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/saved_recycler_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:clipToPadding="false"
+                        android:scrollbars="none"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                        tools:itemCount="5"
+                        tools:listitem="@layout/activity_main_songs_item" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/__popular_songs_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/tv_section_spacing"
                     android:orientation="vertical"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/recommended_for_you_section">
+                    app:layout_constraintTop_toBottomOf="@id/saved_libraries_section">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -505,45 +538,13 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/saved_libraries_section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/tv_section_spacing"
-                    android:orientation="vertical"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/__popular_albums_section">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/tv_row_spacing"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:includeFontPadding="false"
-                        android:text="Saved Libraries"
-                        android:textColor="@color/textMain"
-                        android:textSize="@dimen/tv_section_title_size" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/saved_recycler_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:clipToPadding="false"
-                        android:scrollbars="none"
-                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                        tools:itemCount="5"
-                        tools:listitem="@layout/activity_main_songs_item" />
-
-                </LinearLayout>
-
-                <LinearLayout
                     android:id="@+id/__popular_playlists_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/tv_section_spacing"
                     android:orientation="vertical"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/saved_libraries_section">
+                    app:layout_constraintTop_toBottomOf="@id/__popular_albums_section">
 
                     <TextView
                         android:layout_width="wrap_content"

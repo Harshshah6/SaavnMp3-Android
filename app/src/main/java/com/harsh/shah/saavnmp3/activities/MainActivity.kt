@@ -315,14 +315,17 @@ class MainActivity : AppCompatActivity() {
     private fun showSavedLibrariesData() {
         val savedLibraries =
             SharedPreferenceManager.getInstance(this).savedLibrariesData
-        binding!!.savedLibrariesSection.visibility =
-            if (savedLibraries != null && !(savedLibraries.lists?.isEmpty()
-                    ?: true)
-            ) View.VISIBLE else View.GONE
-        if (savedLibraries != null) binding!!.savedRecyclerView.setAdapter(
-            SavedLibrariesAdapter(
-                savedLibraries.lists ?: mutableListOf()
-            )
+        val allLists = savedLibraries?.lists?.filterNotNull().orEmpty()
+        val hasCustomOrOtherPlaylist = allLists.any { !SharedPreferenceManager.isLikedSongsLibrary(it) }
+        if (!hasCustomOrOtherPlaylist) {
+            binding!!.savedLibrariesSection.visibility = View.GONE
+            binding!!.savedRecyclerView.adapter = null
+            return
+        }
+        val ordered = SharedPreferenceManager.sortLibrariesLikedLast(allLists)
+        binding!!.savedLibrariesSection.visibility = View.VISIBLE
+        binding!!.savedRecyclerView.setAdapter(
+            SavedLibrariesAdapter(ordered, isBoxLayout = true)
         )
     }
 

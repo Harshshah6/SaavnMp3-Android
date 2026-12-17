@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     tools:context=".activities.SavedLibrariesActivity"
     android:fitsSystemWindows="true"
-    android:background="@color/background">
+    android:background="?attr/colorSurface">
 
     <LinearLayout
         android:id="@+id/toolbar"
@@ -18,77 +18,75 @@
         app:layout_constraintTop_toTopOf="parent"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="@dimen/_8sdp">
+        android:paddingHorizontal="@dimen/_10sdp"
+        android:paddingVertical="@dimen/_6sdp">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="@dimen/_35sdp"
-            android:layout_height="@dimen/_35sdp"
-            app:cardBackgroundColor="#0D000000"
-            app:cardCornerRadius="999dp"
-            app:strokeWidth="0dp"
-            android:onClick="backPress">
-
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="@dimen/_8sdp"
-                android:src="@drawable/round_arrow_back_24"
-                android:contentDescription="back" />
-        </com.google.android.material.card.MaterialCardView>
+        <ImageView
+            android:layout_width="@dimen/_26sdp"
+            android:layout_height="@dimen/_26sdp"
+            android:padding="@dimen/_5sdp"
+            android:onClick="backPress"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/actionBarItemBackground"
+            android:src="@drawable/round_arrow_back_24"
+            app:tint="@color/textMain"
+            android:contentDescription="Back" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_12sdp"
+            android:layout_marginHorizontal="@dimen/_8sdp"
             android:text="Your Library"
-            android:textSize="@dimen/_18ssp"
+            android:textSize="@dimen/_16ssp"
             android:fontFamily="@font/avenir_next_bold"
             android:textColor="@color/textMain"
             android:layout_weight="1" />
 
-        <ImageView
-            android:contentDescription="Import library"
-            android:id="@+id/importLibrary"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:layout_marginEnd="@dimen/_4sdp"
-            android:src="@drawable/ic_import"
-            android:padding="@dimen/_6sdp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/textMain"
-            tools:ignore="HardcodedText" />
-
-        <ImageView
-            android:contentDescription="Export library"
-            android:id="@+id/exportLibrary"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:layout_marginEnd="@dimen/_4sdp"
-            android:src="@drawable/ic_export"
-            android:padding="@dimen/_6sdp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/textMain"
-            tools:ignore="HardcodedText" />
-
-        <com.google.android.material.card.MaterialCardView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/addNewLibrary"
-            android:layout_width="@dimen/_35sdp"
-            android:layout_height="@dimen/_35sdp"
-            app:cardBackgroundColor="@color/spotify_green"
-            app:cardCornerRadius="@dimen/_8sdp"
-            app:cardElevation="@dimen/_2sdp">
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="36dp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:text="New Playlist"
+            android:textSize="@dimen/_10ssp"
+            app:icon="@drawable/round_add_24"
+            app:iconSize="16dp"
+            app:iconGravity="textStart"
+            app:iconPadding="4dp"
+            app:cornerRadius="999dp" />
 
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="@dimen/_10sdp"
-                android:src="@drawable/round_add_24"
-                app:tint="@color/background" />
-        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/import_library_btn"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_6sdp"
+            android:minHeight="36dp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:text="Import Playlist"
+            android:textSize="@dimen/_10ssp"
+            app:icon="@drawable/baseline_library_music_24"
+            app:iconSize="16dp"
+            app:iconGravity="textStart"
+            app:iconPadding="4dp"
+            app:cornerRadius="999dp" />
+
+        <ImageView
+            android:id="@+id/more_options_btn"
+            android:layout_width="@dimen/_26sdp"
+            android:layout_height="@dimen/_26sdp"
+            android:layout_marginStart="@dimen/_4sdp"
+            android:src="@drawable/more_vert_24px"
+            android:padding="@dimen/_5sdp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/actionBarItemBackground"
+            app:tint="@color/textMain"
+            android:contentDescription="Library options"
+            tools:ignore="HardcodedText" />
 
     </LinearLayout>
 

@@ -189,7 +189,7 @@ object MiniPlayerHelper {
             state.color = MusicPlayerManager.IMAGE_BG_COLOR
             val gradientDrawable = GradientDrawable()
             gradientDrawable.setColor(MusicPlayerManager.IMAGE_BG_COLOR)
-            gradientDrawable.cornerRadius = 20f * activity.resources.displayMetrics.density
+            gradientDrawable.cornerRadius = 16f * activity.resources.displayMetrics.density
             playBar.background = gradientDrawable
             
             titleText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)

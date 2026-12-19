@@ -103,7 +103,8 @@
             android:exported="false" />
         <activity
             android:name=".activities.SearchActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustPan" />
         <activity
             android:name=".activities.ArtistProfileActivity"
             android:exported="false"

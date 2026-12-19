@@ -98,6 +98,7 @@ class SavedLibrariesActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         handleIncomingShareIntent(intent)
     }
 
@@ -107,6 +108,14 @@ class SavedLibrariesActivity : AppCompatActivity() {
         binding = ActivitySavedLibrariesBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
         MiniPlayerHelper.initMiniPlayer(this)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.setup(
+            this,
+            com.harsh.shah.saavnmp3.utils.BottomNavHelper.Tab.LIBRARY
+        ) {
+            binding?.recyclerView?.smoothScrollToPosition(0)
+        }
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.registerTabBackToHome(this)
 
         val widthDp = resources.configuration.screenWidthDp
         val spanCount = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || widthDp >= 600) {
@@ -128,14 +137,23 @@ class SavedLibrariesActivity : AppCompatActivity() {
             showImportPlaylistSheet()
         }
 
+        binding?.downloadsBtn?.setOnClickListener {
+            startActivity(Intent(this, DownloadManagerActivity::class.java))
+        }
+
         binding?.moreOptionsBtn?.setOnClickListener { anchor ->
             val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
+            popup.menu.add("Downloads")
             popup.menu.add("New Playlist")
             popup.menu.add("Import from App / Link / CSV")
             popup.menu.add("Restore Backup (JSON)")
             popup.menu.add("Export Library Backup")
             popup.setOnMenuItemClickListener { item ->
                 when (item.title) {
+                    "Downloads" -> {
+                        startActivity(Intent(this, DownloadManagerActivity::class.java))
+                        true
+                    }
                     "New Playlist" -> {
                         openNewPlaylistSheet()
                         true
@@ -623,6 +641,11 @@ class SavedLibrariesActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.syncSelection(
+            this,
+            com.harsh.shah.saavnmp3.utils.BottomNavHelper.Tab.LIBRARY
+        )
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         showData()
         MiniPlayerHelper.onActivityResume(this)
     }

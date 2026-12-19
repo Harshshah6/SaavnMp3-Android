@@ -42,47 +42,47 @@
                     app:layout_constraintTop_toTopOf="parent">
 
                     <com.google.android.material.card.MaterialCardView
-                        android:layout_width="@dimen/_35sdp"
-                        android:layout_height="@dimen/_35sdp"
-                        app:cardBackgroundColor="#0D000000"
-                        app:cardCornerRadius="999dp"
+                        android:layout_width="@dimen/_34sdp"
+                        android:layout_height="@dimen/_34sdp"
+                        app:cardBackgroundColor="@color/surfaceContainer"
+                        app:cardCornerRadius="@dimen/_10sdp"
+                        app:cardElevation="0dp"
                         app:strokeWidth="0dp">
 
                         <ImageView
-                            android:id="@+id/profile_icon"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:padding="@dimen/_8sdp"
-                            android:src="@drawable/round_menu_24" />
+                            android:contentDescription="@string/app_name"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/icon" />
                     </com.google.android.material.card.MaterialCardView>
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/_16sdp"
+                        android:layout_marginStart="@dimen/_12sdp"
                         android:layout_weight="1"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:includeFontPadding="false"
-                        android:text="@string/app_name"
-                        android:textColor="@color/textMain"
-                        android:textSize="@dimen/_14ssp" />
+                        android:orientation="vertical">
 
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="@dimen/_35sdp"
-                        android:layout_height="@dimen/_35sdp"
-                        app:cardBackgroundColor="@color/spotify_green"
-                        app:cardCornerRadius="@dimen/_10sdp"
-                        app:cardElevation="@dimen/_2sdp"
-                        android:onClick="openSearch"
-                        tools:ignore="UsingOnClickInXml">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:includeFontPadding="false"
+                            android:text="@string/app_name"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_15ssp" />
 
-                        <ImageView
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:padding="@dimen/_10sdp"
-                            android:src="@drawable/search_24px"
-                            app:tint="@color/background" />
-                    </com.google.android.material.card.MaterialCardView>
+                        <TextView
+                            android:id="@+id/home_greeting"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:includeFontPadding="false"
+                            android:text="Good evening"
+                            android:textColor="@color/textSec"
+                            android:textSize="@dimen/_10ssp" />
+                    </LinearLayout>
 
                     <!-- Now Playing Button (TV-only) -->
                     <com.google.android.material.card.MaterialCardView
@@ -592,6 +592,15 @@
     <include
         android:id="@+id/mini_player"
         layout="@layout/layout_mini_player"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toTopOf="@+id/bottom_nav"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <include
+        android:id="@+id/bottom_nav"
+        layout="@layout/layout_bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"

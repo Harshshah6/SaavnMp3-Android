@@ -48,8 +48,8 @@ import com.harsh.shah.saavnmp3.utils.StoragePermissionHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
 import com.harsh.shah.saavnmp3.utils.UpdateUtil
 import com.harsh.shah.saavnmp3.utils.attachSnapHelper
-import com.yarolegovich.slidingrootnav.SlidingRootNav
-import com.yarolegovich.slidingrootnav.SlidingRootNavBuilder
+import com.harsh.shah.saavnmp3.utils.BottomNavHelper
+import java.util.Calendar
 import me.everything.android.ui.overscroll.OverScrollDecoratorHelper
 import org.json.JSONException
 import org.json.JSONObject
@@ -79,7 +79,6 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-    private var slidingRootNavBuilder: SlidingRootNav? = null
 
     private var currentThemeConfig: String? = null
     private var lastServerConfigRevision: Int? = null
@@ -97,38 +96,19 @@ class MainActivity : AppCompatActivity() {
         BaseApplicationClass.updateTheme()
 
         val isTv = com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)
-
         if (isTv) {
-            // TV UX: skip the touch-oriented hamburger drawer entirely and use
-            // a top navigation row of standard focusable views instead.
+            // TV UX: use a top navigation row of standard focusable views instead of phone bottom nav.
             setupTvNavigation()
-        } else {
-            slidingRootNavBuilder = SlidingRootNavBuilder(this)
-                .withMenuLayout(R.layout.main_drawer_layout)
-                .withContentClickableWhenMenuOpened(false)
-                .withDragDistance(250)
-                .inject()
-            registerBackNavigation()
-
-            // Set version text in the drawer layout
-            updateVersionTextInDrawer()
-
-            onDrawerItemsClicked()
         }
+        BottomNavHelper.setup(this, BottomNavHelper.Tab.HOME) {
+            (binding?.refreshLayout?.getChildAt(0) as? androidx.core.widget.NestedScrollView)
+                ?.smoothScrollTo(0, 0)
+        }
+        updateHomeGreeting()
 
         setupLanguageFilterChips()
 
-        if (!isTv) {
-            binding!!.profileIcon.setOnClickListener {
-                slidingRootNavBuilder!!.openMenu(
-                    true
-                )
-            }
-        } else {
-            // On TV the hamburger has no drawer behind it — hide it (and its
-            // card container so no empty circle is left in the toolbar).
-            (binding!!.profileIcon.parent as? View)?.visibility = View.GONE
-        }
+
 
         val span: Int = calculateNoOfColumns(this, 200f)
         binding!!.playlistRecyclerView.setLayoutManager(GridLayoutManager(this, span))
@@ -329,49 +309,15 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun onDrawerItemsClicked() {
-        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.logo)
-            .setOnClickListener { slidingRootNavBuilder!!.closeMenu() }
-
-        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.settings).setOnClickListener {
-            slidingRootNavBuilder!!.closeMenu(false)
-            startActivity(Intent(this, SettingsActivity::class.java))
+    private fun updateHomeGreeting() {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val greeting = when {
+            hour < 12 -> "Good morning"
+            hour < 17 -> "Good afternoon"
+            else -> "Good evening"
         }
-
-        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.library).setOnClickListener {
-            slidingRootNavBuilder!!.closeMenu(false)
-            startActivity(Intent(this@MainActivity, SavedLibrariesActivity::class.java))
-        }
-
-        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.about)
-            .setOnClickListener {
-                slidingRootNavBuilder!!.closeMenu(false)
-                startActivity(Intent(this@MainActivity, AboutActivity::class.java))
-            }
-
-        slidingRootNavBuilder!!.layout.findViewById<View>(R.id.download_manager)
-            .setOnClickListener {
-                slidingRootNavBuilder!!.closeMenu(false)
-                startActivity(Intent(this@MainActivity, DownloadManagerActivity::class.java))
-            }
-    }
-
-    /**
-     * Updates the version text in the navigation drawer with the app's current
-     * version
-     */
-    private fun updateVersionTextInDrawer() {
-        try {
-            val versionName = packageManager.getPackageInfo(packageName, 0).versionName
-            val drawerLayout: View? = slidingRootNavBuilder!!.layout
-            if (drawerLayout != null) {
-                val versionTextView = drawerLayout.findViewById<View?>(R.id.versionTxt)
-                if (versionTextView is TextView) {
-                    versionTextView.text = "version $versionName"
-                }
-            }
-        } catch (e: PackageManager.NameNotFoundException) {
-            Log.e(TAG, "Error getting app version: " + e.message)
+        if (!com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            binding?.homeGreeting?.text = greeting
         }
     }
 
@@ -431,32 +377,14 @@ class MainActivity : AppCompatActivity() {
             currentThemeConfig = config
             recreate()
         }
+        BottomNavHelper.syncSelection(this, BottomNavHelper.Tab.HOME)
+        updateHomeGreeting()
     }
 
     override fun onPause() {
         super.onPause()
-        if (slidingRootNavBuilder?.isMenuOpened == true) {
-            slidingRootNavBuilder?.closeMenu(false)
-        }
         NetworkChangeReceiver.unregisterReceiver(this, networkChangeReceiver)
         MiniPlayerHelper.onActivityPause(this)
-    }
-
-    private fun registerBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (slidingRootNavBuilder!!.isMenuOpened) {
-                    slidingRootNavBuilder!!.closeMenu()
-                } else {
-                    isEnabled = false
-                    try {
-                        onBackPressedDispatcher.onBackPressed()
-                    } finally {
-                        isEnabled = true
-                    }
-                }
-            }
-        })
     }
 
     override fun onDestroy() {

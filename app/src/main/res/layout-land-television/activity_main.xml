@@ -25,32 +25,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="@dimen/tv_toolbar_button"
-            android:layout_height="@dimen/tv_toolbar_button"
-            android:visibility="gone"
-            app:cardCornerRadius="999dp"
-            app:strokeWidth="0dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/surfaceContainer">
-
-            <ImageView
-                android:id="@+id/profile_icon"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:padding="@dimen/tv_toolbar_icon_padding"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/round_menu_24"
-                app:tint="@color/textMain"
-                android:contentDescription="Navigation Menu" />
-        </com.google.android.material.card.MaterialCardView>
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -64,6 +41,7 @@
                 android:textSize="@dimen/tv_app_title_size" />
 
             <TextView
+                android:id="@+id/home_greeting"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/avenir_next_regular"
@@ -628,6 +606,16 @@
         layout="@layout/layout_mini_player"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        app:layout_constraintBottom_toTopOf="@+id/bottom_nav"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <include
+        android:id="@+id/bottom_nav"
+        layout="@layout/layout_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />

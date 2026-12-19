@@ -119,8 +119,6 @@ dependencies {
     //TRACK PLAYER / AUDIO PLAYER
     implementation libs.bundles.media3Exoplayer
 
-    //Animated Sliding Drawer
-    implementation libs.slidingrootnav
 
     // PAGING LIBRARY FOR RECYCLERVIEW
     implementation libs.paginate

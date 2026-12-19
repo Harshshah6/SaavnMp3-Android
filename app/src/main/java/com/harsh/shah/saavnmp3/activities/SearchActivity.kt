@@ -132,6 +132,14 @@ class SearchActivity : AppCompatActivity() {
         binding = ActivitySearchBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
         MiniPlayerHelper.initMiniPlayer(this)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.setup(
+            this,
+            com.harsh.shah.saavnmp3.utils.BottomNavHelper.Tab.SEARCH
+        ) {
+            binding?.edittext?.requestFocus()
+        }
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.registerTabBackToHome(this)
 
         OverScrollDecoratorHelper.setUpOverScroll(binding!!.hscrollview)
         val widthDp = resources.configuration.screenWidthDp
@@ -620,8 +628,19 @@ class SearchActivity : AppCompatActivity() {
         binding!!.recyclerView.setAdapter(ActivitySearchListItemAdapter(data.filterNotNull().toMutableList()))
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
+    }
+
     override fun onResume() {
         super.onResume()
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.syncSelection(
+            this,
+            com.harsh.shah.saavnmp3.utils.BottomNavHelper.Tab.SEARCH
+        )
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         MiniPlayerHelper.onActivityResume(this)
     }
 

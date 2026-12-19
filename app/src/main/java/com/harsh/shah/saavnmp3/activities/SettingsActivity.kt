@@ -37,6 +37,12 @@ class SettingsActivity : AppCompatActivity() {
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
         MiniPlayerHelper.initMiniPlayer(this)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.setup(
+            this,
+            com.harsh.shah.saavnmp3.utils.BottomNavHelper.Tab.SETTINGS
+        )
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.registerTabBackToHome(this)
         binding!!.toolbar.setNavigationOnClickListener { finish() }
         val settingsSharedPrefManager = SettingsSharedPrefManager(this)
         val sharedPreferenceManager: SharedPreferenceManager =
@@ -179,6 +185,19 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         })
+
+        binding!!.downloadsSetting.setOnClickListener {
+            startActivity(android.content.Intent(this, DownloadManagerActivity::class.java))
+        }
+        binding!!.aboutMelotuneSetting.setOnClickListener {
+            startActivity(android.content.Intent(this, AboutActivity::class.java))
+        }
+        try {
+            val versionName = packageManager.getPackageInfo(packageName, 0).versionName
+            binding!!.appVersionText.text = "Version $versionName"
+        } catch (_: Exception) {
+            binding!!.appVersionText.text = "Version info"
+        }
 
         // Clear Cache with MaterialAlertDialogBuilder
         binding!!.clearCache.setOnClickListener {
@@ -395,8 +414,19 @@ class SettingsActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
+    }
+
     override fun onResume() {
         super.onResume()
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.syncSelection(
+            this,
+            com.harsh.shah.saavnmp3.utils.BottomNavHelper.Tab.SETTINGS
+        )
+        com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         updateSleepTimerText()
         updateServerSettingsSummary()
         MiniPlayerHelper.onActivityResume(this)

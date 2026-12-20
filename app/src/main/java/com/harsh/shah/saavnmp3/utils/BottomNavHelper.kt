@@ -108,11 +108,11 @@ object BottomNavHelper {
      */
     fun hideBackButtonIfBottomTab(activity: AppCompatActivity) {
         if (!isLaunchedFromBottomNav(activity) || TvFocusHelper.isTvDevice(activity)) return
-        val toolbar = activity.findViewById<View>(R.id.toolbar) ?: return
+        activity.findViewById<View>(R.id.back_button)?.visibility = View.GONE
+        activity.findViewById<View>(R.id.search_bar_icon)?.visibility = View.VISIBLE
+        val toolbar = activity.findViewById<View>(R.id.toolbar)
         if (toolbar is com.google.android.material.appbar.MaterialToolbar) {
             toolbar.navigationIcon = null
-        } else if (toolbar is android.view.ViewGroup && toolbar.childCount > 0) {
-            toolbar.getChildAt(0)?.visibility = View.GONE
         }
     }
 

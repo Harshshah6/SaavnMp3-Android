@@ -23,6 +23,7 @@
         android:paddingVertical="@dimen/_8sdp">
 
         <ImageView
+            android:id="@+id/back_button"
             android:layout_width="@dimen/_28sdp"
             android:layout_height="@dimen/_28sdp"
             android:padding="@dimen/_6sdp"

@@ -36,6 +36,7 @@
                 android:paddingHorizontal="@dimen/_8sdp">
 
                 <ImageView
+                    android:id="@+id/back_button"
                     android:layout_width="@dimen/_28sdp"
                     android:layout_height="@dimen/_28sdp"
                     android:padding="@dimen/_4sdp"
@@ -46,6 +47,16 @@
                     android:background="?attr/actionBarItemBackground"
                     app:tint="@color/textMain"
                     android:contentDescription="Back" />
+
+                <ImageView
+                    android:id="@+id/search_bar_icon"
+                    android:layout_width="@dimen/_26sdp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:padding="@dimen/_4sdp"
+                    android:visibility="gone"
+                    android:src="@drawable/search_24px"
+                    app:tint="@color/textSec"
+                    android:contentDescription="Search" />
 
                 <EditText
                     android:id="@+id/edittext"

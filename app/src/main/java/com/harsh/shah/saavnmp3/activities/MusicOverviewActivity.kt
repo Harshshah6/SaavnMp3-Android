@@ -461,12 +461,18 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 val p = MusicPlayerManager.player
-                if (p != null) {
-                    val playPosition = ((p.duration.toDouble() / 1000.0)
-                            * binding!!.seekbar.progress).toLong()
-                    p.seekTo(playPosition)
-                    binding!!.elapsedDuration.text = convertDuration(p.currentPosition)
+                val duration = MusicPlayerManager.getDisplayDurationMs()
+                if (duration > 0L) {
+                    val playPosition = ((duration.toDouble() / 1000.0)
+                            * binding!!.seekbar.progress).toLong().coerceIn(0L, duration)
+                    if (p != null && p.playbackState != Player.STATE_IDLE && p.duration > 0L) {
+                        p.seekTo(playPosition)
+                    } else {
+                        MusicPlayerManager.pendingResumePositionMs = playPosition
+                    }
+                    binding!!.elapsedDuration.text = convertDuration(playPosition)
                     lyricsAdapter?.updateTime(playPosition, currentLyricsRecyclerView, instantSnap = true)
+                    MusicPlayerManager.savePlaybackSession()
                 }
             }
         })
@@ -579,6 +585,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 }
 
                 player.repeatMode = newMode
+                MusicPlayerManager.savePlaybackSession()
 
                 // Update UI to reflect the current mode
                 updateRepeatButtonUI()
@@ -599,6 +606,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             val primaryColor = ThemeManager.getPrimaryColor(this)
             if (player != null) {
                 player.shuffleModeEnabled = !player.shuffleModeEnabled
+                MusicPlayerManager.savePlaybackSession()
                 if (player.shuffleModeEnabled) binding!!.shuffleIcon.imageTintList =
                     ColorStateList.valueOf(primaryColor)
                 else binding!!.shuffleIcon.imageTintList = ColorStateList.valueOf(
@@ -920,6 +928,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
     override fun onPause() {
         super.onPause()
+        MusicPlayerManager.savePlaybackSession(sync = true)
 
         // Remove callbacks to prevent leaks
         handler.removeCallbacks(runnable)
@@ -1198,9 +1207,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             MusicPlayerManager.SONG_URL = SONG_URL
             prepareMediaPLayer()
         } else {
-            val p = MusicPlayerManager.player
-            if (p != null && p.duration > 0) {
-                binding!!.totalDuration.text = convertDuration(p.duration)
+            val durMs = MusicPlayerManager.getDisplayDurationMs()
+            if (durMs > 0L) {
+                binding!!.totalDuration.text = convertDuration(durMs)
             }
             if (MusicPlayerManager.isPlayerPlaying()) {
                 binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
@@ -1627,12 +1636,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
             val p = MusicPlayerManager.player ?: return
             
-            val duration: Long = p.duration
-            val currentPosition: Long = p.currentPosition
+            val duration: Long = MusicPlayerManager.getDisplayDurationMs()
+            val currentPosition: Long = MusicPlayerManager.getDisplayPositionMs()
             binding?.seekbar?.setPlaying(MusicPlayerManager.isPlayerPlaying())
 
             if (duration > 0) {
-                val progress = ((currentPosition.toDouble() / duration.toDouble()) * 1000).toInt()
+                val progress = ((currentPosition.toDouble() / duration.toDouble()) * 1000).toInt().coerceIn(0, 1000)
                 binding!!.seekbar.progress = progress
                 binding!!.elapsedDuration.text = convertDuration(currentPosition)
                 
@@ -1690,15 +1699,17 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             updateBackgroundGradientFromUrl(null)
         }
         val p = MusicPlayerManager.player ?: return
-        if (p.duration > 0) {
-            binding!!.seekbar.progress = ((p.currentPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
-            binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
+        val durMs = MusicPlayerManager.getDisplayDurationMs()
+        val curMs = MusicPlayerManager.getDisplayPositionMs()
+        if (durMs > 0L) {
+            binding!!.seekbar.progress = ((curMs.toDouble() / durMs.toDouble()) * 1000).toInt().coerceIn(0, 1000)
+            if (p.duration > 0L) {
+                binding!!.seekbar.secondaryProgress = ((p.bufferedPosition.toDouble() / p.duration.toDouble()) * 1000).toInt()
+            }
+            binding!!.elapsedDuration.text = convertDuration(curMs)
 
-            val currentDuration: Long = p.currentPosition
-            binding!!.elapsedDuration.text = convertDuration(currentDuration)
-
-            if (binding!!.totalDuration.text.toString() != convertDuration(p.duration)) {
-                binding!!.totalDuration.text = convertDuration(p.duration)
+            if (binding!!.totalDuration.text.toString() != convertDuration(durMs)) {
+                binding!!.totalDuration.text = convertDuration(durMs)
             }
         }
 

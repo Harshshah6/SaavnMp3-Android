@@ -96,6 +96,7 @@ object MiniPlayerHelper {
     }
     
     fun onActivityPause(activity: AppCompatActivity) {
+        MusicPlayerManager.savePlaybackSession(sync = true)
         if (activeActivity == activity) {
             activeActivity = null
             handler.removeCallbacks(updateRunnable)
@@ -204,23 +205,19 @@ object MiniPlayerHelper {
 
         // Update the thin progress bar at the bottom of the mini-player
         val progressBar = activity.findViewById<View>(R.id.play_bar_progress)
+        val posMs = MusicPlayerManager.getDisplayPositionMs()
+        val durMs = MusicPlayerManager.getDisplayDurationMs()
+        val progressVal = if (durMs > 0L) {
+            ((posMs.toFloat() / durMs) * 1000).toInt().coerceIn(0, 1000)
+        } else {
+            0
+        }
         if (progressBar is com.harsh.shah.saavnmp3.utils.customview.WavyProgressBar) {
-            val p = MusicPlayerManager.player
-            val progressVal = if (p != null && p.duration > 0) {
-                ((p.currentPosition.toFloat() / p.duration) * 1000).toInt()
-            } else {
-                0
-            }
             progressBar.progress = progressVal
             progressBar.setPlaying(isPlaying)
             progressBar.setWaveColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
         } else if (progressBar is android.widget.ProgressBar) {
-            val p = MusicPlayerManager.player
-            if (p != null && p.duration > 0) {
-                progressBar.progress = ((p.currentPosition.toFloat() / p.duration) * 1000).toInt()
-            } else {
-                progressBar.progress = 0
-            }
+            progressBar.progress = progressVal
             progressBar.progressTintList = ColorStateList.valueOf(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
         }
     }
@@ -278,6 +275,7 @@ object MiniPlayerHelper {
                 while (queue.size > pos + 1) {
                     queue.removeAt(queue.size - 1)
                 }
+                MusicPlayerManager.savePlaybackSession()
                 queueRecyclerView.visibility = View.GONE
                 queueEmptyTv.visibility = View.VISIBLE
                 Toast.makeText(activity, "Upcoming queue cleared", Toast.LENGTH_SHORT).show()
@@ -320,6 +318,7 @@ object MiniPlayerHelper {
                                     if (absoluteIndex < queue.size) {
                                         queue.removeAt(absoluteIndex)
                                         songList.removeAt(itemIndex)
+                                        MusicPlayerManager.savePlaybackSession()
                                         queueRecyclerView.adapter?.notifyItemRemoved(itemIndex)
                                         if (songList.isEmpty()) {
                                             queueEmptyTv.visibility = View.VISIBLE
@@ -336,6 +335,7 @@ object MiniPlayerHelper {
                                     if (absoluteFrom in queue.indices && absoluteTo in queue.indices) {
                                         val id = queue.removeAt(absoluteFrom)
                                         queue.add(absoluteTo, id)
+                                        MusicPlayerManager.savePlaybackSession()
                                     }
                                 }
                             )

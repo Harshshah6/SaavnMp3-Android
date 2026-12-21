@@ -11,4 +11,12 @@
 
     <string name="widget_vinyl_name">Melotune Vinyl Record</string>
     <string name="widget_vinyl_desc">Unique retro turntable vinyl disc player for your home screen</string>
+
+    <!-- App Launcher Shortcuts -->
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search songs &amp; artists</string>
+    <string name="shortcut_library_short">Library</string>
+    <string name="shortcut_library_long">Open Your Library</string>
+    <string name="shortcut_downloads_short">Downloads</string>
+    <string name="shortcut_downloads_long">Manage Offline Downloads</string>
 </resources>

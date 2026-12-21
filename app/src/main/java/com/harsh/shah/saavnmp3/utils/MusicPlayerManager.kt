@@ -49,6 +49,7 @@ import com.harsh.shah.saavnmp3.widgets.WidgetVinylProvider
 import com.harsh.shah.saavnmp3.BaseApplicationClass
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.activities.MusicOverviewActivity
+import com.harsh.shah.saavnmp3.audio.DspEqualizerAudioProcessor
 import com.harsh.shah.saavnmp3.network.ApiManager
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.records.SongResponse
@@ -102,6 +103,7 @@ object MusicPlayerManager {
 
     const val PRESET_OFF = -1
     const val PRESET_BASS_BOOST = -2
+    const val PRESET_CUSTOM = DspEqualizerAudioProcessor.Presets.PRESET_CUSTOM
     private const val BASS_BOOST_PRESET_STRENGTH: Short = 850
 
     @Volatile
@@ -111,8 +113,22 @@ object MusicPlayerManager {
     @Volatile
     var playbackRequestSeq: Long = 0L
 
+    val dspEqualizerProcessor = DspEqualizerAudioProcessor()
+
     var eqPresetIndex: Int = PRESET_OFF
     var bassBoostEnabled: Boolean = false
+    var dspEnabled: Boolean = false
+    var dspBandGainsDb: FloatArray = FloatArray(DspEqualizerAudioProcessor.BAND_COUNT)
+    var dspPreampDb: Float = 0f
+    var dspBassStrength: Float = 0f
+    private var skipSilenceEnabled: Boolean = false
+    private var loudnessNormalizationEnabled: Boolean = false
+    private var crossfadeSeconds: Int = 0
+
+    private var pendingCrossfadeFadeIn: Boolean = false
+    private var crossfadeTriggerLock: Boolean = false
+    private var activeFadeAnimator: android.animation.ValueAnimator? = null
+
     private var activeEqualizer: Equalizer? = null
     private var activeBassBoost: BassBoost? = null
     private var activeFxSessionId: Int = 0
@@ -132,6 +148,14 @@ object MusicPlayerManager {
     private var restoredSessionNeedsUrlRetry: Boolean = false
 
     private val continuityHandler = Handler(Looper.getMainLooper())
+    private val crossfadePollRunnable = object : Runnable {
+        override fun run() {
+            tickCrossfadeMonitor()
+            if (crossfadeSeconds > 0 && isPlayerPlaying()) {
+                continuityHandler.postDelayed(this, 100L)
+            }
+        }
+    }
     private val continuityCheckpointRunnable = object : Runnable {
         override fun run() {
             if (isPlayerPlaying()) {
@@ -227,6 +251,7 @@ object MusicPlayerManager {
 
         val isSwitchingTrack = !trackId.isNullOrBlank() && trackId != currentlyPlayingTrackId
         if (isSwitchingTrack) {
+            cancelCrossfadeFade()
             try {
                 player?.playWhenReady = false
             } catch (_: Exception) {
@@ -263,8 +288,38 @@ object MusicPlayerManager {
         if (fxPrefsLoaded || context == null) return
         fxPrefsLoaded = true
         val sp = context.getSharedPreferences("audio_fx_prefs", Context.MODE_PRIVATE)
-        eqPresetIndex = sp.getInt("eq_preset", -1)
+        eqPresetIndex = sp.getInt("eq_preset", PRESET_OFF)
         bassBoostEnabled = sp.getBoolean("bass_enabled", false)
+        skipSilenceEnabled = sp.getBoolean("skip_silence", false)
+        loudnessNormalizationEnabled = sp.getBoolean("loudness_normalization", false)
+        crossfadeSeconds = sp.getInt("crossfade_seconds", 0).coerceIn(0, 10)
+        dspPreampDb = sp.getFloat("dsp_preamp_db", 0f)
+        dspBassStrength = sp.getFloat(
+            "dsp_bass_strength",
+            if (bassBoostEnabled || eqPresetIndex == PRESET_BASS_BOOST) 0.72f else 0f
+        )
+
+        val defaultEnabled = eqPresetIndex < -1 || bassBoostEnabled
+        dspEnabled = sp.getBoolean("dsp_enabled", defaultEnabled)
+
+        val csv = sp.getString("dsp_bands_csv", null)
+        if (!csv.isNullOrBlank()) {
+            val parts = csv.split(',')
+            dspBandGainsDb = FloatArray(DspEqualizerAudioProcessor.BAND_COUNT) { idx ->
+                parts.getOrNull(idx)?.toFloatOrNull()?.coerceIn(
+                    DspEqualizerAudioProcessor.MIN_GAIN_DB,
+                    DspEqualizerAudioProcessor.MAX_GAIN_DB
+                ) ?: 0f
+            }
+        } else {
+            val preset = DspEqualizerAudioProcessor.Presets.byId(eqPresetIndex)
+            if (preset != null) {
+                dspBandGainsDb = preset.bandGainsDb.copyOf()
+                dspPreampDb = preset.preampDb
+                dspBassStrength = preset.bassBoostStrength
+            }
+        }
+        pushDspState()
     }
 
     private fun persistFxPrefs() {
@@ -272,7 +327,131 @@ object MusicPlayerManager {
         sp.edit()
             .putInt("eq_preset", eqPresetIndex)
             .putBoolean("bass_enabled", bassBoostEnabled)
+            .putBoolean("dsp_enabled", dspEnabled)
+            .putFloat("dsp_bass_strength", dspBassStrength)
+            .putFloat("dsp_preamp_db", dspPreampDb)
+            .putString("dsp_bands_csv", dspBandGainsDb.joinToString(",") { "%.2f".format(java.util.Locale.US, it) })
+            .putBoolean("skip_silence", skipSilenceEnabled)
+            .putBoolean("loudness_normalization", loudnessNormalizationEnabled)
+            .putInt("crossfade_seconds", crossfadeSeconds)
             .apply()
+    }
+
+    private fun pushDspState() {
+        // Disable DSP EQ curve when a hardware OEM preset (>= 0) is active so effects do not stack.
+        val effectiveDspEq = dspEnabled && eqPresetIndex < 0
+        dspEqualizerProcessor.updateParameters(
+            enabled = effectiveDspEq,
+            gainsDb = dspBandGainsDb,
+            preampDb = dspPreampDb,
+            bassBoostStrength = dspBassStrength,
+            loudnessNormalizationEnabled = loudnessNormalizationEnabled
+        )
+    }
+
+    fun isSkipSilenceEnabled(): Boolean {
+        ensureFxPrefsLoaded(appContext)
+        return skipSilenceEnabled
+    }
+
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        ensureFxPrefsLoaded(appContext)
+        skipSilenceEnabled = enabled
+        player?.skipSilenceEnabled = enabled
+        persistFxPrefs()
+    }
+
+    fun isLoudnessNormalizationEnabled(): Boolean {
+        ensureFxPrefsLoaded(appContext)
+        return loudnessNormalizationEnabled
+    }
+
+    fun setLoudnessNormalizationEnabled(enabled: Boolean) {
+        ensureFxPrefsLoaded(appContext)
+        loudnessNormalizationEnabled = enabled
+        pushDspState()
+        persistFxPrefs()
+    }
+
+    fun getCrossfadeSeconds(): Int {
+        ensureFxPrefsLoaded(appContext)
+        return crossfadeSeconds
+    }
+
+    fun setCrossfadeSeconds(seconds: Int) {
+        ensureFxPrefsLoaded(appContext)
+        crossfadeSeconds = seconds.coerceIn(0, 10)
+        persistFxPrefs()
+        continuityHandler.removeCallbacks(crossfadePollRunnable)
+        if (crossfadeSeconds > 0 && isPlayerPlaying()) {
+            continuityHandler.postDelayed(crossfadePollRunnable, 100L)
+        } else {
+            cancelCrossfadeFade()
+        }
+    }
+
+    private fun cancelCrossfadeFade() {
+        pendingCrossfadeFadeIn = false
+        crossfadeTriggerLock = false
+        activeFadeAnimator?.cancel()
+        activeFadeAnimator = null
+        player?.let { if (it.volume != 1.0f) it.volume = 1.0f }
+    }
+
+    private fun startCrossfadeFadeInIfPending() {
+        if (!pendingCrossfadeFadeIn || crossfadeSeconds <= 0) {
+            player?.let { if (it.volume < 0.99f && activeFadeAnimator == null) it.volume = 1.0f }
+            return
+        }
+        pendingCrossfadeFadeIn = false
+        val p = player ?: return
+        activeFadeAnimator?.cancel()
+        val durationMs = (crossfadeSeconds * 650L).coerceIn(500L, 2600L)
+        p.volume = 0.06f
+        activeFadeAnimator = android.animation.ValueAnimator.ofFloat(0.06f, 1.0f).apply {
+            duration = durationMs
+            addUpdateListener { anim ->
+                p.volume = anim.animatedValue as Float
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    activeFadeAnimator = null
+                    crossfadeTriggerLock = false
+                    p.volume = 1.0f
+                }
+
+                override fun onAnimationCancel(animation: android.animation.Animator) {
+                    activeFadeAnimator = null
+                    crossfadeTriggerLock = false
+                    p.volume = 1.0f
+                }
+            })
+            start()
+        }
+    }
+
+    private fun tickCrossfadeMonitor() {
+        val cfSec = crossfadeSeconds
+        val p = player ?: return
+        if (cfSec <= 0 || !p.isPlaying || isTransitioning || isPreparingUserSelection) return
+        if (p.repeatMode == Player.REPEAT_MODE_ONE || isAutoQueueActive(p)) return
+        val durationMs = p.duration
+        val cfMs = cfSec * 1000L
+        if (durationMs <= cfMs + 2000L) return
+        val remainingMs = (durationMs - p.currentPosition).coerceAtLeast(0L)
+        if (remainingMs in 1..cfMs) {
+            val fraction = (remainingMs.toFloat() / cfMs.toFloat()).coerceIn(0.08f, 1.0f)
+            if (activeFadeAnimator == null) {
+                p.volume = fraction
+            }
+            if (remainingMs <= 380L && !crossfadeTriggerLock) {
+                crossfadeTriggerLock = true
+                pendingCrossfadeFadeIn = true
+                nextTrack()
+            }
+        } else if (activeFadeAnimator == null && p.volume < 0.99f && remainingMs > cfMs) {
+            p.volume = 1.0f
+        }
     }
 
     private fun releaseAudioEffects() {
@@ -372,13 +551,15 @@ object MusicPlayerManager {
 
     fun applyAudioEffects(retryIfNeeded: Boolean = true) {
         ensureFxPrefsLoaded(appContext)
+        pushDspState()
         val sessionId = player?.audioSessionId ?: 0
         if (sessionId != 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
             syncAudioEffectControlSession(sessionId)
         }
 
-        if (eqPresetIndex == PRESET_OFF) {
-            // Release in-app effect handles so system/external equalizers own the session cleanly.
+        // In-app software DSP handles all preset IDs < 0; release OEM hardware handles so audio
+        // stays glitch-free and consistent across speaker, Bluetooth, and background playback.
+        if (eqPresetIndex < 0) {
             releaseAudioEffects()
             return
         }
@@ -387,28 +568,12 @@ object MusicPlayerManager {
         if (eq == null && bass == null) return
 
         val appliedOk = runCatching {
-            if (eqPresetIndex == PRESET_BASS_BOOST) {
-                if (bass != null) {
-                    bass.enabled = true
-                    if (bass.strengthSupported) {
-                        bass.setStrength(BASS_BOOST_PRESET_STRENGTH)
-                    }
-                }
-                if (eq != null) {
-                    applyBassBoostEqCurve(eq)
-                }
-            } else {
-                if (bass != null) {
-                    runCatching { bass.enabled = false }
-                }
-                if (eq != null && eqPresetIndex in 0 until eq.numberOfPresets) {
-                    eq.enabled = true
-                    eq.usePreset(eqPresetIndex.toShort())
-                }
+            runCatching { bass?.enabled = false }
+            if (eq != null && eqPresetIndex in 0 until eq.numberOfPresets) {
+                eq.enabled = true
+                eq.usePreset(eqPresetIndex.toShort())
             }
-            val eqStillValid = eq == null || (eq.hasControl() && eq.enabled)
-            val bassStillValid = eqPresetIndex != PRESET_BASS_BOOST || bass == null || (bass.hasControl() && bass.enabled)
-            eqStillValid && bassStillValid
+            eq == null || (eq.hasControl() && eq.enabled)
         }.getOrDefault(false)
 
         if (!appliedOk && retryIfNeeded) {
@@ -417,37 +582,61 @@ object MusicPlayerManager {
         }
     }
 
-    private fun applyBassBoostEqCurve(eq: Equalizer) {
-        runCatching {
-            eq.enabled = true
-            val bands = eq.numberOfBands.toInt()
-            val range = eq.bandLevelRange
-            val maxLevel = range[1].toInt()
-            val minLevel = range[0].toInt()
-            val subBoost = ((maxLevel * 0.72f).toInt()).coerceIn(minLevel, maxLevel).toShort()
-            val lowBoost = ((maxLevel * 0.48f).toInt()).coerceIn(minLevel, maxLevel).toShort()
-            val warmDip = ((minLevel * 0.08f).toInt()).coerceIn(minLevel, maxLevel).toShort()
-
-            for (bandIdx in 0 until bands) {
-                val band = bandIdx.toShort()
-                val centerFreqHz = eq.getCenterFreq(band) / 1000
-                val targetLevel = when {
-                    centerFreqHz <= 90 || bandIdx == 0 -> subBoost
-                    centerFreqHz <= 250 || bandIdx == 1 -> lowBoost
-                    centerFreqHz in 400..1200 -> warmDip
-                    else -> 0.toShort()
-                }
-                eq.setBandLevel(band, targetLevel)
-            }
-        }
-    }
-
     fun setEqualizerPreset(index: Int) {
         ensureFxPrefsLoaded(appContext)
         eqPresetIndex = index
-        bassBoostEnabled = (index == PRESET_BASS_BOOST)
+        val builtIn = DspEqualizerAudioProcessor.Presets.byId(index)
+        if (builtIn != null) {
+            dspEnabled = (index != PRESET_OFF)
+            dspBandGainsDb = builtIn.bandGainsDb.copyOf()
+            dspPreampDb = builtIn.preampDb
+            dspBassStrength = builtIn.bassBoostStrength
+            bassBoostEnabled = (index == PRESET_BASS_BOOST || builtIn.bassBoostStrength > 0.05f)
+        } else {
+            // Hardware OEM preset (>= 0)
+            dspEnabled = false
+            bassBoostEnabled = false
+        }
         persistFxPrefs()
         applyAudioEffects()
+    }
+
+    fun setDspCustomParameters(
+        enabled: Boolean,
+        bandGainsDb: FloatArray,
+        preampDb: Float,
+        bassStrength: Float,
+        presetId: Int = PRESET_CUSTOM
+    ) {
+        ensureFxPrefsLoaded(appContext)
+        dspEnabled = enabled
+        eqPresetIndex = if (enabled) presetId else PRESET_OFF
+        dspBandGainsDb = FloatArray(DspEqualizerAudioProcessor.BAND_COUNT) { idx ->
+            bandGainsDb.getOrElse(idx) { 0f }.coerceIn(
+                DspEqualizerAudioProcessor.MIN_GAIN_DB,
+                DspEqualizerAudioProcessor.MAX_GAIN_DB
+            )
+        }
+        dspPreampDb = preampDb.coerceIn(
+            DspEqualizerAudioProcessor.MIN_GAIN_DB,
+            DspEqualizerAudioProcessor.MAX_GAIN_DB
+        )
+        dspBassStrength = bassStrength.coerceIn(0f, 1f)
+        bassBoostEnabled = (enabled && dspBassStrength > 0.05f)
+        persistFxPrefs()
+        applyAudioEffects()
+    }
+
+    fun importAutoEqText(rawText: String): DspEqualizerAudioProcessor.AutoEqProfile? {
+        val profile = DspEqualizerAudioProcessor.AutoEqParser.parse(rawText) ?: return null
+        setDspCustomParameters(
+            enabled = true,
+            bandGainsDb = profile.bandGainsDb,
+            preampDb = profile.preampDb,
+            bassStrength = dspBassStrength,
+            presetId = PRESET_CUSTOM
+        )
+        return profile
     }
 
     fun acquireWakeLock(timeoutMs: Long = 30000L) {
@@ -518,7 +707,12 @@ object MusicPlayerManager {
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(TeeAudioProcessor(AudioWaveformAnalyzer)))
+                    .setAudioProcessors(
+                        arrayOf(
+                            dspEqualizerProcessor,
+                            TeeAudioProcessor(AudioWaveformAnalyzer)
+                        )
+                    )
                     .build()
             }
         }
@@ -534,7 +728,9 @@ object MusicPlayerManager {
                     .build(),
                 true
             )
-            .build()
+            .build().also { exo ->
+                exo.skipSilenceEnabled = skipSilenceEnabled
+            }
 
         player?.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -547,6 +743,7 @@ object MusicPlayerManager {
                         restoredSessionNeedsUrlRetry = false
                         player?.duration?.takeIf { it > 0L }?.let { restoredDurationMs = it }
                         applyAudioEffects()
+                        startCrossfadeFadeInIfPending()
                         releaseWakeLock()
                         savePlaybackSession()
                         updateWidget()
@@ -572,9 +769,15 @@ object MusicPlayerManager {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.i(TAG, "Player isPlaying changed to: $isPlaying")
                 continuityHandler.removeCallbacks(continuityCheckpointRunnable)
+                continuityHandler.removeCallbacks(crossfadePollRunnable)
                 if (isPlaying) {
                     applyAudioEffects()
                     continuityHandler.postDelayed(continuityCheckpointRunnable, 5000L)
+                    if (crossfadeSeconds > 0) {
+                        continuityHandler.postDelayed(crossfadePollRunnable, 100L)
+                    }
+                } else {
+                    cancelCrossfadeFade()
                 }
                 savePlaybackSession()
                 showNotification()

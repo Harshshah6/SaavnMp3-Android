@@ -17,9 +17,14 @@ import com.harsh.shah.saavnmp3.network.ServerConfig
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch.OnCheckChangeListener
+import com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.ThemeManager
+import com.harsh.shah.saavnmp3.audio.DspEqualizerAudioProcessor
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import androidx.core.content.edit
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -30,6 +35,21 @@ import org.json.JSONObject
 
 class SettingsActivity : AppCompatActivity() {
     var binding: ActivitySettingsBinding? = null
+    private var pendingAutoEqCallback: ((String) -> Unit)? = null
+    private val autoEqFileLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val callback = pendingAutoEqCallback
+            pendingAutoEqCallback = null
+            if (uri != null && callback != null) {
+                val content = EqualizerSheetHelper.readTextFromUri(this, uri)
+                if (!content.isNullOrBlank()) {
+                    callback(content)
+                    updateAudioDspSummaries()
+                } else {
+                    Toast.makeText(this, "Selected file is empty or unreadable", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
@@ -98,6 +118,33 @@ class SettingsActivity : AppCompatActivity() {
                 settingsSharedPrefManager.tapAlbumLyricsToggle = isChecked
             }
         })
+
+        // Skip Silence Switch
+        binding!!.skipSilenceSwitch?.setChecked(MusicPlayerManager.isSkipSilenceEnabled())
+        binding!!.skipSilenceSwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
+            override fun onCheckChanged(isChecked: Boolean) {
+                MusicPlayerManager.setSkipSilenceEnabled(isChecked)
+            }
+        })
+
+        // Loudness Normalization Switch
+        binding!!.loudnessNormalizationSwitch?.setChecked(MusicPlayerManager.isLoudnessNormalizationEnabled())
+        binding!!.loudnessNormalizationSwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
+            override fun onCheckChanged(isChecked: Boolean) {
+                MusicPlayerManager.setLoudnessNormalizationEnabled(isChecked)
+            }
+        })
+
+        // Crossfade duration picker
+        updateAudioDspSummaries()
+        binding!!.crossfadeSetting?.setOnClickListener {
+            showCrossfadePickerDialog()
+        }
+
+        // 10-band Studio EQ & AutoEQ Launcher
+        binding!!.equalizerSetting?.setOnClickListener {
+            openEqualizerSheet()
+        }
 
         // Server & API failover
         binding!!.autoServerFailover?.setChecked(ServerConfig.isAutoFailoverEnabled(this))
@@ -296,6 +343,60 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         bottomSheet.show()
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun updateAudioDspSummaries() {
+        val cf = MusicPlayerManager.getCrossfadeSeconds()
+        binding?.crossfadeStatusText?.text = if (cf <= 0) {
+            "Off (Gapless transitions)"
+        } else {
+            "${cf}s smooth fade between tracks"
+        }
+
+        val eqLabel = when {
+            !MusicPlayerManager.dspEnabled || MusicPlayerManager.eqPresetIndex == MusicPlayerManager.PRESET_OFF ->
+                "Bypassed · Tap to customize 10-band EQ & AutoEQ"
+            MusicPlayerManager.eqPresetIndex == MusicPlayerManager.PRESET_CUSTOM ->
+                "Custom / AutoEQ · 10-band studio DSP active"
+            else -> {
+                val presetName = DspEqualizerAudioProcessor.Presets
+                    .byId(MusicPlayerManager.eqPresetIndex)?.name ?: "Active"
+                "Preset: $presetName"
+            }
+        }
+        binding?.equalizerStatusText?.text = eqLabel
+    }
+
+    private fun showCrossfadePickerDialog() {
+        val options = arrayOf(0, 2, 4, 6, 8, 10)
+        val labels = options.map { if (it == 0) "Off (Gapless)" else "$it seconds" }.toTypedArray()
+        val current = MusicPlayerManager.getCrossfadeSeconds()
+        val checkedIdx = options.indexOfFirst { it == current }.coerceAtLeast(0)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Track Crossfade")
+            .setSingleChoiceItems(labels, checkedIdx) { dialog, which ->
+                MusicPlayerManager.setCrossfadeSeconds(options[which])
+                updateAudioDspSummaries()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun openEqualizerSheet() {
+        EqualizerSheetHelper.show(this) { onTextReady ->
+            pendingAutoEqCallback = onTextReady
+            runCatching {
+                autoEqFileLauncher.launch("text/*")
+            }.onFailure {
+                pendingAutoEqCallback = null
+                Toast.makeText(this, "File picker unavailable; use Paste AutoEQ text", Toast.LENGTH_SHORT).show()
+            }
+        }
+        updateAudioDspSummaries()
     }
 
     private fun updateServerSettingsSummary() {

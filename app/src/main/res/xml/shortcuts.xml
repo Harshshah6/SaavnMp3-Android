@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_search"
+        android:enabled="true"
+        android:icon="@drawable/search_24px"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="com.harsh.shah.saavnmp3.ACTION_SHORTCUT_SEARCH"
+            android:targetPackage="com.harsh.shah.saavnmp3"
+            android:targetClass="com.harsh.shah.saavnmp3.activities.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_library"
+        android:enabled="true"
+        android:icon="@drawable/baseline_library_music_24"
+        android:shortcutShortLabel="@string/shortcut_library_short"
+        android:shortcutLongLabel="@string/shortcut_library_long">
+        <intent
+            android:action="com.harsh.shah.saavnmp3.ACTION_SHORTCUT_LIBRARY"
+            android:targetPackage="com.harsh.shah.saavnmp3"
+            android:targetClass="com.harsh.shah.saavnmp3.activities.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="shortcut_downloads"
+        android:enabled="true"
+        android:icon="@drawable/baseline_download_for_offline_24"
+        android:shortcutShortLabel="@string/shortcut_downloads_short"
+        android:shortcutLongLabel="@string/shortcut_downloads_long">
+        <intent
+            android:action="com.harsh.shah.saavnmp3.ACTION_SHORTCUT_DOWNLOADS"
+            android:targetPackage="com.harsh.shah.saavnmp3"
+            android:targetClass="com.harsh.shah.saavnmp3.activities.MainActivity" />
+    </shortcut>
+</shortcuts>

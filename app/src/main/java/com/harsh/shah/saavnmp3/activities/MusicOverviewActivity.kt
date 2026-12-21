@@ -49,6 +49,9 @@ import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
 import com.harsh.shah.saavnmp3.services.ActionPlaying
 import com.harsh.shah.saavnmp3.services.MusicService
 import com.harsh.shah.saavnmp3.services.MusicService.MyBinder
+import com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper
+import com.harsh.shah.saavnmp3.utils.LyricsCardGenerator
+import com.harsh.shah.saavnmp3.utils.LyricsRomanizer
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
@@ -90,6 +93,22 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private var currentLyricsList: List<Pair<Long, String>>? = null
     private var lyricsAdapter: LyricsAdapter? = null
     private var currentLyricsRecyclerView: androidx.recyclerview.widget.RecyclerView? = null
+    private var lyricsRomanizeEnabled: Boolean = false
+    private var currentLyricsOffsetMs: Long = 0L
+    private var pendingAutoEqCallback: ((String) -> Unit)? = null
+    private val autoEqFileLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+            val callback = pendingAutoEqCallback
+            pendingAutoEqCallback = null
+            if (uri != null && callback != null) {
+                val content = EqualizerSheetHelper.readTextFromUri(this, uri)
+                if (!content.isNullOrBlank()) {
+                    callback(content)
+                } else {
+                    Toast.makeText(this, "Selected file is empty or unreadable", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     // Last values pushed by the per-second updateTrackInfo() tick — re-setting
     // the title/description text (even to an equal string) restarts the
     // marquee, and re-loading the cover / swapping the play icon every tick
@@ -242,7 +261,8 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val text = lyrics[position].second
+            val rawText = lyrics[position].second
+            val text = if (lyricsRomanizeEnabled) LyricsRomanizer.romanize(rawText) else rawText
             holder.textView.text = text
             
             if (position == activeIndex) {
@@ -256,9 +276,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
             
             holder.textView.setOnClickListener {
-                val targetTime = lyrics[position].first
+                val targetTime = (lyrics[position].first + currentLyricsOffsetMs).coerceAtLeast(0L)
                 MusicPlayerManager.player?.seekTo(targetTime)
                 updateTime(targetTime, currentLyricsRecyclerView, instantSnap = false)
+            }
+
+            holder.textView.setOnLongClickListener {
+                showShareLyricCardDialog(position)
+                true
             }
         }
 
@@ -272,7 +297,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             if (lyrics.isEmpty()) return
             var newIndex = -1
             for (i in lyrics.indices) {
-                if (lyrics[i].first <= timeInMillis) {
+                if (lyrics[i].first + currentLyricsOffsetMs <= timeInMillis) {
                     newIndex = i
                 } else {
                     break
@@ -406,6 +431,12 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             playIconPopAnimation(it)
             if (currentLyricsList.isNullOrEmpty()) return@setOnClickListener
             toggleLyrics()
+        }
+
+        binding!!.lyricsIcon.setOnLongClickListener {
+            if (currentLyricsList.isNullOrEmpty()) return@setOnLongClickListener false
+            showLyricsOptionsDialog()
+            true
         }
 
         binding!!.coverImageCard.setOnClickListener {
@@ -719,6 +750,16 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 openEqualizer()
             }
 
+            if (currentLyricsList.isNullOrEmpty()) {
+                _binding.lyricsTools.visibility = View.GONE
+            } else {
+                _binding.lyricsTools.visibility = View.VISIBLE
+                _binding.lyricsTools.setOnClickListener {
+                    dismissSheet()
+                    showLyricsOptionsDialog()
+                }
+            }
+
             for (artist in artistsList) {
                 try {
                     val images = artist.image
@@ -793,26 +834,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         }
         val isDownloaded = TrackDownloader.isAlreadyDownloaded(song.name())
 
-        val options = mutableListOf(
-            song.album?.let { "Go to Album: ${it.name()}" } ?: "Go to Album",
-            "Add to Library",
-            if (isDownloaded) "Downloaded \u2713" else "Download",
-            "Recommendations",
-            "Sleep Timer",
-            "Playback Speed",
-            "Equalizer"
-        )
-        // Append artists
-        artistsList.forEach { artist ->
-            options.add("Artist: ${artist.name()}")
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(binding?.title?.text ?: "More Options")
-            .setItems(options.toTypedArray()) { dialog, which ->
+        val actions = mutableListOf<Pair<String, () -> Unit>>(
+            (song.album?.let { "Go to Album: ${it.name()}" } ?: "Go to Album") to {
                 val album = song.album
-                when {
-                    which == 0 && album != null -> startActivity(
+                if (album != null) {
+                    startActivity(
                         Intent(this@MusicOverviewActivity, ListActivity::class.java)
                             .putExtra("type", "album")
                             .putExtra("id", album.id)
@@ -821,51 +847,58 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                                 Gson().toJson(AlbumItem(album.name(), "", "", album.id))
                             )
                     )
-                    which == 1 -> {
-                        val sharedPreferenceManager =
-                            SharedPreferenceManager.getInstance(this)
-                        var savedLibraries = sharedPreferenceManager.savedLibrariesData
-                        if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
-                        val lists = savedLibraries.lists ?: emptyList()
-                        if (lists.isEmpty()) {
-                            Snackbar.make(binding!!.root, "No Libraries Found", Snackbar.LENGTH_SHORT)
-                                .show()
-                            return@setItems
-                        }
-                        val userCreated = lists.filterNotNull()
-                            .filter { it.isCreatedByUser }
-                            .map { it.name }
-                        getMaterialAlertDialogBuilder(
-                            userCreated.toMutableList() as MutableList<String?>,
-                            savedLibraries,
-                            sharedPreferenceManager
-                        ).show()
-                    }
-                    which == 2 -> {
-                        if (!isDownloaded) {
-                            startDownloadTrack(song, null)
-                        }
-                    }
-                    which == 3 -> showRecommendationsBottomSheet()
-                    which == 4 -> showSleepTimerBottomSheet()
-                    which == 5 -> showPlaybackSpeedDialog()
-                    which == 6 -> openEqualizer()
-                    else -> {
-                        val artistIndex = which - 7
-                        artistsList.getOrNull(artistIndex)?.let { artist ->
-                            val images = artist.image
-                            val imgUrl = if (images.isNullOrEmpty()) ""
-                            else images[images.size - 1]?.url ?: ""
-                            startActivity(
-                                Intent(this@MusicOverviewActivity, ArtistProfileActivity::class.java)
-                                    .putExtra(
-                                        "data",
-                                        Gson().toJson(BasicDataRecord(artist.id, artist.name(), "", imgUrl))
-                                    )
-                            )
-                        }
-                    }
                 }
+            },
+            "Add to Library" to {
+                val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
+                var savedLibraries = sharedPreferenceManager.savedLibrariesData
+                if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
+                val lists = savedLibraries.lists ?: emptyList()
+                if (lists.isEmpty()) {
+                    Snackbar.make(binding!!.root, "No Libraries Found", Snackbar.LENGTH_SHORT).show()
+                } else {
+                    val userCreated = lists.filterNotNull()
+                        .filter { it.isCreatedByUser }
+                        .map { it.name }
+                    getMaterialAlertDialogBuilder(
+                        userCreated.toMutableList() as MutableList<String?>,
+                        savedLibraries,
+                        sharedPreferenceManager
+                    ).show()
+                }
+            },
+            (if (isDownloaded) "Downloaded \u2713" else "Download") to {
+                if (!isDownloaded) {
+                    startDownloadTrack(song, null)
+                }
+            },
+            "Recommendations" to { showRecommendationsBottomSheet() },
+            "Sleep Timer" to { showSleepTimerBottomSheet() },
+            "Playback Speed" to { showPlaybackSpeedDialog() },
+            "Equalizer" to { openEqualizer() }
+        )
+        if (!currentLyricsList.isNullOrEmpty()) {
+            actions.add("Lyrics options & share" to { showLyricsOptionsDialog() })
+        }
+        artistsList.forEach { artist ->
+            actions.add("Artist: ${artist.name()}" to {
+                val images = artist.image
+                val imgUrl = if (images.isNullOrEmpty()) "" else images[images.size - 1]?.url ?: ""
+                startActivity(
+                    Intent(this@MusicOverviewActivity, ArtistProfileActivity::class.java)
+                        .putExtra(
+                            "data",
+                            Gson().toJson(BasicDataRecord(artist.id, artist.name(), "", imgUrl))
+                        )
+                )
+            })
+        }
+
+        val labels = actions.map { it.first }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(binding?.title?.text ?: "More Options")
+            .setItems(labels) { dialog, which ->
+                actions.getOrNull(which)?.second?.invoke()
                 dialog.dismiss()
             }
             .show()
@@ -1357,6 +1390,15 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
     private fun attachLyricsAdapter(list: List<Pair<Long, String>>, wasVisible: Boolean) {
         if (list.isEmpty()) return
+        val prefs = getSharedPreferences("lyrics_prefs", MODE_PRIVATE)
+        lyricsRomanizeEnabled = prefs.getBoolean("lyric_romanize_enabled", false)
+        val trackId = MusicPlayerManager.MUSIC_ID.orEmpty()
+        currentLyricsOffsetMs = if (trackId.isNotBlank()) {
+            prefs.getLong("lyric_offset_$trackId", 0L)
+        } else {
+            0L
+        }
+
         currentLyricsList = list
         lyricsAdapter = LyricsAdapter(list)
         val rv = binding?.lyricsRecycler ?: return
@@ -1372,6 +1414,136 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 lyricsAdapter?.updateTime(p.currentPosition, rv, instantSnap = true)
             }
         }
+    }
+
+    private fun saveLyricsPrefs(romanize: Boolean? = null, offsetMs: Long? = null) {
+        val prefs = getSharedPreferences("lyrics_prefs", MODE_PRIVATE)
+        val editor = prefs.edit()
+        romanize?.let {
+            lyricsRomanizeEnabled = it
+            editor.putBoolean("lyric_romanize_enabled", it)
+        }
+        offsetMs?.let {
+            val clamped = it.coerceIn(-10000L, 10000L)
+            currentLyricsOffsetMs = clamped
+            val trackId = MusicPlayerManager.MUSIC_ID.orEmpty()
+            if (trackId.isNotBlank()) {
+                editor.putLong("lyric_offset_$trackId", clamped)
+            }
+        }
+        editor.apply()
+        lyricsAdapter?.notifyDataSetChanged()
+        MusicPlayerManager.player?.let { p ->
+            lyricsAdapter?.updateTime(p.currentPosition, currentLyricsRecyclerView, instantSnap = true)
+        }
+    }
+
+    private fun showLyricsOptionsDialog() {
+        val list = currentLyricsList
+        if (list.isNullOrEmpty()) {
+            Toast.makeText(this, "No lyrics loaded for this track", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val offsetSecLabel = String.format(
+            java.util.Locale.US,
+            "%+.1fs",
+            currentLyricsOffsetMs / 1000.0
+        )
+        val romanizeLabel = if (lyricsRomanizeEnabled) {
+            "Romanize Hinglish: ON (tap to show original)"
+        } else {
+            "Romanize Hinglish: OFF (tap to transliterate)"
+        }
+
+        val items = arrayOf(
+            romanizeLabel,
+            "Sync Earlier (-0.5s) · Current: $offsetSecLabel",
+            "Sync Later (+0.5s) · Current: $offsetSecLabel",
+            "Reset Timing Offset (0.0s)",
+            "Share Lyric Card Image"
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Lyrics Options")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> {
+                        saveLyricsPrefs(romanize = !lyricsRomanizeEnabled)
+                        Toast.makeText(
+                            this,
+                            if (lyricsRomanizeEnabled) "Hinglish romanization enabled" else "Original script restored",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    1 -> {
+                        saveLyricsPrefs(offsetMs = currentLyricsOffsetMs - 500L)
+                        Toast.makeText(
+                            this,
+                            String.format(java.util.Locale.US, "Lyrics offset: %+.1fs", currentLyricsOffsetMs / 1000.0),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    2 -> {
+                        saveLyricsPrefs(offsetMs = currentLyricsOffsetMs + 500L)
+                        Toast.makeText(
+                            this,
+                            String.format(java.util.Locale.US, "Lyrics offset: %+.1fs", currentLyricsOffsetMs / 1000.0),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    3 -> {
+                        saveLyricsPrefs(offsetMs = 0L)
+                        Toast.makeText(this, "Lyrics timing offset reset", Toast.LENGTH_SHORT).show()
+                    }
+                    4 -> {
+                        val anchor = (lyricsAdapter?.activeIndex ?: 0).coerceAtLeast(0)
+                        showShareLyricCardDialog(anchor)
+                    }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showShareLyricCardDialog(startIndex: Int) {
+        val list = currentLyricsList
+        if (list.isNullOrEmpty()) return
+        val windowStart = startIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))
+        val windowEnd = (windowStart + 5).coerceAtMost(list.size)
+        val candidateLines = list.subList(windowStart, windowEnd).map { pair ->
+            if (lyricsRomanizeEnabled) LyricsRomanizer.romanize(pair.second) else pair.second
+        }
+        val checked = BooleanArray(candidateLines.size) { idx -> idx < 2 }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Select up to 4 lyric lines")
+            .setMultiChoiceItems(candidateLines.toTypedArray(), checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton("Share Card") { _, _ ->
+                val picked = candidateLines.filterIndexed { idx, _ -> checked[idx] }.take(4)
+                if (picked.isEmpty()) {
+                    Toast.makeText(this, "Select at least one line", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val title = MusicPlayerManager.MUSIC_TITLE?.takeIf { it.isNotBlank() }
+                    ?: binding?.title?.text?.toString().orEmpty()
+                val subtitle = MusicPlayerManager.MUSIC_DESCRIPTION?.takeIf { it.isNotBlank() }
+                    ?: binding?.description?.text?.toString().orEmpty()
+                runCatching {
+                    LyricsCardGenerator.generateAndShare(
+                        context = this,
+                        title = title,
+                        subtitle = subtitle,
+                        lyricLines = picked,
+                        coverBitmap = MusicPlayerManager.cachedBitmap,
+                        accentColor = MusicPlayerManager.IMAGE_BG_COLOR
+                    )
+                }.onFailure { err ->
+                    Toast.makeText(this, "Unable to share card: ${err.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
 
@@ -2017,62 +2189,14 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
     @OptIn(UnstableApi::class)
     private fun openEqualizer() {
-        try {
-            val sessionId = MusicPlayerManager.player?.audioSessionId ?: 0
-            if (sessionId != 0) {
-                val hwPresets = MusicPlayerManager.getEqualizerPresets()
-                val presetEntries = buildList {
-                    add(MusicPlayerManager.PRESET_OFF to "Off (System Default)")
-                    if (hwPresets.none { it.equals("Bass Boost", ignoreCase = true) }) {
-                        add(MusicPlayerManager.PRESET_BASS_BOOST to "Bass Boost")
-                    }
-                    hwPresets.forEachIndexed { idx, name ->
-                        add(idx to name)
-                    }
-                }
-                val labels = presetEntries.map { it.second }.toTypedArray()
-                val checkedIdx = presetEntries.indexOfFirst { it.first == MusicPlayerManager.eqPresetIndex }
-
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Equalizer Presets")
-                    .setSingleChoiceItems(labels, checkedIdx) { dialog, which ->
-                        val (presetId, label) = presetEntries[which]
-                        MusicPlayerManager.setEqualizerPreset(presetId)
-                        Toast.makeText(this, "Preset applied: $label", Toast.LENGTH_SHORT).show()
-                        dialog.dismiss()
-                    }
-                    .setNeutralButton("System EQ") { _, _ ->
-                        launchSystemEqualizer(sessionId)
-                    }
-                    .setPositiveButton("Close", null)
-                    .show()
-                return
+        EqualizerSheetHelper.show(this) { onTextReady ->
+            pendingAutoEqCallback = onTextReady
+            runCatching {
+                autoEqFileLauncher.launch("text/*")
+            }.onFailure {
+                pendingAutoEqCallback = null
+                Toast.makeText(this, "File picker unavailable; use Paste AutoEQ text", Toast.LENGTH_SHORT).show()
             }
-            launchSystemEqualizer(sessionId)
-        } catch (e: Exception) {
-            launchSystemEqualizer(MusicPlayerManager.player?.audioSessionId ?: 0)
-        }
-    }
-
-    private fun launchSystemEqualizer(sessionId: Int) {
-        try {
-            val intent = Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-                putExtra("android.media.extra.AUDIO_SESSION_ID", sessionId)
-                putExtra("android.media.extra.PACKAGE_NAME", packageName)
-                putExtra("android.media.extra.CONTENT_TYPE", 0)
-            }
-            if (intent.resolveActivity(packageManager) != null) {
-                MusicPlayerManager.setEqualizerPreset(MusicPlayerManager.PRESET_OFF)
-                startActivity(intent)
-            } else {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("Equalizer")
-                    .setMessage("No system audio equalizer panel found. You can install an audio control app like Wavelet or Poweramp Equalizer for system-wide DSP.")
-                    .setPositiveButton("OK", null)
-                    .show()
-            }
-        } catch (e: Exception) {
-            Toast.makeText(this, "Equalizer not available: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 

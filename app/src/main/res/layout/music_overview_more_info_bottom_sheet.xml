@@ -168,6 +168,14 @@
             app:iconTint="@color/textMain"
             android:src="@drawable/ic_equalizer"/>
 
+        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+            android:id="@+id/lyrics_tools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:title="Lyrics options &amp; share"
+            app:iconTint="@color/textMain"
+            android:src="@drawable/baseline_lyrics_24"/>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

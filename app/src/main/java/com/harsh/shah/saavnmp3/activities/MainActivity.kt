@@ -240,6 +240,27 @@ class MainActivity : AppCompatActivity() {
         }
 
         UpdateUtil.checkForUpdates(this)
+        handleShortcutIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    private fun handleShortcutIntent(launchIntent: Intent?) {
+        val action = launchIntent?.action ?: return
+        val targetClass: Class<*>? = when (action) {
+            "com.harsh.shah.saavnmp3.ACTION_SHORTCUT_SEARCH" -> SearchActivity::class.java
+            "com.harsh.shah.saavnmp3.ACTION_SHORTCUT_LIBRARY" -> SavedLibrariesActivity::class.java
+            "com.harsh.shah.saavnmp3.ACTION_SHORTCUT_DOWNLOADS" -> DownloadManagerActivity::class.java
+            else -> null
+        }
+        if (targetClass != null) {
+            launchIntent.action = Intent.ACTION_MAIN
+            startActivity(Intent(this, targetClass))
+        }
     }
 
     private fun setupLanguageFilterChips() {

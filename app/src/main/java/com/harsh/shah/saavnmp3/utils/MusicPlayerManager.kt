@@ -124,6 +124,91 @@ object MusicPlayerManager {
     private val shuffleHistory: MutableList<Int> = ArrayList()
     private var shuffleHistoryIndex: Int = -1
 
+    @Volatile
+    var pendingResumePositionMs: Long = 0L
+    @Volatile
+    var restoredDurationMs: Long = 0L
+    @Volatile
+    private var restoredSessionNeedsUrlRetry: Boolean = false
+
+    private val continuityHandler = Handler(Looper.getMainLooper())
+    private val continuityCheckpointRunnable = object : Runnable {
+        override fun run() {
+            if (isPlayerPlaying()) {
+                savePlaybackSession()
+                continuityHandler.postDelayed(this, 5000L)
+            }
+        }
+    }
+
+    /** Returns live ExoPlayer position, or the saved position when the restored player is idle. */
+    fun getDisplayPositionMs(): Long {
+        val p = player
+        if (p != null && p.playbackState != Player.STATE_IDLE) {
+            return p.currentPosition.coerceAtLeast(0L)
+        }
+        return pendingResumePositionMs.coerceAtLeast(0L)
+    }
+
+    /** Returns live ExoPlayer duration, or the saved duration when the restored player is idle. */
+    fun getDisplayDurationMs(): Long {
+        val d = player?.duration ?: 0L
+        if (d > 0L) return d
+        return restoredDurationMs.coerceAtLeast(0L)
+    }
+
+    /** Persists the current track, queue, position, and playback modes for app-restart continuity. */
+    fun savePlaybackSession(sync: Boolean = false) {
+        val ctx = appContext ?: return
+        val id = MUSIC_ID?.takeIf { it.isNotBlank() } ?: return
+        val queue = trackQueue?.mapNotNull { it?.takeIf { qId -> qId.isNotBlank() } }.orEmpty()
+        val p = player
+        val snapshot = PlaybackSnapshot(
+            musicId = id,
+            title = MUSIC_TITLE.orEmpty(),
+            description = MUSIC_DESCRIPTION.orEmpty(),
+            imageUrl = IMAGE_URL.orEmpty(),
+            songUrl = SONG_URL.orEmpty(),
+            queue = queue.ifEmpty { listOf(id) },
+            trackPosition = track_position,
+            playbackPositionMs = getDisplayPositionMs(),
+            durationMs = getDisplayDurationMs(),
+            shuffleEnabled = p?.shuffleModeEnabled ?: false,
+            repeatMode = p?.repeatMode ?: Player.REPEAT_MODE_OFF,
+            imageBgColor = IMAGE_BG_COLOR,
+            textOnImageColor = TEXT_ON_IMAGE_COLOR,
+            textOnImageColor1 = TEXT_ON_IMAGE_COLOR1,
+            savedAtMs = System.currentTimeMillis()
+        )
+        PlaybackContinuityManager.save(ctx, snapshot, sync = sync)
+    }
+
+    private fun restorePlaybackSession() {
+        val ctx = appContext ?: return
+        val session = PlaybackContinuityManager.load(ctx) ?: return
+        MUSIC_ID = session.musicId
+        MUSIC_TITLE = session.title
+        MUSIC_DESCRIPTION = session.description
+        IMAGE_URL = session.imageUrl
+        SONG_URL = session.songUrl
+        currentlyPlayingTrackId = session.musicId
+        trackQueue = ArrayList(session.queue)
+        track_position = session.trackPosition
+        pendingResumePositionMs = session.playbackPositionMs
+        restoredDurationMs = session.durationMs
+        restoredSessionNeedsUrlRetry = true
+
+        if (session.imageBgColor != 0) {
+            IMAGE_BG_COLOR = session.imageBgColor
+            TEXT_ON_IMAGE_COLOR = session.textOnImageColor
+            TEXT_ON_IMAGE_COLOR1 = session.textOnImageColor1
+        }
+        CURRENT_TRACK = sharedPreferenceManager?.getSongResponseById(session.musicId)
+        player?.shuffleModeEnabled = session.shuffleEnabled
+        player?.repeatMode = session.repeatMode
+        Log.i(TAG, "Restored playback continuity: ${session.title} (${session.musicId}) @ ${session.playbackPositionMs}ms, queue=${session.queue.size}")
+    }
+
     fun clearShuffleHistory() {
         shuffleHistory.clear()
         shuffleHistoryIndex = -1
@@ -147,6 +232,9 @@ object MusicPlayerManager {
             } catch (_: Exception) {
             }
             CURRENT_TRACK = null
+            pendingResumePositionMs = 0L
+            restoredDurationMs = 0L
+            restoredSessionNeedsUrlRetry = false
         }
         MUSIC_ID = trackId
 
@@ -156,6 +244,7 @@ object MusicPlayerManager {
         } else if (position != null) {
             track_position = position
         }
+        savePlaybackSession()
         return seq
     }
 
@@ -454,11 +543,16 @@ object MusicPlayerManager {
                     Player.STATE_READY -> {
                         isTransitioning = false
                         isPreparingUserSelection = false
+                        pendingResumePositionMs = 0L
+                        restoredSessionNeedsUrlRetry = false
+                        player?.duration?.takeIf { it > 0L }?.let { restoredDurationMs = it }
                         applyAudioEffects()
                         releaseWakeLock()
+                        savePlaybackSession()
                         updateWidget()
                     }
                     Player.STATE_ENDED -> {
+                        savePlaybackSession()
                         if (!isTransitioning && !isPreparingUserSelection) {
                             nextTrack()
                         }
@@ -477,9 +571,12 @@ object MusicPlayerManager {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.i(TAG, "Player isPlaying changed to: $isPlaying")
+                continuityHandler.removeCallbacks(continuityCheckpointRunnable)
                 if (isPlaying) {
                     applyAudioEffects()
+                    continuityHandler.postDelayed(continuityCheckpointRunnable, 5000L)
                 }
+                savePlaybackSession()
                 showNotification()
                 updateWidget()
             }
@@ -498,6 +595,11 @@ object MusicPlayerManager {
                 isTransitioning = false
                 isPreparingUserSelection = false
                 releaseWakeLock()
+                if (restoredSessionNeedsUrlRetry && !MUSIC_ID.isNullOrBlank()) {
+                    restoredSessionNeedsUrlRetry = false
+                    Log.i(TAG, "Refreshing expired stream URL for restored track: $MUSIC_ID")
+                    playTrack()
+                }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -518,7 +620,14 @@ object MusicPlayerManager {
                 override fun onSkipToNext() { nextTrack() }
                 override fun onSkipToPrevious() { prevTrack() }
                 override fun onSeekTo(pos: Long) {
-                    player?.seekTo(pos)
+                    val target = pos.coerceAtLeast(0L)
+                    val p = player
+                    if (p != null && p.playbackState != Player.STATE_IDLE) {
+                        p.seekTo(target)
+                    } else {
+                        pendingResumePositionMs = target
+                    }
+                    savePlaybackSession()
                     showNotification()
                 }
 
@@ -564,6 +673,7 @@ object MusicPlayerManager {
         }
 
         createNotificationChannel()
+        restorePlaybackSession()
     }
 
     private fun createNotificationChannel() {
@@ -615,6 +725,7 @@ object MusicPlayerManager {
                                             TEXT_ON_IMAGE_COLOR = s.titleTextColor
                                             TEXT_ON_IMAGE_COLOR1 = s.bodyTextColor
                                         }
+                                        savePlaybackSession()
                                         updateWidget()
                                     }
                                 }
@@ -627,6 +738,7 @@ object MusicPlayerManager {
             }
         }
 
+        savePlaybackSession()
         updateWidget()
     }
 
@@ -839,7 +951,11 @@ object MusicPlayerManager {
             p.pause()
         } else {
             if (p.playbackState == Player.STATE_IDLE) {
-                prepareMediaPlayer()
+                if (!SONG_URL.isNullOrBlank() || TrackDownloader.findDownloadedFile(MUSIC_TITLE)?.exists() == true) {
+                    prepareMediaPlayer()
+                } else if (!MUSIC_ID.isNullOrBlank()) {
+                    playTrack()
+                }
             } else if (p.playbackState == Player.STATE_ENDED) {
                 p.seekTo(0)
                 p.play()
@@ -849,6 +965,7 @@ object MusicPlayerManager {
         }
 
         showNotification()
+        savePlaybackSession()
         updateWidget()
     }
 
@@ -901,11 +1018,17 @@ object MusicPlayerManager {
         if (qIdx >= 0) {
             track_position = qIdx
         }
-        p.setMediaItem(mediaItem)
+        val startPosMs = pendingResumePositionMs.coerceAtLeast(0L)
+        if (startPosMs > 0L) {
+            p.setMediaItem(mediaItem, startPosMs)
+        } else {
+            p.setMediaItem(mediaItem)
+        }
         p.playWhenReady = true
         p.prepare()
         isPreparingUserSelection = false
         applyAudioEffects()
+        savePlaybackSession()
         showNotification()
         updateWidget()
     }
@@ -930,6 +1053,7 @@ object MusicPlayerManager {
             MUSIC_ID = trackId
             playTrack()
         }
+        savePlaybackSession()
         updateWidget()
     }
 
@@ -948,6 +1072,7 @@ object MusicPlayerManager {
             MUSIC_ID = trackId
             playTrack()
         }
+        savePlaybackSession()
         updateWidget()
     }
 
@@ -1061,6 +1186,7 @@ object MusicPlayerManager {
                 if (newIds.isNotEmpty()) {
                     queue.addAll(newIds)
                     trackQueue = queue
+                    savePlaybackSession()
                     // Only advance if the user is still at the end of the previous queue
                     if (track_position == currentPosSnapshot && track_position < queue.size - 1) {
                         track_position++
@@ -1175,15 +1301,23 @@ object MusicPlayerManager {
         }
         
         try {
+            pendingResumePositionMs = 0L
+            restoredDurationMs = 0L
+            restoredSessionNeedsUrlRetry = false
             MUSIC_ID = trackQueue!![track_position]
             playTrack()
+            savePlaybackSession()
             showNotification()
             updateWidget()
         } catch (e: Exception) {
             if (trackQueue!!.isNotEmpty()) {
+                pendingResumePositionMs = 0L
+                restoredDurationMs = 0L
+                restoredSessionNeedsUrlRetry = false
                 track_position = 0
                 MUSIC_ID = trackQueue!![0]
                 playTrack()
+                savePlaybackSession()
             } else {
                 isTransitioning = false
                 releaseWakeLock()
@@ -1254,8 +1388,12 @@ object MusicPlayerManager {
             }
         }
         
+        pendingResumePositionMs = 0L
+        restoredDurationMs = 0L
+        restoredSessionNeedsUrlRetry = false
         MUSIC_ID = trackQueue!![track_position]
         playTrack()
+        savePlaybackSession()
         showNotification()
         updateWidget()
     }

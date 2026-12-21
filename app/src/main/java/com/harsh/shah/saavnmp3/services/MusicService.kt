@@ -19,6 +19,7 @@ class MusicService : Service() {
     }
 
     override fun onDestroy() {
+        MusicPlayerManager.savePlaybackSession(sync = true)
         super.onDestroy()
         if (MusicPlayerManager.musicService == this) {
             MusicPlayerManager.musicService = null
@@ -94,6 +95,7 @@ class MusicService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        MusicPlayerManager.savePlaybackSession(sync = true)
         val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
         val playInBackground = prefs.getBoolean("play_in_background", true)
         if (!playInBackground) {

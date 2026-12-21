@@ -336,12 +336,122 @@
                         app:textOff="Tapping album cover will not toggle lyrics."
                         app:textOn="Tap album cover art to quickly view synchronized lyrics." />
 
+                    <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                        android:id="@+id/skip_silence_switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:textHead="Skip Silence"
+                        app:textOff="Play silent intros and outros as recorded."
+                        app:textOn="Automatically skip quiet gaps in audio tracks." />
+
+                    <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                        android:id="@+id/loudness_normalization_switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:textHead="Audio Loudness Normalization"
+                        app:textOff="Original dynamic range for each track."
+                        app:textOn="Balance volume smoothly across quiet and loud songs." />
+
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"
                         android:layout_height="0.5dp"
                         app:dividerColor="?attr/colorOutlineVariant"
                         android:layout_marginVertical="@dimen/_4sdp"
                         android:layout_marginHorizontal="@dimen/_12sdp" />
+
+                    <LinearLayout
+                        android:id="@+id/crossfade_setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_14sdp"
+                        android:paddingVertical="@dimen/_10sdp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Crossfade"
+                                android:fontFamily="@font/avenir_next_bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="@dimen/_13ssp" />
+
+                            <TextView
+                                android:id="@+id/crossfade_status_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Off (Gapless transitions)"
+                                android:fontFamily="@font/avenir_next_regular"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:textSize="@dimen/_10ssp"
+                                android:layout_marginTop="2dp" />
+
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:src="@drawable/ic_queue_music"
+                            app:tint="?attr/colorPrimary"
+                            android:contentDescription="Crossfade" />
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/equalizer_setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_14sdp"
+                        android:paddingVertical="@dimen/_10sdp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Equalizer &amp; AutoEQ"
+                                android:fontFamily="@font/avenir_next_bold"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="@dimen/_13ssp" />
+
+                            <TextView
+                                android:id="@+id/equalizer_status_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="10-band studio DSP, bass boost &amp; AutoEQ presets"
+                                android:fontFamily="@font/avenir_next_regular"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:textSize="@dimen/_10ssp"
+                                android:layout_marginTop="2dp" />
+
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:src="@drawable/ic_equalizer"
+                            app:tint="?attr/colorPrimary"
+                            android:contentDescription="Equalizer" />
+
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/sleep_timer_setting"

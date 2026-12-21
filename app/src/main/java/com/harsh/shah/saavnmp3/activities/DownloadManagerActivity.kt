@@ -51,6 +51,11 @@ class DownloadManagerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDownloadManagerBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.MiniPlayerHelper.initMiniPlayer(this)
+        com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvOverscanIfNeeded(binding!!.getRoot())
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.requestInitialFocus(binding!!.getRoot())
+        }
 
         collectionFolder = intent.getStringExtra("collection_folder")
         collectionTitle = intent.getStringExtra("collection_title")
@@ -70,6 +75,7 @@ class DownloadManagerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.harsh.shah.saavnmp3.utils.MiniPlayerHelper.onActivityResume(this)
         if (!StoragePermissionHelper.hasAccess(this)) {
             if (!permissionRequested) {
                 permissionRequested = true
@@ -188,7 +194,23 @@ class DownloadManagerActivity : AppCompatActivity() {
             .show()
     }
 
+    override fun onPause() {
+        super.onPause()
+        com.harsh.shah.saavnmp3.utils.MiniPlayerHelper.onActivityPause(this)
+    }
+
     fun backPress(view: View?) {
         finish()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) &&
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.handleMediaKeyEvent(
+                event, MusicPlayerManager.player
+            )
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 }

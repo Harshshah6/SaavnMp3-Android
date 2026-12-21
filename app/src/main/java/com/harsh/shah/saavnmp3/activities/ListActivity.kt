@@ -58,6 +58,10 @@ class ListActivity : AppCompatActivity() {
         binding = ActivityListBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
         MiniPlayerHelper.initMiniPlayer(this)
+        com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvOverscanIfNeeded(binding!!.getRoot())
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.requestInitialFocus(binding!!.getRoot())
+        }
 
         binding!!.recyclerView.setLayoutManager(LinearLayoutManager(this))
         binding!!.addMoreSongs.visibility = View.GONE

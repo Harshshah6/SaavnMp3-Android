@@ -54,7 +54,7 @@
                     android:layout_height="@dimen/_26sdp"
                     android:padding="@dimen/_4sdp"
                     android:visibility="gone"
-                    android:src="@drawable/search_24px"
+                    android:src="@drawable/round_search_24"
                     app:tint="@color/textSec"
                     android:contentDescription="Search" />
 

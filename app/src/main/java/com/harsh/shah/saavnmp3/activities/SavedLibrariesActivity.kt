@@ -604,11 +604,7 @@ class SavedLibrariesActivity : AppCompatActivity() {
     }
 
     private fun openDownloadedCollection(collection: TrackDownloader.DownloadedCollection) {
-        startActivity(
-            Intent(this, DownloadManagerActivity::class.java)
-                .putExtra("collection_folder", collection.folder.name)
-                .putExtra("collection_title", collection.title)
-        )
+        DownloadedCollectionAdapter.openAsPlaylist(this, collection)
     }
 
     private fun confirmDeleteDownloadedCollection(

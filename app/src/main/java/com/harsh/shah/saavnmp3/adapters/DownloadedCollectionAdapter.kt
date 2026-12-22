@@ -90,16 +90,37 @@ class DownloadedCollectionAdapter(
     override fun getItemCount(): Int = data.size
 
     companion object {
+        fun playableTrackId(track: TrackDownloader.DownloadedTrack): String? =
+            track.trackUID?.takeIf { it.isNotBlank() } ?: track.title?.takeIf { it.isNotBlank() }
+
+        /** Opens a downloaded [collection] in [com.harsh.shah.saavnmp3.activities.ListActivity] as a playlist. */
+        fun openAsPlaylist(
+            context: android.content.Context,
+            collection: TrackDownloader.DownloadedCollection
+        ) {
+            val countLabel = "${collection.songCount} ${if (collection.songCount == 1) "song" else "songs"}"
+            val item = com.harsh.shah.saavnmp3.model.AlbumItem(
+                collection.title,
+                "${collection.typeLabel} • $countLabel",
+                collection.coverUrl ?: "",
+                collection.folder.name
+            )
+            context.startActivity(
+                Intent(context, com.harsh.shah.saavnmp3.activities.ListActivity::class.java)
+                    .putExtra("type", "downloaded_collection")
+                    .putExtra("collection_folder", collection.folder.name)
+                    .putExtra("id", collection.folder.name)
+                    .putExtra("data", com.google.gson.Gson().toJson(item))
+            )
+        }
+
         /** Starts playback of all downloaded [tracks] while preserving the full up-next queue. */
         fun playTracks(
             context: android.content.Context,
             tracks: List<TrackDownloader.DownloadedTrack>,
             emptyMessage: String = "No downloaded tracks available"
         ) {
-            val ids = tracks.mapNotNull {
-                it.trackUID?.takeIf { uid -> uid.isNotBlank() }
-                    ?: it.title?.takeIf { title -> title.isNotBlank() }
-            }
+            val ids = tracks.mapNotNull { playableTrackId(it) }
             if (ids.isEmpty()) {
                 Toast.makeText(context, emptyMessage, Toast.LENGTH_SHORT).show()
                 return

@@ -76,6 +76,7 @@
             android:layout_width="@dimen/_26sdp"
             android:layout_height="@dimen/_26sdp"
             android:padding="@dimen/_4sdp"
+            android:visibility="gone"
             android:src="@drawable/baseline_download_for_offline_24"
             app:tint="@color/green"
             android:contentDescription="Downloaded" />

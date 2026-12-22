@@ -16,9 +16,15 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.gson.Gson
+import androidx.lifecycle.lifecycleScope
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.adapters.ActivityListSongsItemAdapter
+import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
+import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionTracksAdapter
 import com.harsh.shah.saavnmp3.adapters.UserCreatedSongsListAdapter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.harsh.shah.saavnmp3.databinding.ActivityListBinding
 import com.harsh.shah.saavnmp3.databinding.ActivityListMoreInfoBottomSheetBinding
 import com.harsh.shah.saavnmp3.databinding.UserCreatedListActivityMoreBottomSheetBinding
@@ -140,7 +146,9 @@ class ListActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (intent.extras != null && intent.extras!!
+        if (isDownloadedCollection) {
+            onDownloadedCollectionFetch()
+        } else if (intent.extras != null && intent.extras!!
                 .getBoolean("createdByUser", false)
         ) {
             onUserCreatedFetch()
@@ -155,6 +163,11 @@ class ListActivity : AppCompatActivity() {
 
     private fun onMoreIconClicked() {
         if (albumItem == null) return
+
+        if (isDownloadedCollection) {
+            onMoreIconClickedDownloadedCollection()
+            return
+        }
 
         if (isUserCreated) {
             onMoreIconClickedUserCreated()
@@ -378,6 +391,11 @@ class ListActivity : AppCompatActivity() {
             intentId = "https://$intentId"
         }
 
+        if (intent.extras!!.getString("type", "") == "downloaded_collection") {
+            onDownloadedCollectionFetch()
+            return
+        }
+
         if (intent.extras!!.getBoolean("createdByUser", false)) {
             onUserCreatedFetch()
             return
@@ -487,6 +505,128 @@ class ListActivity : AppCompatActivity() {
     }
 
     private var isUserCreated = false
+    private var isDownloadedCollection = false
+    private var activeDownloadedCollection: TrackDownloader.DownloadedCollection? = null
+
+    private fun onDownloadedCollectionFetch() {
+        isDownloadedCollection = true
+        binding!!.shareIcon.visibility = View.INVISIBLE
+        binding!!.addToLibrary.visibility = View.INVISIBLE
+        binding!!.addMoreSongs.visibility = View.GONE
+        binding!!.downloadAlbumBtn?.visibility = View.GONE
+
+        val folderName = intent.getStringExtra("collection_folder")
+        if (folderName.isNullOrBlank()) {
+            finish()
+            return
+        }
+
+        lifecycleScope.launch {
+            val collection = withContext(Dispatchers.IO) {
+                TrackDownloader.getDownloadedCollections(this@ListActivity)
+                    .firstOrNull { it.folder.name == folderName }
+            }
+            if (isFinishing || isDestroyed) return@launch
+            if (collection == null || collection.songs.isEmpty()) {
+                Toast.makeText(this@ListActivity, "Collection not found", Toast.LENGTH_SHORT).show()
+                finish()
+                return@launch
+            }
+            activeDownloadedCollection = collection
+            val countLabel = "${collection.songCount} ${if (collection.songCount == 1) "song" else "songs"}"
+            binding!!.albumTitle.text = collection.title
+            binding!!.albumSubTitle.text = "${collection.typeLabel} • $countLabel"
+
+            when {
+                collection.coverImage != null -> binding!!.albumCover.setImageBitmap(collection.coverImage)
+                !collection.coverUrl.isNullOrBlank() -> Glide.with(binding!!.albumCover)
+                    .load(collection.coverUrl)
+                    .placeholder(R.drawable.baseline_album_24)
+                    .error(R.drawable.baseline_album_24)
+                    .into(binding!!.albumCover)
+                else -> binding!!.albumCover.setImageResource(R.drawable.baseline_album_24)
+            }
+
+            val tracks = collection.songs.toMutableList()
+            trackQueue.clear()
+            for (song in tracks) {
+                val id = DownloadedCollectionAdapter.playableTrackId(song)
+                if (id != null) trackQueue.add(id)
+            }
+
+            val adapter = DownloadedCollectionTracksAdapter(
+                data = tracks,
+                fallbackCoverUrl = collection.coverUrl,
+                onDeleteTrack = { track, adapterPos ->
+                    confirmDeleteDownloadedTrack(track, adapterPos)
+                }
+            )
+            binding!!.recyclerView.adapter = adapter
+            com.harsh.shah.saavnmp3.utils.SwipeToQueueHelper.attach(binding!!.recyclerView) { position ->
+                tracks.getOrNull(position)?.let { DownloadedCollectionAdapter.playableTrackId(it) }
+            }
+        }
+    }
+
+    private fun confirmDeleteDownloadedTrack(
+        track: TrackDownloader.DownloadedTrack,
+        adapterPos: Int
+    ) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Delete Song")
+            .setMessage("Delete \"${track.title ?: "this song"}\" from device storage?")
+            .setPositiveButton("Delete") { _, _ ->
+                if (TrackDownloader.deleteDownloadedTrack(this, track)) {
+                    (binding?.recyclerView?.adapter as? DownloadedCollectionTracksAdapter)?.removeAt(adapterPos)
+                    val id = DownloadedCollectionAdapter.playableTrackId(track)
+                    if (id != null) trackQueue.remove(id)
+                    if (trackQueue.isEmpty()) {
+                        finish()
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun onMoreIconClickedDownloadedCollection() {
+        val collection = activeDownloadedCollection ?: return
+        val popup = androidx.appcompat.widget.PopupMenu(this, binding!!.moreIcon)
+        popup.menu.add("Play All")
+        popup.menu.add("Delete ${collection.typeLabel} from Device")
+        popup.setOnMenuItemClickListener { item ->
+            when (item.title) {
+                "Play All" -> {
+                    binding!!.playAllBtn.performClick()
+                    true
+                }
+                else -> {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Delete ${collection.typeLabel}")
+                        .setMessage("Delete \"${collection.title}\" and all ${collection.songCount} downloaded songs?")
+                        .setPositiveButton("Delete") { _, _ ->
+                            lifecycleScope.launch {
+                                val deleted = withContext(Dispatchers.IO) {
+                                    TrackDownloader.deleteDownloadedCollection(this@ListActivity, collection)
+                                }
+                                if (deleted) {
+                                    Toast.makeText(
+                                        this@ListActivity,
+                                        "Collection deleted from device",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                                finish()
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                    true
+                }
+            }
+        }
+        popup.show()
+    }
 
     private fun onUserCreatedFetch() {
         isUserCreated = true

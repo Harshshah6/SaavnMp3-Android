@@ -130,11 +130,7 @@ class DownloadManagerActivity : AppCompatActivity() {
                 DownloadedCollectionAdapter(
                     collections,
                     onOpen = { collection ->
-                        startActivity(
-                            Intent(this, DownloadManagerActivity::class.java)
-                                .putExtra("collection_folder", collection.folder.name)
-                                .putExtra("collection_title", collection.title)
-                        )
+                        DownloadedCollectionAdapter.openAsPlaylist(this, collection)
                     },
                     onDelete = { collection ->
                         confirmDeleteCollection(collection)

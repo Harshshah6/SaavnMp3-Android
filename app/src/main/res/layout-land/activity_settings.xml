@@ -84,21 +84,6 @@
                         android:orientation="vertical">
 
                         <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
-                            android:id="@+id/high_quality_track"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            app:textHead="High quality streaming"
-                            app:textOff="Streams at lower quality to save cellular bandwidth."
-                            app:textOn="Streams at maximum 320kbps quality everywhere." />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="16dp"
-                            android:layout_marginEnd="16dp"
-                            android:background="?attr/colorOutlineVariant" />
-
-                        <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
                             android:id="@+id/play_in_background"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -487,6 +472,7 @@
                                     android:textSize="15sp" />
 
                                 <TextView
+                                    android:id="@+id/cache_size_text"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -737,6 +723,202 @@
                                 android:layout_height="20dp"
                                 android:contentDescription="Downloads"
                                 android:src="@drawable/baseline_download_for_offline_24"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginHorizontal="16dp"
+                            android:alpha="0.35"
+                            android:background="?attr/colorOutlineVariant" />
+
+                        <LinearLayout
+                            android:id="@+id/stats_wrapped_setting"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="Listening Stats &amp; Wrapped"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Top songs, artists, minutes &amp; shareable card"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="Stats"
+                                android:src="@drawable/bolt_24px"
+                                app:tint="?attr/colorPrimary" />
+                        </LinearLayout>
+
+                        <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                            android:id="@+id/auto_backup_switch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:textHead="Automatic Daily Library Backup"
+                            app:textOff="Manual backups only."
+                            app:textOn="Saves rolling local JSON snapshots of playlists &amp; stats." />
+
+                        <LinearLayout
+                            android:id="@+id/full_backup_setting"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="Backup &amp; Restore Data"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15sp" />
+
+                                <TextView
+                                    android:id="@+id/backup_status_text"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Export or restore playlists, stats, EQ &amp; settings"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="Backup"
+                                android:src="@drawable/baseline_library_music_24"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
+                            android:id="@+id/auto_update_switch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:textHead="Check for Updates on Startup"
+                            app:textOff="Check manually from Settings or About."
+                            app:textOn="Shows release changelog when a newer version ships." />
+
+                        <LinearLayout
+                            android:id="@+id/check_updates_setting"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="Check for App Updates"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="View release notes and download the latest APK"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="Updates"
+                                android:src="@drawable/website"
+                                app:tint="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/playback_diagnostics_setting"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="Playback Diagnostics"
+                                    android:textColor="?attr/colorOnSurface"
+                                    android:textSize="15sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Inspect recent player &amp; API logs for bug reports"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="Diagnostics"
+                                android:src="@drawable/round_info_outline_24"
                                 app:tint="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
 

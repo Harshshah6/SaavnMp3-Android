@@ -129,6 +129,14 @@
             android:src="@drawable/round_add_24"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+            android:id="@+id/pin_quick_pick"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:title="Pin to Quick Picks"
+            app:iconTint="@color/textMain"
+            android:src="@drawable/bolt_24px"/>
+
+        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
             android:id="@+id/download"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

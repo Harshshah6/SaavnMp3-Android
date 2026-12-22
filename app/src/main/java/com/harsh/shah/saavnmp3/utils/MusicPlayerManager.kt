@@ -147,6 +147,14 @@ object MusicPlayerManager {
     @Volatile
     private var restoredSessionNeedsUrlRetry: Boolean = false
 
+    private var statsTrackId: String? = null
+    private var statsTrackTitle: String? = null
+    private var statsTrackArtist: String? = null
+    private var statsTrackAlbum: String? = null
+    private var statsTrackImage: String? = null
+    private var statsStartedPlayingMs: Long = 0L
+    private var statsAccumulatedMs: Long = 0L
+
     private val continuityHandler = Handler(Looper.getMainLooper())
     private val crossfadePollRunnable = object : Runnable {
         override fun run() {
@@ -251,6 +259,7 @@ object MusicPlayerManager {
 
         val isSwitchingTrack = !trackId.isNullOrBlank() && trackId != currentlyPlayingTrackId
         if (isSwitchingTrack) {
+            flushListeningStatsSession()
             cancelCrossfadeFade()
             try {
                 player?.playWhenReady = false
@@ -742,6 +751,7 @@ object MusicPlayerManager {
                         pendingResumePositionMs = 0L
                         restoredSessionNeedsUrlRetry = false
                         player?.duration?.takeIf { it > 0L }?.let { restoredDurationMs = it }
+                        PlaybackLogCollector.log("Player", "Ready: ${MUSIC_TITLE.orEmpty()} (${MUSIC_ID.orEmpty()})")
                         applyAudioEffects()
                         startCrossfadeFadeInIfPending()
                         releaseWakeLock()
@@ -749,6 +759,7 @@ object MusicPlayerManager {
                         updateWidget()
                     }
                     Player.STATE_ENDED -> {
+                        flushListeningStatsSession()
                         savePlaybackSession()
                         if (!isTransitioning && !isPreparingUserSelection) {
                             nextTrack()
@@ -771,12 +782,31 @@ object MusicPlayerManager {
                 continuityHandler.removeCallbacks(continuityCheckpointRunnable)
                 continuityHandler.removeCallbacks(crossfadePollRunnable)
                 if (isPlaying) {
+                    if (statsTrackId != MUSIC_ID) {
+                        flushListeningStatsSession()
+                        statsTrackId = MUSIC_ID
+                        statsTrackTitle = MUSIC_TITLE
+                        statsTrackArtist = resolveCurrentArtistName()
+                        val trackObj = CURRENT_TRACK?.data?.firstOrNull { it?.id == MUSIC_ID }
+                            ?: CURRENT_TRACK?.data?.firstOrNull()
+                        statsTrackAlbum = trackObj?.album?.name()
+                        statsTrackImage = IMAGE_URL
+                    }
+                    if (statsStartedPlayingMs == 0L) {
+                        statsStartedPlayingMs = android.os.SystemClock.elapsedRealtime()
+                    }
                     applyAudioEffects()
                     continuityHandler.postDelayed(continuityCheckpointRunnable, 5000L)
                     if (crossfadeSeconds > 0) {
                         continuityHandler.postDelayed(crossfadePollRunnable, 100L)
                     }
                 } else {
+                    if (statsStartedPlayingMs > 0L) {
+                        val elapsed = (android.os.SystemClock.elapsedRealtime() - statsStartedPlayingMs)
+                            .coerceIn(0L, 600_000L)
+                        statsAccumulatedMs += elapsed
+                        statsStartedPlayingMs = 0L
+                    }
                     cancelCrossfadeFade()
                 }
                 savePlaybackSession()
@@ -795,6 +825,7 @@ object MusicPlayerManager {
             override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "Player error: ${error.message}")
                 Log.e(TAG, "phonePlayerError: code=${error.errorCode} cause=${error.cause?.message} idx=${player?.currentMediaItemIndex} id=${player?.currentMediaItem?.mediaId}")
+                PlaybackLogCollector.log("PlayerError", "code=${error.errorCode}: ${error.message}")
                 isTransitioning = false
                 isPreparingUserSelection = false
                 releaseWakeLock()
@@ -891,10 +922,7 @@ object MusicPlayerManager {
     }
 
     fun setTrackQuality(quality: String?, prefs: SharedPreferenceManager? = sharedPreferenceManager) {
-        TRACK_QUALITY = quality
-        prefs?.trackQuality = quality
-        val settingsPref = appContext?.let { com.harsh.shah.saavnmp3.activities.SettingsActivity.SettingsSharedPrefManager(it) }
-        settingsPref?.highQualityTrack = (quality == "320kbps")
+        TRACK_QUALITY = "320kbps"
     }
 
     fun setMusicDetails(image: String?, title: String?, description: String?, id: String?) {
@@ -1001,17 +1029,16 @@ object MusicPlayerManager {
 
     fun getDownloadUrl(downloadUrlList: MutableList<SongResponse.DownloadUrl?>?): String {
         if (downloadUrlList.isNullOrEmpty()) return ""
-        var bestUrl = ""
-        for (downloadUrl in downloadUrlList) {
-            val url = downloadUrl?.url ?: continue
-            if (url.startsWith("https:") && downloadUrl.quality == TRACK_QUALITY) return url
-            if (downloadUrl.quality == TRACK_QUALITY) bestUrl = url
-        }
-        if (bestUrl.isNotEmpty()) {
-            return if (bestUrl.startsWith("http:")) bestUrl.replace("http:", "https:") else bestUrl
-        }
-        val lastUrl = downloadUrlList.lastOrNull()?.url ?: return ""
-        return if (lastUrl.startsWith("http:")) lastUrl.replace("http:", "https:") else lastUrl
+        // Always pick the highest available bitrate (e.g. 320kbps -> 160kbps -> 96kbps)
+        val sortedByBitrateDesc = downloadUrlList
+            .filterNotNull()
+            .filter { !it.url.isNullOrBlank() }
+            .sortedByDescending { it.quality?.filter(Char::isDigit)?.toIntOrNull() ?: 0 }
+        val chosen = sortedByBitrateDesc.firstOrNull { it.url!!.startsWith("https:") }
+            ?: sortedByBitrateDesc.firstOrNull()
+            ?: return ""
+        val url = chosen.url!!
+        return if (url.startsWith("http:")) url.replace("http:", "https:") else url
     }
 
     fun showNotification(
@@ -1599,6 +1626,76 @@ object MusicPlayerManager {
         savePlaybackSession()
         showNotification()
         updateWidget()
+    }
+
+    /** Resolves the actual artist name(s) for stats rather than the player subtitle string. */
+    fun resolveCurrentArtistName(): String {
+        val currentId = MUSIC_ID
+        val track = CURRENT_TRACK?.data?.firstOrNull { it?.id == currentId }
+            ?: CURRENT_TRACK?.data?.firstOrNull()
+        val primary = track?.artists?.primary
+            ?.mapNotNull { it?.name()?.trim()?.takeIf { n -> n.isNotBlank() } }
+            ?.distinct()
+            ?.joinToString(", ")
+        if (!primary.isNullOrBlank()) return primary
+
+        val all = track?.artists?.all
+            ?.mapNotNull { it?.name()?.trim()?.takeIf { n -> n.isNotBlank() } }
+            ?.distinct()
+            ?.joinToString(", ")
+        if (!all.isNullOrBlank()) return all
+
+        val offlineMatch = MUSIC_DESCRIPTION?.substringBefore(" | Offline", "")?.trim()
+        if (!offlineMatch.isNullOrBlank() && MUSIC_DESCRIPTION?.endsWith("| Offline") == true) {
+            return offlineMatch
+        }
+
+        val recentArtist = currentId?.let { id ->
+            sharedPreferenceManager?.getRecentlyPlayed()
+                ?.firstOrNull { it.id == id }
+                ?.description
+                ?.trim()
+        }
+        if (!recentArtist.isNullOrBlank() && !recentArtist.contains(" plays |", ignoreCase = true)) {
+            return recentArtist
+        }
+
+        val desc = MUSIC_DESCRIPTION?.trim().orEmpty()
+        if (desc.isNotBlank() && !desc.contains(" plays |", ignoreCase = true)) {
+            return desc
+        }
+        return "Unknown Artist"
+    }
+
+    private fun flushListeningStatsSession() {
+        val ctx = appContext ?: return
+        if (statsStartedPlayingMs > 0L) {
+            val delta = (android.os.SystemClock.elapsedRealtime() - statsStartedPlayingMs)
+                .coerceIn(0L, 600_000L)
+            statsAccumulatedMs += delta
+            statsStartedPlayingMs = 0L
+        }
+        val totalMs = statsAccumulatedMs
+        val id = statsTrackId
+        val title = statsTrackTitle
+        if (!id.isNullOrBlank() && !title.isNullOrBlank() && totalMs >= ListeningStatsManager.MIN_VALID_PLAY_MS) {
+            ListeningStatsManager.recordPlaySession(
+                context = ctx,
+                songId = id,
+                title = title,
+                artistName = statsTrackArtist,
+                albumName = statsTrackAlbum,
+                imageUrl = statsTrackImage,
+                durationPlayedMs = totalMs
+            )
+            PlaybackLogCollector.log("Stats", "Logged play '${title}' (${totalMs / 1000}s)")
+        }
+        statsAccumulatedMs = 0L
+        statsTrackId = null
+        statsTrackTitle = null
+        statsTrackArtist = null
+        statsTrackAlbum = null
+        statsTrackImage = null
     }
 
     private fun getStateString(state: Int): String = when (state) {

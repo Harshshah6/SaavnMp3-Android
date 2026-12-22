@@ -20,6 +20,9 @@
 # Keep all data/model/record classes that Gson deserializes into
 -keep class com.harsh.shah.saavnmp3.model.** { *; }
 -keep class com.harsh.shah.saavnmp3.records.** { *; }
+-keep class com.harsh.shah.saavnmp3.utils.QuickPicksManager$QuickPickItem { *; }
+-keep class com.harsh.shah.saavnmp3.utils.AutoBackupManager$BackupSnapshot { *; }
+-keep class com.harsh.shah.saavnmp3.utils.PlayEventEntity { *; }
 
 # ─── OkHttp ───────────────────────────────────────────────────────────────────
 -dontwarn okhttp3.**

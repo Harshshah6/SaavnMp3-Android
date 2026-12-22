@@ -317,6 +317,54 @@
                 </HorizontalScrollView>
 
                 <!-- Trending Today Section -->
+                <!-- Pinned Quick Picks / Speed Dial Section -->
+                <LinearLayout
+                    android:id="@+id/quick_picks_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/_6sdp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_12sdp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:includeFontPadding="false"
+                            android:text="Quick Picks"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_16ssp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:text="Pinned"
+                            android:textColor="@color/textSec"
+                            android:textSize="@dimen/_10ssp" />
+                    </LinearLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/quick_picks_recycler_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never"
+                        android:paddingHorizontal="@dimen/_8sdp" />
+
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/trending_section"
                     android:layout_width="match_parent"
@@ -324,7 +372,7 @@
                     android:layout_marginTop="@dimen/_14sdp"
                     android:orientation="vertical"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
+                    app:layout_constraintTop_toBottomOf="@id/quick_picks_section">
 
                     <LinearLayout
                         android:layout_width="match_parent"

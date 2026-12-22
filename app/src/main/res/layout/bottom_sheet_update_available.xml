@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bottom_sheet_background"
+    android:paddingTop="@dimen/_10sdp"
+    android:paddingBottom="@dimen/_16sdp">
+
+    <View
+        android:id="@+id/update_drag_handle"
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:background="@drawable/m3_bottom_sheet_drag_handle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_12sdp"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/_18sdp"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/update_drag_handle"
+        app:layout_constraintWidth_max="560dp">
+
+        <TextView
+            android:id="@+id/update_badge_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/avenir_next_bold"
+            android:letterSpacing="0.06"
+            android:text="UPDATE AVAILABLE"
+            android:textColor="@color/green"
+            android:textSize="@dimen/_10ssp" />
+
+        <TextView
+            android:id="@+id/update_title_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:text="Melotune Update"
+            android:textColor="@color/textMain"
+            android:textSize="@dimen/_18ssp" />
+
+        <TextView
+            android:id="@+id/update_meta_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_2sdp"
+            android:fontFamily="@font/avenir_next_regular"
+            android:text="Version details"
+            android:textColor="@color/textSec"
+            android:textSize="@dimen/_11ssp" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_12sdp"
+            app:cardBackgroundColor="@color/surfaceContainerHighest"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxHeight="260dp"
+                android:padding="@dimen/_14sdp">
+
+                <TextView
+                    android:id="@+id/update_changelog_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/avenir_next_regular"
+                    android:lineSpacingMultiplier="1.22"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_11ssp" />
+            </ScrollView>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/update_download_btn"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_14sdp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:text="Download APK"
+            android:textAllCaps="false"
+            app:cornerRadius="999dp"
+            app:icon="@drawable/baseline_download_for_offline_24"
+            app:iconGravity="textStart" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/update_skip_btn"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Skip version"
+                android:textAllCaps="false"
+                android:textColor="@color/textSec" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/update_later_btn"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Later"
+                android:textAllCaps="false" />
+        </LinearLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

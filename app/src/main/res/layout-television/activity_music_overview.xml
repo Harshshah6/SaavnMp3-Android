@@ -224,29 +224,6 @@
                     android:nextFocusUp="@id/title"
                     android:nextFocusDown="@id/seekbar" />
 
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="999dp"
-                    app:strokeWidth="0dp"
-                    app:cardElevation="0dp"
-                    app:cardBackgroundColor="@color/surfaceContainerHighest">
-
-                    <TextView
-                        android:id="@+id/track_quality"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:paddingHorizontal="16dp"
-                        android:paddingVertical="8dp"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:text="320 KBPS"
-                        android:textColor="?attr/colorPrimary"
-                        android:textSize="@dimen/tv_now_playing_time" />
-
-                </com.google.android.material.card.MaterialCardView>
-
                 <com.harsh.shah.saavnmp3.utils.customview.WaveformSeekBar
                     android:id="@+id/seekbar"
                     android:layout_width="match_parent"

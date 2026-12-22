@@ -225,30 +225,6 @@
                     android:textSize="@dimen/_12ssp"
                     android:fontFamily="@font/avenir_next_regular" />
 
-                <!-- Audio Quality Chip Badge -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="start"
-                    android:layout_marginTop="@dimen/_4sdp"
-                    app:cardCornerRadius="999dp"
-                    app:strokeWidth="0dp"
-                    app:cardElevation="0dp"
-                    app:cardBackgroundColor="@color/surfaceContainerHighest">
-
-                    <TextView
-                        android:id="@+id/track_quality"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="@dimen/_8sdp"
-                        android:paddingVertical="@dimen/_2sdp"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:text="320 KBPS"
-                        android:textColor="?attr/colorPrimary"
-                        android:textSize="@dimen/_9ssp" />
-
-                </com.google.android.material.card.MaterialCardView>
-
                 <!-- Seekbar Progress Section -->
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"

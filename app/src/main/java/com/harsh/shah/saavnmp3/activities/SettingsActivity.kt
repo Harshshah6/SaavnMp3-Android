@@ -17,11 +17,21 @@ import com.harsh.shah.saavnmp3.network.ServerConfig
 import com.harsh.shah.saavnmp3.network.utility.RequestNetwork
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch.OnCheckChangeListener
+import com.harsh.shah.saavnmp3.utils.AutoBackupManager
 import com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
+import com.harsh.shah.saavnmp3.utils.PlaybackLogCollector
 import com.harsh.shah.saavnmp3.utils.ThemeManager
+import com.harsh.shah.saavnmp3.utils.UpdateUtil
 import com.harsh.shah.saavnmp3.audio.DspEqualizerAudioProcessor
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -50,6 +60,33 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
+    private val fullBackupExportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) {
+                AutoBackupManager.exportToUri(this, uri)
+                    .onSuccess {
+                        updateBackupAndStorageSummaries()
+                        Toast.makeText(this, "Full backup exported cleanly", Toast.LENGTH_SHORT).show()
+                    }
+                    .onFailure { err ->
+                        Toast.makeText(this, "Export failed: ${err.message}", Toast.LENGTH_SHORT).show()
+                    }
+            }
+        }
+    private val fullBackupImportLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                AutoBackupManager.importFromUri(this, uri)
+                    .onSuccess {
+                        updateBackupAndStorageSummaries()
+                        updateAudioDspSummaries()
+                        Toast.makeText(this, "Full backup restored", Toast.LENGTH_SHORT).show()
+                    }
+                    .onFailure { err ->
+                        Toast.makeText(this, "Restore failed: ${err.message}", Toast.LENGTH_SHORT).show()
+                    }
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
@@ -73,17 +110,9 @@ class SettingsActivity : AppCompatActivity() {
             SharedPreferenceManager.getInstance(this)
 
         // Initialize switch states before listeners
-        binding!!.highQualityTrack.setChecked(settingsSharedPrefManager.highQualityTrack)
         binding!!.storeInCache.setChecked(settingsSharedPrefManager.storeInCache)
         binding!!.playInBackground?.setChecked(settingsSharedPrefManager.playInBackground)
 
-        binding!!.highQualityTrack.setOnCheckChangeListener(object : OnCheckChangeListener {
-            override fun onCheckChanged(isChecked: Boolean) {
-                settingsSharedPrefManager.highQualityTrack = isChecked
-                val quality = if (isChecked) "320kbps" else "160kbps"
-                MusicPlayerManager.setTrackQuality(quality)
-            }
-        })
         binding!!.storeInCache.setOnCheckChangeListener(object : OnCheckChangeListener {
             override fun onCheckChanged(isChecked: Boolean) {
                 settingsSharedPrefManager.storeInCache = isChecked
@@ -238,11 +267,36 @@ class SettingsActivity : AppCompatActivity() {
         })
 
         binding!!.downloadsSetting.setOnClickListener {
-            startActivity(android.content.Intent(this, DownloadManagerActivity::class.java))
+            startActivity(Intent(this, DownloadManagerActivity::class.java))
+        }
+        binding!!.statsWrappedSetting?.setOnClickListener {
+            startActivity(Intent(this, ListeningStatsActivity::class.java))
+        }
+        binding!!.autoBackupSwitch?.setChecked(AutoBackupManager.isAutoBackupEnabled(this))
+        binding!!.autoBackupSwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
+            override fun onCheckChanged(isChecked: Boolean) {
+                AutoBackupManager.setAutoBackupEnabled(this@SettingsActivity, isChecked)
+            }
+        })
+        binding!!.fullBackupSetting?.setOnClickListener {
+            showFullBackupOptionsDialog()
+        }
+        binding!!.autoUpdateSwitch?.setChecked(UpdateUtil.isAutoCheckEnabled(this))
+        binding!!.autoUpdateSwitch?.setOnCheckChangeListener(object : OnCheckChangeListener {
+            override fun onCheckChanged(isChecked: Boolean) {
+                UpdateUtil.setAutoCheckEnabled(this@SettingsActivity, isChecked)
+            }
+        })
+        binding!!.checkUpdatesSetting?.setOnClickListener {
+            UpdateUtil.checkForUpdates(this, showToasts = true)
+        }
+        binding!!.playbackDiagnosticsSetting?.setOnClickListener {
+            showDiagnosticsDialog()
         }
         binding!!.aboutMelotuneSetting.setOnClickListener {
-            startActivity(android.content.Intent(this, AboutActivity::class.java))
+            startActivity(Intent(this, AboutActivity::class.java))
         }
+        updateBackupAndStorageSummaries()
         try {
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName
             binding!!.appVersionText.text = "Version $versionName"
@@ -257,6 +311,7 @@ class SettingsActivity : AppCompatActivity() {
                 .setMessage("Are you sure you want to clear all cached data? Your saved playlists and liked songs will be preserved.")
                 .setPositiveButton("Yes") { _: DialogInterface?, _: Int ->
                     sharedPreferenceManager.clearCacheAsync(this@SettingsActivity) {
+                        updateBackupAndStorageSummaries()
                         Toast.makeText(this@SettingsActivity, "Cache cleared successfully", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -397,6 +452,88 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         updateAudioDspSummaries()
+    }
+
+    private fun updateBackupAndStorageSummaries() {
+        val lastMs = AutoBackupManager.getLastBackupTimestampMs(this)
+        binding?.backupStatusText?.text = if (lastMs > 0L) {
+            val fmt = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(lastMs))
+            "Last auto-backup: $fmt · Tap to export or restore"
+        } else {
+            "Export or restore playlists, stats, EQ & settings"
+        }
+
+        Thread {
+            val cacheBytes = dirSizeBytes(cacheDir)
+            val audioCacheMb = cacheBytes / (1024.0 * 1024.0)
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    binding?.cacheSizeText?.text = String.format(
+                        Locale.US,
+                        "App & audio cache: %.1f MB · Tap to free storage",
+                        audioCacheMb
+                    )
+                }
+            }
+        }.start()
+    }
+
+    private fun dirSizeBytes(dir: File?): Long {
+        if (dir == null || !dir.exists()) return 0L
+        if (dir.isFile) return dir.length()
+        return dir.listFiles()?.sumOf { dirSizeBytes(it) } ?: 0L
+    }
+
+    private fun showFullBackupOptionsDialog() {
+        val options = arrayOf(
+            "Export Full Backup (JSON)",
+            "Restore Full Backup (JSON)",
+            "Create Rolling Auto-Backup Now"
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Backup & Restore")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> fullBackupExportLauncher.launch("melotune_full_backup.json")
+                    1 -> fullBackupImportLauncher.launch(arrayOf("application/json", "*/*"))
+                    2 -> {
+                        val file = AutoBackupManager.runAutoBackupIfDue(this, force = true)
+                        updateBackupAndStorageSummaries()
+                        Toast.makeText(
+                            this,
+                            if (file != null) "Snapshot saved: ${file.name}" else "Auto-backup failed",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showDiagnosticsDialog() {
+        val report = PlaybackLogCollector.buildDiagnosticsReport(this)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Playback Diagnostics")
+            .setMessage(report)
+            .setPositiveButton("Copy Report") { _, _ ->
+                val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Melotune Diagnostics", report))
+                Toast.makeText(this, "Diagnostics copied to clipboard", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Share") { _, _ ->
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Melotune Playback Diagnostics")
+                    putExtra(Intent.EXTRA_TEXT, report)
+                }
+                startActivity(Intent.createChooser(intent, "Share Diagnostics"))
+            }
+            .setNegativeButton("Clear Logs") { _, _ ->
+                PlaybackLogCollector.clear()
+                Toast.makeText(this, "Diagnostics cleared", Toast.LENGTH_SHORT).show()
+            }
+            .show()
     }
 
     private fun updateServerSettingsSummary() {
@@ -558,10 +695,8 @@ class SettingsActivity : AppCompatActivity() {
             set(_) {}
 
         var highQualityTrack: Boolean
-            get() = sharedPreferences.getBoolean("high_quality_track", true)
-            set(value) {
-                sharedPreferences.edit { putBoolean("high_quality_track", value) }
-            }
+            get() = true
+            set(_) {}
 
         var storeInCache: Boolean
             get() = sharedPreferences.getBoolean("store_in_cache", true)

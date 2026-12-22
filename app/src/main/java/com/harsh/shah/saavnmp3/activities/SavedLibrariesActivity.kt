@@ -147,6 +147,7 @@ class SavedLibrariesActivity : AppCompatActivity() {
 
         binding?.moreOptionsBtn?.setOnClickListener { anchor ->
             val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
+            popup.menu.add("Listening Stats & Wrapped")
             popup.menu.add("Downloads")
             popup.menu.add("New Playlist")
             popup.menu.add("Import from App / Link / CSV")
@@ -154,6 +155,10 @@ class SavedLibrariesActivity : AppCompatActivity() {
             popup.menu.add("Export Library Backup")
             popup.setOnMenuItemClickListener { item ->
                 when (item.title) {
+                    "Listening Stats & Wrapped" -> {
+                        startActivity(Intent(this, ListeningStatsActivity::class.java))
+                        true
+                    }
                     "Downloads" -> {
                         startActivity(Intent(this, DownloadManagerActivity::class.java))
                         true
@@ -367,6 +372,14 @@ class SavedLibrariesActivity : AppCompatActivity() {
 
     private fun tryImportMelotuneBackupJson(rawText: String): Boolean {
         val trimmed = rawText.trim()
+        if (trimmed.startsWith("{") && trimmed.contains("\"formatVersion\"") && trimmed.contains("\"savedLibraries\"")) {
+            return runCatching {
+                com.harsh.shah.saavnmp3.utils.AutoBackupManager.restoreFromJson(this, trimmed)
+                showData(SharedPreferenceManager.getInstance(this))
+                Snackbar.make(binding!!.getRoot(), "Full Melotune backup restored", Snackbar.LENGTH_SHORT).show()
+                true
+            }.getOrDefault(false)
+        }
         if (!trimmed.startsWith("{") || !trimmed.contains("\"saved_libraries\"")) {
             return false
         }

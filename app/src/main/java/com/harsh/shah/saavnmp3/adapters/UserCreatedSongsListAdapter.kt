@@ -15,7 +15,10 @@ import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
 import com.bumptech.glide.Glide
 import androidx.core.net.toUri
 
-class UserCreatedSongsListAdapter(private val data: MutableList<Library.Songs?>) :
+class UserCreatedSongsListAdapter(
+    private val data: MutableList<Library.Songs?>,
+    private val onRemoveSong: ((position: Int, song: Library.Songs) -> Unit)? = null
+) :
     RecyclerView.Adapter<UserCreatedSongsListAdapter.ViewHolder?>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val _v = View.inflate(parent.context, R.layout.activity_list_song_item, null)
@@ -47,19 +50,35 @@ class UserCreatedSongsListAdapter(private val data: MutableList<Library.Songs?>)
         // Wire up the 3-dots menu
         val moreIcon = holder.itemView.findViewById<ImageView>(R.id.more)
         moreIcon?.setOnClickListener { v ->
+            val adapterPos = holder.bindingAdapterPosition
+            if (adapterPos == RecyclerView.NO_POSITION) return@setOnClickListener
+            val targetSong = data.getOrNull(adapterPos) ?: return@setOnClickListener
             val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
             popup.menu.add("Play Next")
             popup.menu.add("Add to Queue")
+            if (onRemoveSong != null) {
+                popup.menu.add("Remove from Playlist")
+            }
             popup.setOnMenuItemClickListener { menuItem ->
                 when (menuItem.title) {
                     "Play Next" -> {
-                        MusicPlayerManager.playNext(data[position]?.id)
+                        MusicPlayerManager.playNext(targetSong.id)
                         Toast.makeText(v.context, "Song will play next", Toast.LENGTH_SHORT).show()
                         true
                     }
                     "Add to Queue" -> {
-                        MusicPlayerManager.addToQueue(data[position]?.id)
+                        MusicPlayerManager.addToQueue(targetSong.id)
                         Toast.makeText(v.context, "Song added to queue", Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                    "Remove from Playlist" -> {
+                        val removePos = holder.bindingAdapterPosition
+                        if (removePos != RecyclerView.NO_POSITION && removePos in data.indices) {
+                            data.removeAt(removePos)
+                            notifyItemRemoved(removePos)
+                            notifyItemRangeChanged(removePos, data.size - removePos)
+                            onRemoveSong?.invoke(removePos, targetSong)
+                        }
                         true
                     }
                     else -> false

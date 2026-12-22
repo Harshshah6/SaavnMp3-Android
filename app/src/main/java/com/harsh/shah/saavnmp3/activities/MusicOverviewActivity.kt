@@ -53,6 +53,7 @@ import com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper
 import com.harsh.shah.saavnmp3.utils.LyricsCardGenerator
 import com.harsh.shah.saavnmp3.utils.LyricsRomanizer
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
+import com.harsh.shah.saavnmp3.utils.QuickPicksManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.TrackDownloader.TrackDownloadListener
@@ -389,7 +390,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         binding!!.playPauseImage.imageTintList = ColorStateList.valueOf(onPrimaryColor)
         binding!!.seekbar.progressTintList = ColorStateList.valueOf(primaryColor)
         binding!!.seekbar.thumbTintList = ColorStateList.valueOf(primaryColor)
-        binding!!.trackQuality.setTextColor(primaryColor)
 
         if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
             // TV: small transport buttons need an obvious focus state — scale
@@ -726,6 +726,36 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
             updateDownloadButtonUI(song.name(), _binding)
 
+            val trackId = song.id ?: MusicPlayerManager.MUSIC_ID.orEmpty()
+            val updatePinLabel = {
+                val pinned = QuickPicksManager.isPinned(this@MusicOverviewActivity, trackId)
+                _binding.pinQuickPick.titleTextView?.text = if (pinned) {
+                    "Pinned to Quick Picks ✓"
+                } else {
+                    "Pin to Quick Picks"
+                }
+            }
+            updatePinLabel()
+            _binding.pinQuickPick.setOnClickListener {
+                val artistSubtitle = MusicPlayerManager.resolveCurrentArtistName()
+                    .takeIf { it != "Unknown Artist" }
+                    ?: song.artists?.primary?.mapNotNull { it?.name() }?.joinToString(", ").orEmpty()
+                val item = QuickPicksManager.QuickPickItem(
+                    id = trackId,
+                    title = song.name(),
+                    subtitle = artistSubtitle,
+                    imageUrl = IMAGE_URL.orEmpty(),
+                    type = QuickPicksManager.TYPE_SONG
+                )
+                val pinnedNow = QuickPicksManager.togglePin(this@MusicOverviewActivity, item)
+                updatePinLabel()
+                Toast.makeText(
+                    this@MusicOverviewActivity,
+                    if (pinnedNow) "Pinned to Home Quick Picks" else "Removed from Quick Picks",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
             _binding.download.setOnClickListener(View.OnClickListener { v: View? ->
                 startDownloadTrack(song, _binding)
             })
@@ -798,26 +828,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
         })
 
-        binding!!.trackQuality.setOnClickListener { view: View? ->
-            val popupMenu = PopupMenu(this@MusicOverviewActivity, view!!)
-            popupMenu.menuInflater.inflate(R.menu.track_quality_menu, popupMenu.menu)
-            popupMenu.setOnMenuItemClickListener { menuItem: MenuItem? ->
-                val title = menuItem?.title?.toString() ?: return@setOnMenuItemClickListener false
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    title,
-                    Toast.LENGTH_SHORT
-                ).show()
-                MusicPlayerManager.setTrackQuality(title)
-                mSongResponse?.let { onSongFetched(it, true) }
-                binding!!.trackQuality.text = MusicPlayerManager.TRACK_QUALITY
-                true
-            }
-            popupMenu.show()
-        }
-
-        binding!!.trackQuality.text = MusicPlayerManager.TRACK_QUALITY
-
         showData()
 
         updateTrackInfo()
@@ -871,6 +881,31 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 if (!isDownloaded) {
                     startDownloadTrack(song, null)
                 }
+            },
+            (if (QuickPicksManager.isPinned(this, song.id ?: MusicPlayerManager.MUSIC_ID)) {
+                "Pinned to Quick Picks \u2713"
+            } else {
+                "Pin to Quick Picks"
+            }) to {
+                val tid = song.id ?: MusicPlayerManager.MUSIC_ID.orEmpty()
+                val artistSubtitle = MusicPlayerManager.resolveCurrentArtistName()
+                    .takeIf { it != "Unknown Artist" }
+                    ?: song.artists?.primary?.mapNotNull { it?.name() }?.joinToString(", ").orEmpty()
+                val pinnedNow = QuickPicksManager.togglePin(
+                    this,
+                    QuickPicksManager.QuickPickItem(
+                        id = tid,
+                        title = song.name(),
+                        subtitle = artistSubtitle,
+                        imageUrl = IMAGE_URL.orEmpty(),
+                        type = QuickPicksManager.TYPE_SONG
+                    )
+                )
+                Toast.makeText(
+                    this,
+                    if (pinnedNow) "Pinned to Home Quick Picks" else "Removed from Quick Picks",
+                    Toast.LENGTH_SHORT
+                ).show()
             },
             "Recommendations" to { showRecommendationsBottomSheet() },
             "Sleep Timer" to { showSleepTimerBottomSheet() },

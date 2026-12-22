@@ -256,22 +256,8 @@ class SharedPreferenceManager private constructor(context: Context) {
     }
 
     var trackQuality: String?
-        get() {
-            val json = getJson("track_quality")
-            if (json.isNullOrEmpty()) return "320kbps"
-            // stored as JSON string
-            return try {
-                gson.fromJson(json, String::class.java)
-            } catch (e: Exception) {
-                "320kbps"
-            }
-        }
-        // track quality
-        set(string) {
-            var string = string
-            if (string == null) string = ""
-            putJson("track_quality", gson.toJson(string))
-        }
+        get() = "320kbps"
+        set(_) {}
 
     var savedLibrariesData: SavedLibraries?
         get() {
@@ -420,6 +406,49 @@ class SharedPreferenceManager private constructor(context: Context) {
         }
         this.savedLibrariesData = savedLibraries
         setSavedLibraryDataById(likedLibId, likedLibrary)
+    }
+
+    /** Removes a song from any user-created, imported, or Liked Songs playlist and persists it. */
+    fun removeSongFromLibrary(
+        libraryId: String,
+        songId: String,
+        indexHint: Int = -1
+    ): Library? {
+        if (libraryId.isBlank() || songId.isBlank()) return null
+
+        if (libraryId == LIKED_SONGS_LIBRARY_ID) {
+            val liked = getLikedSongs()
+            val idx = if (indexHint in liked.indices && liked[indexHint].id == songId) {
+                indexHint
+            } else {
+                liked.indexOfFirst { it.id == songId }
+            }
+            if (idx >= 0) {
+                liked.removeAt(idx)
+                putJson(KEY_LIKED_SONGS, gson.toJson(liked))
+                syncLikedSongsToLibrary(liked)
+            }
+            return getSavedLibraryDataById(LIKED_SONGS_LIBRARY_ID)
+        }
+
+        val savedLibraries = this.savedLibrariesData ?: return null
+        val lists = savedLibraries.lists ?: return null
+        val target = lists.firstOrNull { it?.id == libraryId } ?: return null
+        val songs = target.songs ?: return target
+
+        val removeIdx = if (indexHint in songs.indices && songs[indexHint]?.id == songId) {
+            indexHint
+        } else {
+            songs.indexOfFirst { it?.id == songId }
+        }
+        if (removeIdx >= 0) {
+            songs.removeAt(removeIdx)
+            this.savedLibrariesData = savedLibraries
+            if (getSavedLibraryDataById(libraryId) != null) {
+                setSavedLibraryDataById(libraryId, target)
+            }
+        }
+        return target
     }
 
     // ---------- Recently Played ----------

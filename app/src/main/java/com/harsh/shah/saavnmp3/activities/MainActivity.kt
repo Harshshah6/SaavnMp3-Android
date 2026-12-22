@@ -27,6 +27,7 @@ import com.harsh.shah.saavnmp3.adapters.ActivityMainArtistsItemAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainChartAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainPlaylistAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainPopularSongs
+import com.harsh.shah.saavnmp3.adapters.QuickPicksAdapter
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
 import com.harsh.shah.saavnmp3.databinding.ActivityMainBinding
 import com.harsh.shah.saavnmp3.model.AlbumItem
@@ -41,8 +42,10 @@ import com.harsh.shah.saavnmp3.records.ChartsResponse
 import com.harsh.shah.saavnmp3.records.PlaylistsSearch
 import com.harsh.shah.saavnmp3.records.SongSearch
 import com.harsh.shah.saavnmp3.records.TrendingSongsResponse
+import com.harsh.shah.saavnmp3.utils.AutoBackupManager
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
+import com.harsh.shah.saavnmp3.utils.QuickPicksManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.StoragePermissionHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
@@ -216,6 +219,8 @@ class MainActivity : AppCompatActivity() {
         lastServerConfigRevision = ServerConfig.revision(this)
 
         showSavedLibrariesData()
+        showQuickPicksData()
+        Thread { AutoBackupManager.runAutoBackupIfDue(applicationContext) }.start()
 
         if (isTv) {
             // TV: give the D-pad a visible starting point once rows exist.
@@ -313,6 +318,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showQuickPicksData() {
+        val items = QuickPicksManager.getAll(this).toMutableList()
+        if (items.isEmpty()) {
+            binding?.quickPicksSection?.visibility = View.GONE
+            binding?.quickPicksRecyclerView?.adapter = null
+            return
+        }
+        val widthDp = resources.configuration.screenWidthDp
+        val span = if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) || widthDp >= 720) 3 else 2
+        binding?.quickPicksRecyclerView?.layoutManager = GridLayoutManager(this, span)
+        binding?.quickPicksRecyclerView?.adapter = QuickPicksAdapter(items) {
+            showQuickPicksData()
+        }
+        binding?.quickPicksSection?.visibility = View.VISIBLE
+    }
+
     private fun showSavedLibrariesData() {
         val savedLibraries =
             SharedPreferenceManager.getInstance(this).savedLibrariesData
@@ -380,6 +401,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         NetworkChangeReceiver.registerReceiver(this, networkChangeReceiver)
         showSavedLibrariesData()
+        showQuickPicksData()
         showRecommendedData()
         MiniPlayerHelper.onActivityResume(this)
 

@@ -687,10 +687,23 @@ class ListActivity : AppCompatActivity() {
             }
             updateAlbumDownloadUI()
 
+            val mutableSongs = songs.filterNotNull().mapTo(ArrayList<SavedLibraries.Library.Songs?>()) { it }
             binding!!.recyclerView.setAdapter(
-                UserCreatedSongsListAdapter(
-                    songs.filterNotNull().toMutableList()
-                )
+                UserCreatedSongsListAdapter(mutableSongs) { pos, song ->
+                    val playlistId = albumItem?.id.orEmpty()
+                    val songId = song.id.orEmpty()
+                    val updatedLib = sharedPreferenceManager.removeSongFromLibrary(playlistId, songId, pos)
+                    loadedSongs.removeAll { it.id == songId }
+                    trackQueue.remove(songId)
+                    updatedLib?.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                        binding?.albumSubTitle?.text = desc
+                    }
+                    Toast.makeText(
+                        this,
+                        "Removed \"${song.title ?: "song"}\" from playlist",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             )
             com.harsh.shah.saavnmp3.utils.SwipeToQueueHelper.attach(binding!!.recyclerView) { position ->
                 songs.getOrNull(position)?.id

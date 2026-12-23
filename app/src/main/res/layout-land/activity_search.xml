@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
     tools:context=".activities.SearchActivity"
-    android:background="@color/background">
+    android:background="?attr/colorSurface">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -37,45 +37,85 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/back_button"
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
-                    app:cardBackgroundColor="#0D000000"
+                    android:layout_width="@dimen/_32sdp"
+                    android:layout_height="@dimen/_32sdp"
+                    android:layout_marginEnd="@dimen/_8sdp"
+                    app:cardBackgroundColor="@color/surfaceContainer"
                     app:cardCornerRadius="999dp"
+                    app:cardElevation="0dp"
                     app:strokeWidth="0dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
                     android:onClick="backPress">
 
                     <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:padding="@dimen/_8sdp"
+                        android:padding="@dimen/_6sdp"
                         android:src="@drawable/round_arrow_back_24"
+                        app:tint="@color/textMain"
+                        android:clickable="false"
+                        android:focusable="false"
                         android:contentDescription="back" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <EditText
-                    android:id="@+id/edittext"
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="0dp"
                     android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_12sdp"
-                    android:importantForAutofill="no"
-                    android:background="@drawable/play_bar_background"
-                    android:hint="@android:string/search_go"
-                    android:inputType="text"
-                    android:paddingVertical="@dimen/_8sdp"
-                    android:paddingHorizontal="@dimen/_16sdp"
-                    android:singleLine="true"
-                    android:imeOptions="actionSearch" />
+                    android:layout_height="@dimen/_34sdp"
+                    app:cardCornerRadius="999dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="0dp"
+                    app:cardBackgroundColor="@color/surfaceContainerHigh">
 
-                <ImageView
-                    android:id="@+id/clear_icon"
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_marginStart="@dimen/_8sdp"
-                    android:src="@drawable/baseline_clear_24"
-                    android:contentDescription="clear"
-                    android:visibility="gone"
-                    android:padding="@dimen/_8sdp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:id="@+id/search_bar_icon"
+                            android:layout_width="@dimen/_22sdp"
+                            android:layout_height="@dimen/_22sdp"
+                            android:padding="@dimen/_3sdp"
+                            android:src="@drawable/round_search_24"
+                            app:tint="@color/textSec"
+                            android:contentDescription="Search" />
+
+                        <EditText
+                            android:id="@+id/edittext"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="match_parent"
+                            android:importantForAutofill="no"
+                            android:background="@android:color/transparent"
+                            android:hint="Search songs, artists, albums..."
+                            android:textColorHint="@color/textSec"
+                            android:textColor="@color/textMain"
+                            android:inputType="text"
+                            android:paddingHorizontal="@dimen/_6sdp"
+                            android:singleLine="true"
+                            android:imeOptions="actionSearch" />
+
+                        <ImageView
+                            android:id="@+id/clear_icon"
+                            android:layout_width="@dimen/_24sdp"
+                            android:layout_height="@dimen/_24sdp"
+                            android:src="@drawable/baseline_clear_24"
+                            android:contentDescription="clear"
+                            android:visibility="gone"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/actionBarItemBackground"
+                            app:tint="@color/textSec"
+                            android:padding="@dimen/_4sdp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
 

@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="?attr/colorSurface"
     android:fitsSystemWindows="true"
     tools:context=".activities.DownloadManagerActivity">
 
@@ -21,18 +21,25 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="@dimen/_35sdp"
-            android:layout_height="@dimen/_35sdp"
-            app:cardBackgroundColor="#0D000000"
+            android:layout_width="@dimen/_32sdp"
+            android:layout_height="@dimen/_32sdp"
+            app:cardBackgroundColor="@color/surfaceContainer"
             app:cardCornerRadius="999dp"
+            app:cardElevation="0dp"
             app:strokeWidth="0dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
             android:onClick="backPress">
 
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="@dimen/_8sdp"
+                android:padding="@dimen/_6sdp"
                 android:src="@drawable/round_arrow_back_24"
+                app:tint="@color/textMain"
+                android:clickable="false"
+                android:focusable="false"
                 android:contentDescription="back" />
         </com.google.android.material.card.MaterialCardView>
 

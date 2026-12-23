@@ -140,6 +140,7 @@ class SearchActivity : AppCompatActivity() {
         }
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.registerTabBackToHome(this)
+        com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvOverscanIfNeeded(binding!!.getRoot())
 
         OverScrollDecoratorHelper.setUpOverScroll(binding!!.hscrollview)
         val widthDp = resources.configuration.screenWidthDp

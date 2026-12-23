@@ -116,6 +116,10 @@ class SavedLibrariesActivity : AppCompatActivity() {
         }
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.registerTabBackToHome(this)
+        com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvOverscanIfNeeded(binding!!.getRoot())
+        if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            com.harsh.shah.saavnmp3.utils.TvFocusHelper.requestInitialFocus(binding!!.getRoot())
+        }
 
         val widthDp = resources.configuration.screenWidthDp
         val spanCount = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || widthDp >= 600) {

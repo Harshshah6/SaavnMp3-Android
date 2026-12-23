@@ -43,6 +43,18 @@ object TvFocusHelper {
     }
 
     /**
+     * Applies TV-safe horizontal overscan padding (48dp) on Android TV devices when [root]
+     * has no existing horizontal padding (no-op on phones/tablets).
+     */
+    fun applyTvOverscanIfNeeded(root: android.view.View) {
+        if (!isTvDevice(root.context)) return
+        if (root.paddingLeft == 0 && root.paddingRight == 0) {
+            val hPad = (48f * root.resources.displayMetrics.density).toInt()
+            root.setPadding(hPad, root.paddingTop, hPad, root.paddingBottom)
+        }
+    }
+
+    /**
      * Requests initial D-pad focus inside [root] (first focusable view).
      * Call once after content is bound on TV screens so the D-pad starts
      * somewhere visible instead of nowhere.

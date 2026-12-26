@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Filled inner screen + crisp stroke frame -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.32"
+        android:pathData="M5.2,6.5H18.8C19.1,6.5 19.3,6.7 19.3,7V17C19.3,17.3 19.1,17.5 18.8,17.5H13.5C12.7,14.1 9.9,11.3 6.5,10.5V7C6.5,6.7 6.7,6.5 7,6.5z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M2.5,8.2V6.5C2.5,5.12 3.62,4 5,4H19C20.38,4 21.5,5.12 21.5,6.5V17.5C21.5,18.88 20.38,20 19,20H14.2" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M2.5,12.2A7.8,7.8 0 0,1 10.3,20" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M2.5,15.8A4.2,4.2 0 0,1 6.7,20" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2.8,19.4a1.1,1.1 0 1,0 0,0.01z" />
+</vector>

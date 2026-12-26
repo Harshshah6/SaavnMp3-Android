@@ -174,8 +174,11 @@ object MusicPlayerManager {
         }
     }
 
-    /** Returns live ExoPlayer position, or the saved position when the restored player is idle. */
+    /** Returns live ExoPlayer or active Cast position, or saved position when idle. */
     fun getDisplayPositionMs(): Long {
+        if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+            return com.harsh.shah.saavnmp3.cast.CastManager.getRemotePositionMs().coerceAtLeast(0L)
+        }
         val p = player
         if (p != null && p.playbackState != Player.STATE_IDLE) {
             return p.currentPosition.coerceAtLeast(0L)
@@ -183,8 +186,12 @@ object MusicPlayerManager {
         return pendingResumePositionMs.coerceAtLeast(0L)
     }
 
-    /** Returns live ExoPlayer duration, or the saved duration when the restored player is idle. */
+    /** Returns live ExoPlayer or active Cast duration, or saved duration when idle. */
     fun getDisplayDurationMs(): Long {
+        if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+            val castDur = com.harsh.shah.saavnmp3.cast.CastManager.getRemoteDurationMs()
+            if (castDur > 0L) return castDur
+        }
         val d = player?.duration ?: 0L
         if (d > 0L) return d
         return restoredDurationMs.coerceAtLeast(0L)
@@ -1176,11 +1183,20 @@ object MusicPlayerManager {
     }
 
     fun isPlayerPlaying(): Boolean {
+        if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+            return com.harsh.shah.saavnmp3.cast.CastManager.isRemotePlaying
+        }
         val p = player ?: return false
         return p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE
     }
 
     fun togglePlayPause() {
+        if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+            com.harsh.shah.saavnmp3.cast.CastManager.togglePlayPause()
+            showNotification()
+            updateWidget()
+            return
+        }
         val p = player ?: return
         if (isPlayerPlaying()) {
             p.pause()
@@ -1261,6 +1277,10 @@ object MusicPlayerManager {
         }
         p.playWhenReady = true
         p.prepare()
+        if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+            p.pause()
+            appContext?.let { com.harsh.shah.saavnmp3.cast.CastManager.onTrackChanged(it) }
+        }
         isPreparingUserSelection = false
         applyAudioEffects()
         savePlaybackSession()

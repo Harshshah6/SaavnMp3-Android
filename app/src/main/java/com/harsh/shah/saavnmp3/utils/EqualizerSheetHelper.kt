@@ -37,6 +37,13 @@ object EqualizerSheetHelper {
         onPickAutoEqFile: (((String) -> Unit) -> Unit)? = null
     ) {
         val sheetBinding = BottomSheetEqualizerBinding.inflate(LayoutInflater.from(activity))
+        if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+            Toast.makeText(
+                activity,
+                "Equalizer applies to phone playback only (casting active)",
+                Toast.LENGTH_LONG
+            ).show()
+        }
         val tvDialog = TvFocusHelper.showCenteredDialogOrNull(activity, sheetBinding.root)
         val bottomSheetDialog = if (tvDialog == null) {
             BottomSheetDialog(activity, R.style.MyBottomSheetDialogTheme).apply {

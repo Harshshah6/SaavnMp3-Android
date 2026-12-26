@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".activities.SavedLibrariesActivity"
-    android:fitsSystemWindows="true"
     android:background="?attr/colorSurface">
 
     <LinearLayout
@@ -44,49 +43,18 @@
             android:textColor="@color/textMain"
             android:layout_weight="1" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/addNewLibrary"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="36dp"
-            android:fontFamily="@font/avenir_next_bold"
-            android:text="New Playlist"
-            android:textSize="@dimen/_10ssp"
-            app:icon="@drawable/round_add_24"
-            app:iconSize="16dp"
-            app:iconGravity="textStart"
-            app:iconPadding="4dp"
-            app:cornerRadius="999dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/import_library_btn"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/_6sdp"
-            android:minHeight="36dp"
-            android:fontFamily="@font/avenir_next_bold"
-            android:text="Import Playlist"
-            android:textSize="@dimen/_10ssp"
-            app:icon="@drawable/baseline_library_music_24"
-            app:iconSize="16dp"
-            app:iconGravity="textStart"
-            app:iconPadding="4dp"
-            app:cornerRadius="999dp" />
-
         <ImageView
-            android:id="@+id/downloads_btn"
+            android:id="@+id/addNewLibrary"
             android:layout_width="@dimen/_26sdp"
             android:layout_height="@dimen/_26sdp"
             android:layout_marginStart="@dimen/_6sdp"
-            android:src="@drawable/baseline_download_for_offline_24"
+            android:src="@drawable/round_add_24"
             android:padding="@dimen/_4sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
             app:tint="@color/textMain"
-            android:contentDescription="Downloads"
+            android:contentDescription="New Playlist"
             tools:ignore="HardcodedText" />
 
         <ImageView

@@ -5,11 +5,42 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:background="?attr/colorSurface"
     tools:context=".activities.MusicOverviewActivity">
+
+    <com.harsh.shah.saavnmp3.utils.customview.AmbientMeshView
+        android:id="@+id/ambient_mesh_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/backdrop_blur_image"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/backdrop_scrim_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Top Action Bar -->
     <LinearLayout
@@ -135,6 +166,13 @@
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
             android:contentDescription="Album Art" />
+
+        <View
+            android:id="@+id/vinyl_spindle_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/vinyl_center_overlay"
+            android:visibility="gone" />
 
     </com.google.android.material.card.MaterialCardView>
 

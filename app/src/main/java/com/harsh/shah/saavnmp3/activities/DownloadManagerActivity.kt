@@ -51,6 +51,15 @@ class DownloadManagerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDownloadManagerBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableTransparentSystemBars(this)
+        if (!com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            findViewById<View>(com.harsh.shah.saavnmp3.R.id.__toolbar)?.let {
+                com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applyTopSystemBarPadding(it)
+            }
+            findViewById<View>(com.harsh.shah.saavnmp3.R.id.mini_player)?.let {
+                com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applyBottomSystemBarMargin(it)
+            }
+        }
         com.harsh.shah.saavnmp3.utils.MiniPlayerHelper.initMiniPlayer(this)
         com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvOverscanIfNeeded(binding!!.getRoot())
         if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {

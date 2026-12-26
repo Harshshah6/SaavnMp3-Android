@@ -23,6 +23,10 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/_12sdp"
         android:hint="Primary server URL"
+        app:boxCornerRadiusBottomEnd="14dp"
+        app:boxCornerRadiusBottomStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp"
+        app:boxCornerRadiusTopStart="14dp"
         app:helperText="e.g. https://melotune.harshbits.com/api/">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -42,6 +46,10 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/_8sdp"
         android:hint="Backup server URL (optional)"
+        app:boxCornerRadiusBottomEnd="14dp"
+        app:boxCornerRadiusBottomStart="14dp"
+        app:boxCornerRadiusTopEnd="14dp"
+        app:boxCornerRadiusTopStart="14dp"
         app:helperText="Default: https://melotune-1.harshbits.com/api/">
 
         <com.google.android.material.textfield.TextInputEditText

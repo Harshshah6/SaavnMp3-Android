@@ -47,44 +47,38 @@ class UserCreatedSongsListAdapter(
             holder.binding.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
 
-        // Wire up the 3-dots menu
+        com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper.bindPlayingIndicator(
+            titleView = holder.binding.title,
+            scrimView = holder.binding.playingScrim,
+            indicatorView = holder.binding.playingIndicator,
+            songId = data.getOrNull(position)?.id
+        )
+
+        // Wire up the 3-dots action sheet
         val moreIcon = holder.itemView.findViewById<ImageView>(R.id.more)
         moreIcon?.setOnClickListener { v ->
             val adapterPos = holder.bindingAdapterPosition
             if (adapterPos == RecyclerView.NO_POSITION) return@setOnClickListener
             val targetSong = data.getOrNull(adapterPos) ?: return@setOnClickListener
-            val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
-            popup.menu.add("Play Next")
-            popup.menu.add("Add to Queue")
-            if (onRemoveSong != null) {
-                popup.menu.add("Remove from Playlist")
-            }
-            popup.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.title) {
-                    "Play Next" -> {
-                        MusicPlayerManager.playNext(targetSong.id)
-                        Toast.makeText(v.context, "Song will play next", Toast.LENGTH_SHORT).show()
-                        true
+            val removeCallback: (() -> Unit)? = onRemoveSong?.let { callback ->
+                {
+                    val removePos = holder.bindingAdapterPosition
+                    if (removePos != RecyclerView.NO_POSITION && removePos in data.indices) {
+                        data.removeAt(removePos)
+                        notifyItemRemoved(removePos)
+                        notifyItemRangeChanged(removePos, data.size - removePos)
+                        callback.invoke(removePos, targetSong)
                     }
-                    "Add to Queue" -> {
-                        MusicPlayerManager.addToQueue(targetSong.id)
-                        Toast.makeText(v.context, "Song added to queue", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    "Remove from Playlist" -> {
-                        val removePos = holder.bindingAdapterPosition
-                        if (removePos != RecyclerView.NO_POSITION && removePos in data.indices) {
-                            data.removeAt(removePos)
-                            notifyItemRemoved(removePos)
-                            notifyItemRangeChanged(removePos, data.size - removePos)
-                            onRemoveSong?.invoke(removePos, targetSong)
-                        }
-                        true
-                    }
-                    else -> false
                 }
             }
-            popup.show()
+            com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper.show(
+                context = v.context,
+                songId = targetSong.id,
+                title = targetSong.title.orEmpty(),
+                subtitle = targetSong.description.orEmpty(),
+                imageUrl = targetSong.image,
+                onRemoveFromPlaylist = removeCallback
+            )
         }
 
         holder.itemView.setOnClickListener { view: View? ->

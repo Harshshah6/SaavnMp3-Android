@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base Theme Mappings (Dark Mode) -->
-    <color name="background">#111413</color>
-    <color name="textMain">#E1E3DF</color>
-    <color name="textSec">#A2A7A3</color>
-    <color name="buttonBackground">#1ED760</color>
-    <color name="dividerBackground">#2A2F2C</color>
-    <color name="green">#1ED760</color>
+    <!-- Base Theme Mappings (Dark Mode - Deep Midnight Slate & Electric Periwinkle) -->
+    <color name="background">#0B0E14</color>
+    <color name="textMain">#F3F5FA</color>
+    <color name="textSec">#9BA5BA</color>
+    <color name="buttonBackground">#7C9BFF</color>
+    <color name="dividerBackground">#24DCE6FF</color>
+    <color name="green">#7C9BFF</color>
 
     <color name="activity_main_cta_button">#E1E3DF</color>
     <color name="widget_transparent_75">#D9111413</color>
@@ -30,24 +30,24 @@
     <color name="button_dark">#1ED760</color>
     <color name="button_light">#1ED760</color>
 
-    <!-- Material 3 Dark Surface Hierarchy -->
-    <color name="m3_surface_dark">#111413</color>
-    <color name="m3_on_surface_dark">#E1E3DF</color>
-    <color name="m3_surface_variant_dark">#404944</color>
-    <color name="m3_on_surface_variant_dark">#C0C9C2</color>
-    <color name="m3_surface_container_lowest_dark">#0C0F0E</color>
-    <color name="m3_surface_container_low_dark">#191C1B</color>
-    <color name="m3_surface_container_dark">#1D201F</color>
-    <color name="m3_surface_container_high_dark">#272A29</color>
-    <color name="m3_surface_container_highest_dark">#323534</color>
-    <color name="m3_outline_dark">#8A938D</color>
-    <color name="m3_outline_variant_dark">#404944</color>
+    <!-- Material 3 Dark Surface Hierarchy (Deep Midnight Slate) -->
+    <color name="m3_surface_dark">#0B0E14</color>
+    <color name="m3_on_surface_dark">#F3F5FA</color>
+    <color name="m3_surface_variant_dark">#1F2636</color>
+    <color name="m3_on_surface_variant_dark">#9BA5BA</color>
+    <color name="m3_surface_container_lowest_dark">#080A0F</color>
+    <color name="m3_surface_container_low_dark">#121722</color>
+    <color name="m3_surface_container_dark">#181F2D</color>
+    <color name="m3_surface_container_high_dark">#212A3B</color>
+    <color name="m3_surface_container_highest_dark">#2A354A</color>
+    <color name="m3_outline_dark">#445068</color>
+    <color name="m3_outline_variant_dark">#24DCE6FF</color>
 
-    <!-- Emerald Palette (Dark) -->
-    <color name="emerald_primary_dark">#1ED760</color>
-    <color name="emerald_on_primary_dark">#003822</color>
-    <color name="emerald_primary_container_dark">#005234</color>
-    <color name="emerald_on_primary_container_dark">#97F7C7</color>
+    <!-- Primary Electric Periwinkle Accent (Dark) -->
+    <color name="emerald_primary_dark">#7C9BFF</color>
+    <color name="emerald_on_primary_dark">#0A1433</color>
+    <color name="emerald_primary_container_dark">#1F2B4D</color>
+    <color name="emerald_on_primary_container_dark">#DCE4FF</color>
     <color name="emerald_secondary_dark">#B3CCBC</color>
     <color name="emerald_on_secondary_dark">#1F3529</color>
     <color name="emerald_secondary_container_dark">#354B3F</color>

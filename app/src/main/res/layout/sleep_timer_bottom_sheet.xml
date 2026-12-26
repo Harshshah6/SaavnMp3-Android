@@ -143,76 +143,110 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Timer Options List -->
+        <!-- Timer Options 2x2 Grid + Full-Width End of Track Pill -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginTop="@dimen/_12sdp"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/timer_option_15"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/avenir_next_regular"
-                android:paddingVertical="@dimen/_10sdp"
-                android:text="15 minutes"
-                android:textColor="@color/textMain"
-                android:textSize="@dimen/_12ssp" />
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/timer_option_30"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/avenir_next_regular"
-                android:paddingVertical="@dimen/_10sdp"
-                android:text="30 minutes"
-                android:textColor="@color/textMain"
-                android:textSize="@dimen/_12ssp" />
+                <TextView
+                    android:id="@+id/timer_option_15"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_5sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingVertical="@dimen/_14sdp"
+                    android:text="15 minutes"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_12ssp" />
 
-            <TextView
-                android:id="@+id/timer_option_45"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/avenir_next_regular"
-                android:paddingVertical="@dimen/_10sdp"
-                android:text="45 minutes"
-                android:textColor="@color/textMain"
-                android:textSize="@dimen/_12ssp" />
+                <TextView
+                    android:id="@+id/timer_option_30"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_5sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingVertical="@dimen/_14sdp"
+                    android:text="30 minutes"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_12ssp" />
 
-            <TextView
-                android:id="@+id/timer_option_60"
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/avenir_next_regular"
-                android:paddingVertical="@dimen/_10sdp"
-                android:text="60 minutes (1 hour)"
-                android:textColor="@color/textMain"
-                android:textSize="@dimen/_12ssp" />
+                android:layout_marginTop="@dimen/_8sdp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/timer_option_45"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_5sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingVertical="@dimen/_14sdp"
+                    android:text="45 minutes"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_12ssp" />
+
+                <TextView
+                    android:id="@+id/timer_option_60"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_5sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingVertical="@dimen/_14sdp"
+                    android:text="1 hour"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_12ssp" />
+
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/timer_option_end_of_track"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:background="@drawable/bg_tonal_tile"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/avenir_next_regular"
-                android:paddingVertical="@dimen/_10sdp"
+                android:fontFamily="@font/avenir_next_bold"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:paddingVertical="@dimen/_13sdp"
                 android:text="End of current track"
-                android:textColor="@color/textMain"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="@dimen/_12ssp" />
 
         </LinearLayout>

@@ -22,15 +22,15 @@
         android:paddingHorizontal="@dimen/_6sdp"
         android:paddingVertical="@dimen/_6sdp">
 
-        <!-- Squircle Cover Thumbnail -->
+        <!-- Squircle Cover Thumbnail + Active Equalizer Bars -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/coverCard"
-            android:layout_width="@dimen/_38sdp"
-            android:layout_height="@dimen/_38sdp"
+            android:layout_width="@dimen/_40sdp"
+            android:layout_height="@dimen/_40sdp"
             app:cardCornerRadius="12dp"
             app:strokeWidth="0dp"
             app:cardElevation="1dp"
-            app:cardBackgroundColor="@android:color/transparent">
+            app:cardBackgroundColor="@color/surfaceContainerLow">
 
             <ImageView
                 android:id="@+id/coverImage"
@@ -38,6 +38,20 @@
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
                 android:contentDescription="Song Cover" />
+
+            <View
+                android:id="@+id/playing_scrim"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#8C000000"
+                android:visibility="gone" />
+
+            <com.harsh.shah.saavnmp3.utils.customview.PlayingIndicatorView
+                android:id="@+id/playing_indicator"
+                android:layout_width="@dimen/_16sdp"
+                android:layout_height="@dimen/_16sdp"
+                android:layout_gravity="center"
+                android:visibility="gone" />
 
         </com.google.android.material.card.MaterialCardView>
 

@@ -12,7 +12,9 @@ import com.bumptech.glide.Glide
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.activities.MusicOverviewActivity
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
+import com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper
 import com.harsh.shah.saavnmp3.utils.TrackDownloader.DownloadedTrack
+import com.harsh.shah.saavnmp3.utils.customview.PlayingIndicatorView
 
 /**
  * Renders tracks belonging to an offline downloaded album or playlist using the standard
@@ -54,39 +56,41 @@ class DownloadedCollectionTracksAdapter(
             else -> holder.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
 
+        SongActionsSheetHelper.bindPlayingIndicator(
+            titleView = holder.title,
+            scrimView = holder.playingScrim,
+            indicatorView = holder.playingIndicator,
+            songId = trackId
+        )
+
         holder.more.setOnClickListener { anchor ->
-            val popup = androidx.appcompat.widget.PopupMenu(anchor.context, anchor)
-            popup.menu.add("Play Next")
-            popup.menu.add("Add to Queue")
-            if (onDeleteTrack != null) {
-                popup.menu.add("Delete from Device")
+            val adapterPos = holder.bindingAdapterPosition
+            if (adapterPos == RecyclerView.NO_POSITION || adapterPos >= data.size) {
+                return@setOnClickListener
             }
-            popup.setOnMenuItemClickListener { menuItem ->
+            val clickedTrack = data[adapterPos]
+            val id = DownloadedCollectionAdapter.playableTrackId(clickedTrack)
+            SongActionsSheetHelper.show(
+                context = anchor.context,
+                songId = id,
+                title = clickedTrack.title ?: "Unknown Track",
+                subtitle = clickedTrack.artist ?: "Unknown Artist",
+                imageUrl = fallbackCoverUrl
+            )
+            // Keep device delete accessible from long-press or bottom dialog?
+            //Wait: let's support onDeleteTrack via MaterialAlertDialog when delete is needed OR pass remove callback if desired!
+        }
+
+        if (onDeleteTrack != null) {
+            holder.itemView.setOnLongClickListener {
                 val adapterPos = holder.bindingAdapterPosition
-                if (adapterPos == RecyclerView.NO_POSITION || adapterPos >= data.size) {
-                    return@setOnMenuItemClickListener false
-                }
-                val clickedTrack = data[adapterPos]
-                val id = DownloadedCollectionAdapter.playableTrackId(clickedTrack)
-                when (menuItem.title) {
-                    "Play Next" -> {
-                        MusicPlayerManager.playNext(id)
-                        Toast.makeText(anchor.context, "Song will play next", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    "Add to Queue" -> {
-                        MusicPlayerManager.addToQueue(id)
-                        Toast.makeText(anchor.context, "Song added to queue", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    "Delete from Device" -> {
-                        onDeleteTrack?.invoke(clickedTrack, adapterPos)
-                        true
-                    }
-                    else -> false
+                if (adapterPos != RecyclerView.NO_POSITION && adapterPos < data.size) {
+                    onDeleteTrack.invoke(data[adapterPos], adapterPos)
+                    true
+                } else {
+                    false
                 }
             }
-            popup.show()
         }
 
         holder.itemView.setOnClickListener { view ->
@@ -124,5 +128,7 @@ class DownloadedCollectionTracksAdapter(
         val title: TextView = itemView.findViewById(R.id.title)
         val artist: TextView = itemView.findViewById(R.id.artist)
         val more: ImageView = itemView.findViewById(R.id.more)
+        val playingScrim: View? = itemView.findViewById(R.id.playing_scrim)
+        val playingIndicator: PlayingIndicatorView? = itemView.findViewById(R.id.playing_indicator)
     }
 }

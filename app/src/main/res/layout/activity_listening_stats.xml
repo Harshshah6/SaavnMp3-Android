@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:fitsSystemWindows="true"
     tools:context=".activities.ListeningStatsActivity">
 
     <LinearLayout
@@ -60,6 +59,7 @@
         android:id="@+id/divider"
         android:layout_width="match_parent"
         android:layout_height="0.6dp"
+        android:alpha="0.12"
         app:dividerColor="@color/dividerBackground"
         app:layout_constraintTop_toBottomOf="@id/toolbar" />
 
@@ -91,21 +91,21 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_period_week"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Melotune.Chip.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="7 Days" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_period_month"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Melotune.Chip.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="30 Days" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_period_all"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Melotune.Chip.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="All Time" />
@@ -113,14 +113,10 @@
 
             <!-- Hero Wrapped Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Melotune.Card.Surface"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_10sdp"
-                app:cardBackgroundColor="@color/surfaceContainerLow"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/_10sdp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -245,16 +241,24 @@
                 android:textColor="@color/textMain"
                 android:textSize="@dimen/_15ssp" />
 
-            <TextView
-                android:id="@+id/stats_artists_list_text"
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Melotune.Card.Surface"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_6sdp"
-                android:fontFamily="@font/avenir_next_regular"
-                android:lineSpacingMultiplier="1.35"
-                android:text="Play songs to unlock your top artists."
-                android:textColor="@color/textSec"
-                android:textSize="@dimen/_11ssp" />
+                android:layout_marginTop="@dimen/_8sdp">
+
+                <TextView
+                    android:id="@+id/stats_artists_list_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/avenir_next_regular"
+                    android:lineSpacingMultiplier="1.45"
+                    android:padding="@dimen/_14sdp"
+                    android:text="Play songs to unlock your top artists."
+                    android:textColor="@color/textSec"
+                    android:textSize="@dimen/_11ssp" />
+
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:layout_width="wrap_content"

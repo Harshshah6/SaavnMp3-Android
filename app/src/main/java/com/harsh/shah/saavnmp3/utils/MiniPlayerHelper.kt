@@ -39,6 +39,18 @@ object MiniPlayerHelper {
         val playBar = activity.findViewById<View>(R.id.play_bar_background) 
             ?: activity.findViewById<View>(R.id.mini_player) 
             ?: return
+
+        playBar.clipToOutline = true
+        playBar.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                val radius = 20f * view.resources.displayMetrics.density
+                outline.setRoundRect(0, 0, view.width, view.height, radius)
+            }
+        }
+        if (!TvFocusHelper.isTvDevice(activity)) {
+            playBar.findViewById<View>(R.id.play_bar_prev_icon)?.visibility = View.GONE
+        }
+        attachSwipeToSkip(activity, playBar)
         
         playBar.setOnClickListener {
             if (!MusicPlayerManager.MUSIC_ID.isNullOrBlank()) {
@@ -89,6 +101,76 @@ object MiniPlayerHelper {
         }
     }
     
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun attachSwipeToSkip(activity: AppCompatActivity, playBar: View) {
+        val touchSlop = android.view.ViewConfiguration.get(activity).scaledTouchSlop
+        val density = activity.resources.displayMetrics.density
+        val triggerThresholdPx = 54f * density
+        var downX = 0f
+        var downY = 0f
+        var isSwiping = false
+
+        playBar.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    isSwiping = false
+                    true
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (!isSwiping &&
+                        kotlin.math.abs(dx) > touchSlop &&
+                        kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.25f
+                    ) {
+                        isSwiping = true
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    if (isSwiping) {
+                        v.translationX = (dx * 0.42f).coerceIn(-120f * density, 120f * density)
+                        v.alpha = 1f - (kotlin.math.abs(dx) / (260f * density)).coerceIn(0f, 0.35f)
+                    }
+                    isSwiping
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = event.rawX - downX
+                    if (isSwiping) {
+                        when {
+                            dx <= -triggerThresholdPx -> {
+                                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                MusicPlayerManager.nextTrack()
+                            }
+                            dx >= triggerThresholdPx -> {
+                                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                MusicPlayerManager.prevTrack()
+                            }
+                        }
+                        v.animate()
+                            .translationX(0f)
+                            .alpha(1f)
+                            .setDuration(220L)
+                            .setInterpolator(android.view.animation.OvershootInterpolator(0.9f))
+                            .start()
+                        true
+                    } else {
+                        v.translationX = 0f
+                        v.alpha = 1f
+                        v.performClick()
+                        true
+                    }
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.animate().translationX(0f).alpha(1f).setDuration(180L).start()
+                    isSwiping = false
+                    false
+                }
+                else -> false
+            }
+        }
+    }
+
     fun onActivityResume(activity: AppCompatActivity) {
         activeActivity = activity
         handler.removeCallbacks(updateRunnable)
@@ -114,9 +196,11 @@ object MiniPlayerHelper {
     private val renderedStates = java.util.WeakHashMap<View, RenderedState>()
 
     fun updatePlayBar(activity: AppCompatActivity) {
+        val container = activity.findViewById<View>(R.id.mini_player)
         val playBar = activity.findViewById<View>(R.id.play_bar_background) 
-            ?: activity.findViewById<View>(R.id.mini_player) 
+            ?: container
             ?: return
+        val visibilityTarget = container ?: playBar
         val isTv = TvFocusHelper.isTvDevice(activity)
         
         // TV-only shortcut: only surface the top-bar button on TV devices.
@@ -126,6 +210,7 @@ object MiniPlayerHelper {
         }
 
         if (MusicPlayerManager.MUSIC_ID.isNullOrBlank()) {
+            visibilityTarget.visibility = View.GONE
             playBar.visibility = View.GONE
             nowPlayingButton?.visibility = View.GONE
             return
@@ -133,8 +218,10 @@ object MiniPlayerHelper {
             if (isTv) {
                 // TV: bottom bar is hard to reach with the D-pad — hide it.
                 // The top-bar Now Playing button is the shortcut instead.
+                visibilityTarget.visibility = View.GONE
                 playBar.visibility = View.GONE
             } else {
+                visibilityTarget.visibility = View.VISIBLE
                 playBar.visibility = View.VISIBLE
             }
             if (isTv) {
@@ -155,9 +242,12 @@ object MiniPlayerHelper {
             state.title = MusicPlayerManager.MUSIC_TITLE
             titleText?.text = MusicPlayerManager.MUSIC_TITLE
         }
-        if (state.desc != MusicPlayerManager.MUSIC_DESCRIPTION) {
-            state.desc = MusicPlayerManager.MUSIC_DESCRIPTION
-            descText?.text = MusicPlayerManager.MUSIC_DESCRIPTION
+        val cleanArtist = MusicPlayerManager.resolveCurrentArtistName()
+            .takeIf { it.isNotBlank() && it != "Unknown Artist" }
+            ?: MusicPlayerManager.MUSIC_DESCRIPTION.orEmpty()
+        if (state.desc != cleanArtist) {
+            state.desc = cleanArtist
+            descText?.text = cleanArtist
         }
         
         if (coverImage != null && state.coverUrl != MusicPlayerManager.IMAGE_URL) {
@@ -188,21 +278,63 @@ object MiniPlayerHelper {
         
         if (state.color != MusicPlayerManager.IMAGE_BG_COLOR) {
             state.color = MusicPlayerManager.IMAGE_BG_COLOR
-            val gradientDrawable = GradientDrawable()
-            gradientDrawable.setColor(MusicPlayerManager.IMAGE_BG_COLOR)
-            gradientDrawable.cornerRadius = 16f * activity.resources.displayMetrics.density
-            playBar.background = gradientDrawable
-            
-            titleText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)
-            descText?.setTextColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR1)
-            
-            val tintList = ColorStateList.valueOf(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
-            playPauseIcon?.imageTintList = tintList
-            prevIcon?.imageTintList = tintList
-            nextIcon?.imageTintList = tintList
-            activity.findViewById<ImageView>(R.id.play_bar_queue_icon)?.imageTintList = tintList
+            val density = activity.resources.displayMetrics.density
+            val surfaceHigh = androidx.core.content.ContextCompat.getColor(
+                activity,
+                R.color.surfaceContainerHigh
+            )
+            val isNightMode = (activity.resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val rawBg = MusicPlayerManager.IMAGE_BG_COLOR
+            val targetBg = if (android.graphics.Color.alpha(rawBg) < 32) {
+                surfaceHigh
+            } else {
+                val opaqueArt = androidx.core.graphics.ColorUtils.setAlphaComponent(rawBg, 255)
+                val blendRatio = if (isNightMode) 0.28f else 0.22f
+                androidx.core.graphics.ColorUtils.blendARGB(surfaceHigh, opaqueArt, blendRatio)
+            }
+            val startBg = (playBar.getTag(R.id.play_bar_background) as? Int) ?: targetBg
+            playBar.setTag(R.id.play_bar_background, targetBg)
+
+            val isDarkBg = androidx.core.graphics.ColorUtils.calculateLuminance(targetBg) < 0.42
+            val strokeColor = if (isDarkBg) 0x26FFFFFF else 0x1F000000
+            val titleTint = if (isDarkBg) 0xFFF5F7F6.toInt() else 0xFF111413.toInt()
+            val subTint = if (isDarkBg) 0xFFC8D0CD.toInt() else 0xFF47504C.toInt()
+
+            playBar.findViewById<TextView>(R.id.play_bar_music_title)?.setTextColor(titleTint)
+            playBar.findViewById<TextView>(R.id.play_bar_music_desc)?.setTextColor(subTint)
+            val iconList = androidx.core.graphics.ColorUtils.setAlphaComponent(titleTint, 235)
+            val tintList = android.content.res.ColorStateList.valueOf(iconList)
+            playBar.findViewById<ImageView>(R.id.play_bar_prev_icon)?.imageTintList = tintList
+            playBar.findViewById<ImageView>(R.id.play_bar_play_pause_icon)?.imageTintList = tintList
+            playBar.findViewById<ImageView>(R.id.play_bar_next_icon)?.imageTintList = tintList
+            playBar.findViewById<ImageView>(R.id.play_bar_queue_icon)?.imageTintList = tintList
+            (playBar.findViewById<View>(R.id.play_bar_progress) as? com.google.android.material.progressindicator.LinearProgressIndicator)?.let { lp ->
+                lp.setIndicatorColor(titleTint)
+                lp.trackColor = androidx.core.graphics.ColorUtils.setAlphaComponent(titleTint, 40)
+            }
+            playBar.setTag(R.id.play_bar_music_title, titleTint)
+
+            (playBar.getTag(R.id.play_bar_cover_image) as? android.animation.ValueAnimator)?.cancel()
+            val animator = android.animation.ValueAnimator.ofArgb(startBg, targetBg).apply {
+                duration = 280L
+                addUpdateListener { va ->
+                    val animatedColor = va.animatedValue as Int
+                    val gd = GradientDrawable().apply {
+                        setColor(animatedColor)
+                        cornerRadius = 20f * density
+                        setStroke((1f * density).toInt().coerceAtLeast(1), strokeColor)
+                    }
+                    playBar.background = gd
+                }
+                start()
+            }
+            playBar.setTag(R.id.play_bar_cover_image, animator)
         }
 
+        val activeProgressTint = (playBar.getTag(R.id.play_bar_music_title) as? Int)
+            ?: MusicPlayerManager.TEXT_ON_IMAGE_COLOR
         // Update the thin progress bar at the bottom of the mini-player
         val progressBar = activity.findViewById<View>(R.id.play_bar_progress)
         val posMs = MusicPlayerManager.getDisplayPositionMs()
@@ -215,10 +347,10 @@ object MiniPlayerHelper {
         if (progressBar is com.harsh.shah.saavnmp3.utils.customview.WavyProgressBar) {
             progressBar.progress = progressVal
             progressBar.setPlaying(isPlaying)
-            progressBar.setWaveColor(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
+            progressBar.setWaveColor(activeProgressTint)
         } else if (progressBar is android.widget.ProgressBar) {
             progressBar.progress = progressVal
-            progressBar.progressTintList = ColorStateList.valueOf(MusicPlayerManager.TEXT_ON_IMAGE_COLOR)
+            progressBar.progressTintList = ColorStateList.valueOf(activeProgressTint)
         }
     }
 
@@ -245,7 +377,10 @@ object MiniPlayerHelper {
 
         // Setup Now Playing
         nowPlayingTitle.text = if (MusicPlayerManager.MUSIC_TITLE.isNullOrBlank()) "Not Playing" else MusicPlayerManager.MUSIC_TITLE
-        nowPlayingArtist.text = if (MusicPlayerManager.MUSIC_DESCRIPTION.isNullOrBlank()) "Melotune" else MusicPlayerManager.MUSIC_DESCRIPTION
+        val cleanArtist = MusicPlayerManager.resolveCurrentArtistName()
+            .takeIf { it.isNotBlank() && it != "Unknown Artist" }
+            ?: MusicPlayerManager.MUSIC_DESCRIPTION
+        nowPlayingArtist.text = if (cleanArtist.isNullOrBlank()) "Melotune" else cleanArtist
         if (!MusicPlayerManager.IMAGE_URL.isNullOrBlank()) {
             try {
                 Glide.with(nowPlayingCover)

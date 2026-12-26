@@ -4,75 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
-    android:fitsSystemWindows="true"
     android:layout_height="match_parent"
     tools:context=".activities.ListActivity"
     android:background="?attr/colorSurface">
-
-    <!-- Material 3 Toolbar -->
-    <LinearLayout
-        android:id="@+id/__toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/_12sdp"
-        android:paddingVertical="@dimen/_8sdp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_6sdp"
-            android:src="@drawable/round_arrow_back_24"
-            android:contentDescription="Back"
-            android:onClick="backPress"
-            android:focusable="true"
-            android:clickable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/textMain" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <ImageView
-            android:id="@+id/share_icon"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_6sdp"
-            android:src="@drawable/share_24px"
-            android:contentDescription="Share"
-            android:focusable="true"
-            android:clickable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/textMain" />
-
-        <ImageView
-            android:id="@+id/more_icon"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_6sdp"
-            android:src="@drawable/more_vert_24px"
-            android:contentDescription="More Options"
-            android:focusable="true"
-            android:clickable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="@color/textMain" />
-
-    </LinearLayout>
-
-    <com.google.android.material.divider.MaterialDivider
-        android:id="@+id/__divider"
-        android:layout_width="match_parent"
-        android:layout_height="0.6dp"
-        app:dividerColor="@color/dividerBackground"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/__toolbar" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/nestedScrollView"
@@ -85,149 +19,174 @@
         app:layout_constraintBottom_toTopOf="@+id/mini_player"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/__divider">
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingVertical="@dimen/_12sdp"
-            android:paddingHorizontal="@dimen/_10sdp">
+            android:paddingBottom="@dimen/_12sdp">
 
-            <!-- Hero Playlist/Album Header Card -->
+            <!-- Blurred Full-Bleed Hero Playlist/Album Header -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp"
                 app:cardBackgroundColor="@color/surfaceContainerLow"
-                android:layout_marginBottom="@dimen/_12sdp">
+                android:layout_marginBottom="@dimen/_14sdp">
 
-                <LinearLayout
+                <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/_10sdp"
-                    android:gravity="center_vertical">
+                    android:layout_height="wrap_content">
 
-                    <!-- Album Cover Squircle -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="@dimen/_96sdp"
-                        android:layout_height="@dimen/_96sdp"
-                        app:cardBackgroundColor="@android:color/transparent"
-                        app:strokeWidth="0dp"
-                        app:cardElevation="4dp"
-                        app:cardCornerRadius="18dp">
+                    <ImageView
+                        android:id="@+id/hero_backdrop_image"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:alpha="0.65"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
 
-                        <ImageView
-                            android:id="@+id/album_cover"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:contentDescription="Album Art" />
-
-                    </com.google.android.material.card.MaterialCardView>
+                    <View
+                        android:id="@+id/hero_scrim_view"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:background="@drawable/hero_fullbleed_scrim"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:gravity="center_horizontal"
                         android:orientation="vertical"
-                        android:gravity="center_vertical"
-                        android:paddingStart="@dimen/_10sdp">
+                        android:paddingHorizontal="@dimen/_16sdp"
+                        android:paddingTop="@dimen/_62sdp"
+                        android:paddingBottom="@dimen/_14sdp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="@dimen/_138sdp"
+                            android:layout_height="@dimen/_138sdp"
+                            app:cardBackgroundColor="@android:color/transparent"
+                            app:cardCornerRadius="22dp"
+                            app:cardElevation="10dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:id="@+id/album_cover"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="Album Art"
+                                android:scaleType="centerCrop" />
+
+                        </com.google.android.material.card.MaterialCardView>
 
                         <TextView
                             android:id="@+id/albumTitle"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Playlist Title"
-                            android:fontFamily="@font/avenir_next_bold"
-                            android:textSize="@dimen/_15ssp"
-                            android:textColor="@color/textMain"
+                            android:layout_marginTop="@dimen/_12sdp"
                             android:ellipsize="end"
-                            android:maxLines="2" />
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:text="Playlist Title"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_18ssp" />
 
                         <TextView
                             android:id="@+id/albumSubTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Playlist • Year"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:textSize="@dimen/_10ssp"
-                            android:textColor="@color/textSec" />
-
-                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="Playlist • Year"
+                            android:textColor="@color/textSec"
+                            android:textSize="@dimen/_11ssp" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_14sdp"
                             android:gravity="center_vertical"
-                            android:layout_marginTop="@dimen/_10sdp">
+                            android:orientation="horizontal">
 
-                            <!-- Modern Material 3 Play Button -->
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/playAllBtn"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Play"
-                                android:fontFamily="@font/avenir_next_bold"
-                                app:icon="@drawable/play_arrow_24px"
-                                app:iconTint="@color/background"
-                                app:iconGravity="textStart"
-                                android:textColor="@color/background"
-                                app:backgroundTint="@color/buttonBackground"
-                                app:cornerRadius="999dp" />
-
-                            <!-- Download Album Button -->
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/downloadAlbumBtn"
-                                android:layout_width="@dimen/_32sdp"
-                                android:layout_height="@dimen/_32sdp"
-                                android:layout_marginStart="@dimen/_8sdp"
-                                app:cardCornerRadius="999dp"
-                                app:cardBackgroundColor="@color/surfaceContainerHighest"
-                                app:strokeWidth="0dp"
-                                app:cardElevation="0dp"
+                                android:layout_width="@dimen/_38sdp"
+                                android:layout_height="@dimen/_38sdp"
+                                android:layout_marginEnd="@dimen/_12sdp"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:foreground="?attr/selectableItemBackground">
+                                android:foreground="?attr/selectableItemBackground"
+                                app:cardBackgroundColor="@color/surfaceContainerHighest"
+                                app:cardCornerRadius="999dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
 
                                 <ImageView
                                     android:id="@+id/downloadAlbumIcon"
-                                    android:contentDescription="Download Album"
                                     android:layout_width="match_parent"
                                     android:layout_height="match_parent"
-                                    android:src="@drawable/baseline_download_for_offline_24"
-                                    android:padding="@dimen/_6sdp"
                                     android:clickable="false"
+                                    android:contentDescription="Download Album"
                                     android:focusable="false"
+                                    android:padding="@dimen/_8sdp"
+                                    android:src="@drawable/baseline_download_for_offline_24"
                                     app:tint="@color/textMain" />
 
                             </com.google.android.material.card.MaterialCardView>
 
-                            <!-- Add To Library Button -->
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/playAllBtn"
+                                android:layout_width="@dimen/_146sdp"
+                                android:layout_height="@dimen/_40sdp"
+                                android:fontFamily="@font/avenir_next_bold"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Play"
+                                android:textColor="?attr/colorSurface"
+                                app:backgroundTint="?attr/colorOnSurface"
+                                app:cornerRadius="999dp"
+                                app:icon="@drawable/play_arrow_24px"
+                                app:iconGravity="textStart"
+                                app:iconTint="?attr/colorSurface" />
+
                             <com.google.android.material.card.MaterialCardView
-                                android:layout_width="@dimen/_32sdp"
-                                android:layout_height="@dimen/_32sdp"
-                                android:layout_marginStart="@dimen/_8sdp"
-                                app:cardCornerRadius="999dp"
+                                android:layout_width="@dimen/_38sdp"
+                                android:layout_height="@dimen/_38sdp"
+                                android:layout_marginStart="@dimen/_12sdp"
+                                android:visibility="gone"
                                 app:cardBackgroundColor="@color/surfaceContainerHighest"
-                                app:strokeWidth="0dp"
+                                app:cardCornerRadius="999dp"
                                 app:cardElevation="0dp"
-                                android:visibility="gone">
+                                app:strokeWidth="0dp">
 
                                 <ImageView
-                                    android:contentDescription="Add to library"
                                     android:id="@+id/add_to_library"
                                     android:layout_width="match_parent"
                                     android:layout_height="match_parent"
-                                    android:src="@drawable/round_add_24"
-                                    android:padding="@dimen/_6sdp"
-                                    android:clickable="true"
-                                    android:focusable="true"
                                     android:background="?attr/selectableItemBackgroundBorderless"
+                                    android:clickable="true"
+                                    android:contentDescription="Add to library"
+                                    android:focusable="true"
+                                    android:padding="@dimen/_8sdp"
+                                    android:src="@drawable/round_add_24"
                                     app:tint="@color/textMain"
                                     tools:ignore="HardcodedText" />
 
@@ -237,7 +196,7 @@
 
                     </LinearLayout>
 
-                </LinearLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -247,18 +206,19 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="@dimen/_4sdp"
-                android:layout_marginTop="@dimen/_4sdp"
-                android:layout_marginBottom="@dimen/_6sdp">
+                android:paddingHorizontal="@dimen/_14sdp"
+                android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_8sdp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Songs"
+                    android:text="TRACKS"
+                    android:letterSpacing="0.08"
                     android:layout_weight="1"
                     android:fontFamily="@font/avenir_next_bold"
-                    android:textSize="@dimen/_16ssp"
-                    android:textColor="@color/textMain" />
+                    android:textSize="@dimen/_11ssp"
+                    android:textColor="@color/textSec" />
 
                 <TextView
                     android:id="@+id/add_more_songs"
@@ -266,29 +226,105 @@
                     android:layout_height="wrap_content"
                     android:text="+ Add songs"
                     android:fontFamily="@font/avenir_next_bold"
-                    android:textSize="@dimen/_11ssp"
-                    android:textColor="@color/green"
-                    android:padding="@dimen/_4sdp"
+                    android:textSize="@dimen/_10ssp"
+                    android:textColor="?attr/colorPrimary"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:paddingHorizontal="@dimen/_10sdp"
+                    android:paddingVertical="@dimen/_4sdp"
                     android:clickable="true"
-                    android:focusable="true"
-                    android:background="?attr/selectableItemBackground" />
+                    android:focusable="true" />
 
             </LinearLayout>
 
-            <!-- Song List -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_view"
+            <!-- Grouped Tonal Tracklist Card -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Melotune.Card.Surface"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:scrollbars="none"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:itemCount="5"
-                tools:listitem="@layout/activity_list_song_item" />
+                android:layout_marginHorizontal="@dimen/_12sdp"
+                android:layout_marginBottom="@dimen/_12sdp">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingVertical="@dimen/_4sdp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:itemCount="5"
+                    tools:listitem="@layout/activity_list_song_item" />
+
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
+
+    <!-- Floating Translucent Overlay Toolbar -->
+    <LinearLayout
+        android:id="@+id/__toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/_12sdp"
+        android:paddingVertical="@dimen/_8sdp"
+        android:background="@android:color/transparent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:padding="@dimen/_7sdp"
+            android:src="@drawable/round_arrow_back_24"
+            android:contentDescription="Back"
+            android:onClick="backPress"
+            android:focusable="true"
+            android:clickable="true"
+            android:background="@drawable/bg_circle_translucent"
+            app:tint="@android:color/white" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/share_icon"
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:layout_marginEnd="@dimen/_8sdp"
+            android:padding="@dimen/_7sdp"
+            android:src="@drawable/share_24px"
+            android:contentDescription="Share"
+            android:focusable="true"
+            android:clickable="true"
+            android:background="@drawable/bg_circle_translucent"
+            app:tint="@android:color/white" />
+
+        <ImageView
+            android:id="@+id/more_icon"
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:padding="@dimen/_7sdp"
+            android:src="@drawable/more_vert_24px"
+            android:contentDescription="More Options"
+            android:focusable="true"
+            android:clickable="true"
+            android:background="@drawable/bg_circle_translucent"
+            app:tint="@android:color/white" />
+
+    </LinearLayout>
+
+    <View
+        android:id="@+id/__divider"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/__toolbar" />
 
     <include
         android:id="@+id/mini_player"

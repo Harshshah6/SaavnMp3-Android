@@ -10,7 +10,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/collapsing_toolbar_appbarlayout"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_250sdp"
+        android:layout_height="@dimen/_268sdp"
         android:background="?attr/colorSurface">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
@@ -25,22 +25,24 @@
             <ImageView
                 android:id="@+id/artist_img"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_250sdp"
+                android:layout_height="@dimen/_280sdp"
                 android:contentDescription="artist-profile-image"
                 android:scaleType="centerCrop"
                 app:layout_collapseMode="parallax" />
 
-            <!-- Soft bottom gradient overlay only behind artist name -->
+            <!-- Soft bottom gradient overlay behind artist hero -->
             <View
                 android:layout_width="match_parent"
-                android:layout_height="80dp"
+                android:layout_height="200dp"
                 android:layout_gravity="bottom"
-                android:background="@drawable/artist_scrim_gradient" />
+                android:background="@drawable/hero_fullbleed_scrim" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
+                android:paddingHorizontal="@dimen/_16sdp"
+                android:paddingBottom="@dimen/_14sdp"
                 android:orientation="vertical">
 
                 <TextView
@@ -48,13 +50,37 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/avenir_next_bold"
-                    android:paddingHorizontal="@dimen/_20sdp"
-                    android:paddingBottom="@dimen/_10sdp"
-                    android:paddingTop="@dimen/_4sdp"
                     android:text="@string/app_name"
-                    android:textSize="@dimen/_24ssp"
+                    android:textSize="@dimen/_26ssp"
                     android:textColor="#FFFFFF"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/artist_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/avenir_next_regular"
+                    android:text="Artist"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="@dimen/_11ssp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/artist_play_btn"
+                    style="@style/Melotune.Button.Pill.Primary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="@dimen/_10sdp"
+                    android:minHeight="40dp"
+                    android:paddingHorizontal="@dimen/_18sdp"
+                    android:text="Play"
+                    android:textColor="#111111"
+                    android:textSize="@dimen/_12ssp"
+                    app:backgroundTint="#E6FFFFFF"
+                    app:icon="@drawable/play_arrow_24px"
+                    app:iconPadding="@dimen/_4sdp"
+                    app:iconSize="@dimen/_16sdp"
+                    app:iconTint="#111111" />
 
             </LinearLayout>
 
@@ -77,14 +103,107 @@
         android:layout_height="match_parent"
         android:fillViewport="true"
         android:clipToPadding="false"
-        android:paddingBottom="80dp"
+        android:paddingBottom="104dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:paddingVertical="@dimen/_10sdp">
+            android:paddingVertical="@dimen/_8sdp">
+
+            <!-- Mochy-inspired Latest Release / Featured Album Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/artist_latest_release_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_14sdp"
+                android:layout_marginBottom="@dimen/_12sdp"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="0.6dp"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/_10sdp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="@dimen/_48sdp"
+                        android:layout_height="@dimen/_48sdp"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:id="@+id/artist_latest_cover"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Latest Release Cover"
+                            android:scaleType="centerCrop" />
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/_10sdp"
+                        android:layout_marginEnd="@dimen/_8sdp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:letterSpacing="0.06"
+                            android:text="LATEST RELEASE"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="@dimen/_8ssp" />
+
+                        <TextView
+                            android:id="@+id/artist_latest_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:singleLine="true"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_13ssp" />
+
+                        <TextView
+                            android:id="@+id/artist_latest_subtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:singleLine="true"
+                            android:textColor="@color/textSec"
+                            android:textSize="@dimen/_10ssp" />
+
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="@dimen/_26sdp"
+                        android:layout_height="@dimen/_26sdp"
+                        android:contentDescription="Open Album"
+                        android:padding="@dimen/_4sdp"
+                        android:src="@drawable/play_arrow_24px"
+                        app:tint="@color/textMain" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Top Songs Section -->
             <LinearLayout

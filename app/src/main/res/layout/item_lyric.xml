@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center"
+    android:lineSpacingMultiplier="1.2"
     android:paddingVertical="@dimen/_8sdp"
     android:paddingHorizontal="@dimen/_16sdp"
     android:text="Lyric Line"

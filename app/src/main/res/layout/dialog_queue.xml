@@ -52,18 +52,29 @@
                 android:textColor="@color/textMain"
                 android:textSize="@dimen/_16ssp" />
 
-            <TextView
-                android:id="@+id/btn_clear_queue"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Clear"
-                android:fontFamily="@font/avenir_next_bold"
-                android:textColor="@color/textSec"
-                android:textSize="@dimen/_11ssp"
-                android:padding="@dimen/_4sdp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true" />
+                app:cardBackgroundColor="@color/surfaceContainerHigh"
+                app:cardCornerRadius="999dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <TextView
+                    android:id="@+id/btn_clear_queue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Clear"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_10ssp"
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingVertical="@dimen/_5sdp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
@@ -174,10 +185,10 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             app:layout_constraintHeight_default="wrap"
-            app:layout_constraintHeight_min="120dp"
-            app:layout_constraintHeight_max="300dp"
+            app:layout_constraintHeight_min="140dp"
+            app:layout_constraintHeight_max="380dp"
             app:layout_constrainedHeight="true"
-            android:layout_marginTop="@dimen/_4sdp"
+            android:layout_marginTop="@dimen/_6sdp"
             app:layout_constraintTop_toBottomOf="@id/next_up_title"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"

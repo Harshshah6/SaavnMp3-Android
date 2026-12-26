@@ -6,21 +6,34 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".activities.SavedLibrariesActivity"
-    android:fitsSystemWindows="true"
     android:background="?attr/colorSurface">
 
-    <!-- Material 3 Toolbar -->
-    <LinearLayout
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintStart_toStartOf="parent"
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/_10sdp"
-        android:paddingVertical="@dimen/_8sdp">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/library_app_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
+
+            <!-- Collapsing Toolbar -->
+            <LinearLayout
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/_10sdp"
+                android:paddingVertical="@dimen/_8sdp"
+                app:layout_scrollFlags="scroll|enterAlways|snap">
 
         <ImageView
             android:id="@+id/back_button"
@@ -47,17 +60,17 @@
             android:layout_weight="1" />
 
         <ImageView
-            android:id="@+id/downloads_btn"
+            android:id="@+id/addNewLibrary"
             android:layout_width="@dimen/_28sdp"
             android:layout_height="@dimen/_28sdp"
             android:layout_marginEnd="@dimen/_4sdp"
-            android:src="@drawable/baseline_download_for_offline_24"
+            android:src="@drawable/round_add_24"
             android:padding="@dimen/_5sdp"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/actionBarItemBackground"
             app:tint="@color/textMain"
-            android:contentDescription="Downloads"
+            android:contentDescription="New Playlist"
             tools:ignore="HardcodedText" />
 
         <ImageView
@@ -75,87 +88,138 @@
 
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/library_actions_bar"
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/library_search_card"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginHorizontal="@dimen/_12sdp"
+        android:layout_marginTop="@dimen/_2sdp"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardCornerRadius="999dp"
+        app:cardElevation="0dp"
+        app:layout_scrollFlags="scroll|enterAlways|snap"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_12sdp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="Filter library"
+                android:src="@drawable/round_search_24"
+                app:tint="@color/textSec" />
+
+            <EditText
+                android:id="@+id/library_search_input"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/_8sdp"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/avenir_next_regular"
+                android:hint="Search your library"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/textMain"
+                android:textColorHint="@color/textSec"
+                android:textSize="@dimen/_11ssp" />
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <HorizontalScrollView
+        android:id="@+id/library_filter_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/_12sdp"
-        android:paddingBottom="@dimen/_10sdp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar">
+        android:overScrollMode="never"
+        android:paddingTop="@dimen/_6sdp"
+        android:paddingBottom="@dimen/_2sdp"
+        android:scrollbars="none"
+        app:layout_scrollFlags="scroll|enterAlways|snap">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/addNewLibrary"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="0dp"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/library_filter_chips"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="40dp"
-            android:fontFamily="@font/avenir_next_bold"
-            android:text="New Playlist"
-            android:textSize="@dimen/_11ssp"
-            app:icon="@drawable/round_add_24"
-            app:iconSize="18dp"
-            app:iconGravity="textStart"
-            app:iconPadding="6dp"
-            app:cornerRadius="999dp" />
+            android:paddingHorizontal="@dimen/_12sdp"
+            app:checkedChip="@id/chip_lib_all"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/import_library_btn"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="@dimen/_8sdp"
-            android:minHeight="40dp"
-            android:fontFamily="@font/avenir_next_bold"
-            android:text="Import Playlist"
-            android:textSize="@dimen/_11ssp"
-            app:icon="@drawable/baseline_library_music_24"
-            app:iconSize="18dp"
-            app:iconGravity="textStart"
-            app:iconPadding="6dp"
-            app:cornerRadius="999dp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_lib_all"
+                style="@style/Melotune.Chip.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="All" />
 
-    </LinearLayout>
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_lib_playlists"
+                style="@style/Melotune.Chip.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="Playlists" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_lib_imported"
+                style="@style/Melotune.Chip.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="Imported" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_lib_downloaded"
+                style="@style/Melotune.Chip.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checkable="true"
+                android:text="Downloaded" />
+
+        </com.google.android.material.chip.ChipGroup>
+
+    </HorizontalScrollView>
 
     <com.google.android.material.divider.MaterialDivider
         android:id="@+id/divider"
         android:layout_width="match_parent"
         android:layout_height="0.6dp"
-        app:dividerColor="@color/dividerBackground"
-        app:layout_constraintTop_toBottomOf="@id/library_actions_bar"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        android:alpha="0.12"
+        app:dividerColor="@color/dividerBackground" />
+
+        </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
         android:overScrollMode="never"
+        android:paddingTop="@dimen/_6sdp"
+        android:paddingBottom="168dp"
         android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@+id/divider"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/mini_player"
-        tools:listitem="@layout/activity_list_song_item"
-        android:paddingVertical="@dimen/_6sdp" />
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        tools:listitem="@layout/activity_list_song_item" />
 
     <!-- Empty State View -->
     <LinearLayout
         android:id="@+id/empty_list_tv"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="@dimen/_24sdp"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@+id/divider"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/mini_player">
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="@dimen/_60sdp"
@@ -194,6 +258,8 @@
             android:textSize="@dimen/_11ssp" />
 
     </LinearLayout>
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <!-- Floating Mini Player -->
     <include

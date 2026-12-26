@@ -152,6 +152,7 @@ object MusicPlayerManager {
     private var statsTrackArtist: String? = null
     private var statsTrackAlbum: String? = null
     private var statsTrackImage: String? = null
+    private var statsTrackDurationMs: Long = 0L
     private var statsStartedPlayingMs: Long = 0L
     private var statsAccumulatedMs: Long = 0L
 
@@ -791,6 +792,10 @@ object MusicPlayerManager {
                             ?: CURRENT_TRACK?.data?.firstOrNull()
                         statsTrackAlbum = trackObj?.album?.name()
                         statsTrackImage = IMAGE_URL
+                        statsTrackDurationMs = player?.duration?.takeIf { it > 0L } ?: 0L
+                    }
+                    if (statsTrackDurationMs <= 0L) {
+                        statsTrackDurationMs = player?.duration?.takeIf { it > 0L } ?: 0L
                     }
                     if (statsStartedPlayingMs == 0L) {
                         statsStartedPlayingMs = android.os.SystemClock.elapsedRealtime()
@@ -1696,6 +1701,7 @@ object MusicPlayerManager {
         statsTrackArtist = null
         statsTrackAlbum = null
         statsTrackImage = null
+        statsTrackDurationMs = 0L
     }
 
     private fun getStateString(state: Int): String = when (state) {

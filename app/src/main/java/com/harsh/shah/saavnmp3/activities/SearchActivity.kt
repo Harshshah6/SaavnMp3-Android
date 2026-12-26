@@ -98,9 +98,16 @@ class SearchActivity : AppCompatActivity() {
             return
         }
         history.forEach { query ->
-            val chip = Chip(this)
-            chip.text = query
-            chip.isCheckable = false
+            val chip = Chip(this).apply {
+                text = query
+                isCheckable = false
+                chipStrokeWidth = 0f
+                shapeAppearanceModel = shapeAppearanceModel.toBuilder()
+                    .setAllCornerSizes(999f)
+                    .build()
+                setChipBackgroundColorResource(R.color.surfaceContainerHigh)
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@SearchActivity, R.color.textMain))
+            }
             chip.setOnClickListener {
                 binding!!.edittext.setText(query)
                 binding!!.edittext.setSelection(query.length)
@@ -131,6 +138,11 @@ class SearchActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySearchBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableForTabScreen(
+            this,
+            findViewById(R.id.toolbar),
+            findViewById(R.id.bottom_nav)
+        )
         MiniPlayerHelper.initMiniPlayer(this)
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.setup(
             this,

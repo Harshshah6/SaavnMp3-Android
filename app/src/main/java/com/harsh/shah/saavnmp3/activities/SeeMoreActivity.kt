@@ -30,6 +30,15 @@ class SeeMoreActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySeeMoreBinding.inflate(layoutInflater)
         setContentView(binding!!.root)
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableTransparentSystemBars(this)
+        if (!com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            findViewById<View>(com.harsh.shah.saavnmp3.R.id.toolbar)?.let {
+                com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applyTopSystemBarPadding(it)
+            }
+            findViewById<View>(com.harsh.shah.saavnmp3.R.id.mini_player)?.let {
+                com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applyBottomSystemBarMargin(it)
+            }
+        }
         MiniPlayerHelper.initMiniPlayer(this)
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val screenWidthDp = resources.configuration.screenWidthDp

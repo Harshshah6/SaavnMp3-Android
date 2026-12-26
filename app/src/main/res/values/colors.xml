@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base Theme Mappings (Light Mode) -->
-    <color name="background">#FCFDF7</color>
-    <color name="textMain">#191C1B</color>
-    <color name="textSec">#505552</color>
-    <color name="buttonBackground">#00875A</color>
-    <color name="dividerBackground">#C0C9C2</color>
-    <color name="green">#00875A</color>
-    <color name="red">#E53935</color>
+    <!-- Base Theme Mappings (Light Mode - Cool Alabaster & Royal Indigo) -->
+    <color name="background">#F4F6FB</color>
+    <color name="textMain">#141824</color>
+    <color name="textSec">#5F697D</color>
+    <color name="buttonBackground">#4F6BFF</color>
+    <color name="dividerBackground">#1F141824</color>
+    <color name="green">#4F6BFF</color>
+    <color name="red">#FF3B30</color>
 
     <color name="activity_main_cta_button">#505552</color>
     <color name="widget_transparent_75">#D9FFFFFF</color>
@@ -51,24 +51,24 @@
     <color name="gray_400">#FFBDBDBD</color>
     <color name="gray_600">#FF757575</color>
 
-    <!-- Material 3 Light Surface Hierarchy -->
-    <color name="m3_surface_light">#FCFDF7</color>
-    <color name="m3_on_surface_light">#191C1B</color>
-    <color name="m3_surface_variant_light">#DBE5DE</color>
-    <color name="m3_on_surface_variant_light">#404944</color>
+    <!-- Material 3 Light Surface Hierarchy (Cool Alabaster) -->
+    <color name="m3_surface_light">#F4F6FB</color>
+    <color name="m3_on_surface_light">#141824</color>
+    <color name="m3_surface_variant_light">#E6EAF4</color>
+    <color name="m3_on_surface_variant_light">#5F697D</color>
     <color name="m3_surface_container_lowest_light">#FFFFFF</color>
-    <color name="m3_surface_container_low_light">#F6F8F1</color>
-    <color name="m3_surface_container_light">#F0F3EC</color>
-    <color name="m3_surface_container_high_light">#EAEDE6</color>
-    <color name="m3_surface_container_highest_light">#E4E7E0</color>
-    <color name="m3_outline_light">#707973</color>
-    <color name="m3_outline_variant_light">#C0C9C2</color>
+    <color name="m3_surface_container_low_light">#FFFFFF</color>
+    <color name="m3_surface_container_light">#EEF1F8</color>
+    <color name="m3_surface_container_high_light">#E4E8F2</color>
+    <color name="m3_surface_container_highest_light">#DAE0EC</color>
+    <color name="m3_outline_light">#A4AEC2</color>
+    <color name="m3_outline_variant_light">#CFD6E5</color>
 
-    <!-- Emerald Palette (Default Material Green) -->
-    <color name="emerald_primary_light">#00875A</color>
+    <!-- Primary Royal Indigo Accent (Light) -->
+    <color name="emerald_primary_light">#4F6BFF</color>
     <color name="emerald_on_primary_light">#FFFFFF</color>
-    <color name="emerald_primary_container_light">#97F7C7</color>
-    <color name="emerald_on_primary_container_light">#002113</color>
+    <color name="emerald_primary_container_light">#E5EBFF</color>
+    <color name="emerald_on_primary_container_light">#0F1E5C</color>
     <color name="emerald_secondary_light">#4C6356</color>
     <color name="emerald_on_secondary_light">#FFFFFF</color>
     <color name="emerald_secondary_container_light">#CEE9D8</color>

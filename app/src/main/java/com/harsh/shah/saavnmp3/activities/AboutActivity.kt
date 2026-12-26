@@ -25,6 +25,11 @@ class AboutActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAboutBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableTransparentSystemBars(this)
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applySystemBarPadding(
+            topView = binding!!.toolbar,
+            bottomView = binding!!.toolbar.parent as? android.view.View
+        )
 
         setSupportActionBar(binding!!.toolbar)
         binding!!.toolbar.setNavigationOnClickListener { _: android.view.View? -> finish() }

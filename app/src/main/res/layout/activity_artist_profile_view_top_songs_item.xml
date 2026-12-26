@@ -2,25 +2,22 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
+    android:layout_width="244dp"
     android:layout_height="wrap_content"
     android:background="@android:color/transparent"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    android:paddingVertical="@dimen/_6sdp"
-    android:paddingHorizontal="@dimen/_10sdp">
+    android:paddingVertical="@dimen/_5sdp"
+    android:paddingHorizontal="@dimen/_8sdp">
 
-    <!-- Rank Position Number -->
+    <!-- Rank Position Number (hidden in Mochy 3-row grid) -->
     <TextView
         android:id="@+id/position"
-        android:layout_width="@dimen/_24sdp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center"
+        android:visibility="gone"
         android:text="1"
-        android:fontFamily="@font/avenir_next_bold"
-        android:textColor="@color/textSec"
-        android:textSize="@dimen/_12ssp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -28,15 +25,14 @@
     <!-- Cover Image Squircle -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/coverCard"
-        android:layout_width="@dimen/_36sdp"
-        android:layout_height="@dimen/_36sdp"
-        android:layout_marginStart="@dimen/_6sdp"
+        android:layout_width="@dimen/_38sdp"
+        android:layout_height="@dimen/_38sdp"
         app:cardCornerRadius="10dp"
         app:strokeWidth="0dp"
-        app:cardElevation="1dp"
+        app:cardElevation="0dp"
         app:cardBackgroundColor="@android:color/transparent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@id/position"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
@@ -56,8 +52,7 @@
         android:layout_marginStart="@dimen/_8sdp"
         android:layout_marginEnd="@dimen/_4sdp"
         android:singleLine="true"
-        android:ellipsize="marquee"
-        android:marqueeRepeatLimit="marquee_forever"
+        android:ellipsize="end"
         android:fontFamily="@font/avenir_next_bold"
         android:text="Song Name"
         android:textColor="@color/textMain"
@@ -80,18 +75,12 @@
         app:layout_constraintStart_toStartOf="@id/coverTitle"
         app:layout_constraintTop_toBottomOf="@id/coverTitle" />
 
-    <!-- 3-Dot More Action -->
+    <!-- 3-Dot More Action (moved to long-press) -->
     <ImageView
         android:id="@+id/more"
-        android:layout_width="@dimen/_32sdp"
-        android:layout_height="@dimen/_32sdp"
-        android:src="@drawable/more_vert_24px"
-        android:padding="@dimen/_6sdp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="?attr/actionBarItemBackground"
-        app:tint="@color/textSec"
-        android:contentDescription="More Options"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />

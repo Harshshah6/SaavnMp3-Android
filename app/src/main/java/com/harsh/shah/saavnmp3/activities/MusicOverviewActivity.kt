@@ -49,11 +49,13 @@ import com.harsh.shah.saavnmp3.records.sharedpref.SavedLibraries.Library
 import com.harsh.shah.saavnmp3.services.ActionPlaying
 import com.harsh.shah.saavnmp3.services.MusicService
 import com.harsh.shah.saavnmp3.services.MusicService.MyBinder
+import com.harsh.shah.saavnmp3.utils.ArtworkBlurHelper
+import com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper
 import com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper
 import com.harsh.shah.saavnmp3.utils.LyricsCardGenerator
 import com.harsh.shah.saavnmp3.utils.LyricsRomanizer
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
-import com.harsh.shah.saavnmp3.utils.QuickPicksManager
+import com.harsh.shah.saavnmp3.utils.PlayerAppearancePrefs
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.TrackDownloader.TrackDownloadListener
@@ -117,8 +119,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
     private var lastNowPlayingCoverUrl: String? = null
     private var lastPlayPauseIconRes: Int = 0
     private var lastGradientCoverUrl: String? = null
+    private var lastBackdropBitmap: Bitmap? = null
     private var currentGradientTopColor: Int = 0
     private var gradientAnimator: ValueAnimator? = null
+    private var vinylSpinAnimator: android.animation.ObjectAnimator? = null
+    private var lastCoverScalePlaying: Boolean? = null
 
     /** Subtle scale pop feedback for clickable Now Playing controls. */
     private fun playIconPopAnimation(target: View) {
@@ -184,49 +189,145 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
     private fun updateBackgroundGradientFromBitmap(bitmap: Bitmap?, key: String) {
         lastGradientCoverUrl = key
-        if (bitmap == null) {
-            animateBackgroundGradient(resolveSurfaceColor())
-            return
-        }
-        Palette.from(bitmap).generate { palette ->
-            if (isDestroyed || isFinishing || lastGradientCoverUrl != key) return@generate
-            val surfaceColor = resolveSurfaceColor()
-            val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-            val rawSwatch = if (isDark) {
-                palette?.vibrantSwatch?.rgb
-                    ?: palette?.darkVibrantSwatch?.rgb
-                    ?: palette?.mutedSwatch?.rgb
-                    ?: palette?.darkMutedSwatch?.rgb
-                    ?: palette?.dominantSwatch?.rgb
-            } else {
-                palette?.lightVibrantSwatch?.rgb
-                    ?: palette?.vibrantSwatch?.rgb
-                    ?: palette?.lightMutedSwatch?.rgb
-                    ?: palette?.dominantSwatch?.rgb
+        lastBackdropBitmap = bitmap
+        val style = PlayerAppearancePrefs.getBackdropStyle(this)
+        val surfaceColor = resolveSurfaceColor()
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+        when (style) {
+            PlayerAppearancePrefs.BackdropStyle.PURE_BLACK -> {
+                gradientAnimator?.cancel()
+                binding?.ambientMeshView?.setPlaying(false)
+                binding?.ambientMeshView?.visibility = View.GONE
+                binding?.backdropBlurImage?.visibility = View.GONE
+                binding?.backdropScrimView?.visibility = View.GONE
+                binding?.main?.setBackgroundColor(
+                    if (isDark) android.graphics.Color.BLACK else surfaceColor
+                )
             }
-            val targetTop = if (rawSwatch != null) {
-                val hsl = FloatArray(3)
-                ColorUtils.colorToHSL(rawSwatch, hsl)
-                if (isDark) {
-                    hsl[2] = hsl[2].coerceAtMost(0.36f)
-                    if (hsl[1] > 0.12f) hsl[2] = hsl[2].coerceAtLeast(0.20f)
-                } else {
-                    hsl[2] = hsl[2].coerceIn(0.62f, 0.84f)
+            PlayerAppearancePrefs.BackdropStyle.BLURRED_ART -> {
+                gradientAnimator?.cancel()
+                binding?.ambientMeshView?.setPlaying(false)
+                binding?.ambientMeshView?.visibility = View.GONE
+                binding?.main?.setBackgroundColor(surfaceColor)
+                val scrimTop = if (isDark) ColorUtils.setAlphaComponent(android.graphics.Color.BLACK, 130)
+                else ColorUtils.setAlphaComponent(surfaceColor, 175)
+                val scrimBot = if (isDark) ColorUtils.setAlphaComponent(android.graphics.Color.BLACK, 205)
+                else ColorUtils.setAlphaComponent(surfaceColor, 232)
+                binding?.backdropScrimView?.apply {
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(scrimTop, scrimBot)
+                    )
+                    visibility = View.VISIBLE
                 }
-                val balancedColor = ColorUtils.HSLToColor(hsl)
-                ColorUtils.blendARGB(surfaceColor, balancedColor, if (isDark) 0.78f else 0.56f)
-            } else {
-                surfaceColor
+                if (bitmap == null) {
+                    binding?.backdropBlurImage?.visibility = View.GONE
+                    return
+                }
+                lifecycleScope.launch(Dispatchers.Default) {
+                    val blurred = ArtworkBlurHelper.getBlurredBitmap(key, bitmap, 24)
+                    withContext(Dispatchers.Main) {
+                        if (isDestroyed || isFinishing || lastGradientCoverUrl != key) return@withContext
+                        binding?.backdropBlurImage?.let { blurView ->
+                            blurView.setImageBitmap(blurred)
+                            if (blurView.visibility != View.VISIBLE) {
+                                blurView.alpha = 0f
+                                blurView.visibility = View.VISIBLE
+                                blurView.animate().alpha(1f).setDuration(350L).start()
+                            }
+                        }
+                    }
+                }
             }
-            animateBackgroundGradient(targetTop)
+            PlayerAppearancePrefs.BackdropStyle.AMBIENT_MESH -> {
+                gradientAnimator?.cancel()
+                binding?.backdropBlurImage?.visibility = View.GONE
+                binding?.backdropScrimView?.visibility = View.GONE
+                binding?.main?.setBackgroundColor(surfaceColor)
+                if (bitmap == null) {
+                    binding?.ambientMeshView?.apply {
+                        visibility = View.VISIBLE
+                        setPaletteColors(surfaceColor, surfaceColor, surfaceColor, surfaceColor)
+                        setPlaying(MusicPlayerManager.isPlayerPlaying())
+                    }
+                    return
+                }
+                Palette.from(bitmap).generate { palette ->
+                    if (isDestroyed || isFinishing || lastGradientCoverUrl != key) return@generate
+                    val fallbackPrimary = ThemeManager.getPrimaryColor(this)
+                    val rawPrimary = if (isDark) {
+                        palette?.vibrantSwatch?.rgb ?: palette?.darkVibrantSwatch?.rgb ?: palette?.dominantSwatch?.rgb ?: fallbackPrimary
+                    } else {
+                        palette?.lightVibrantSwatch?.rgb ?: palette?.vibrantSwatch?.rgb ?: palette?.dominantSwatch?.rgb ?: fallbackPrimary
+                    }
+                    val rawSecondary = palette?.darkMutedSwatch?.rgb ?: palette?.mutedSwatch?.rgb ?: rawPrimary
+                    val rawAccent = palette?.lightMutedSwatch?.rgb ?: palette?.vibrantSwatch?.rgb ?: rawPrimary
+
+                    val meshSurface = if (isDark) ColorUtils.blendARGB(surfaceColor, rawPrimary, 0.14f) else surfaceColor
+                    val c1 = ColorUtils.blendARGB(surfaceColor, rawPrimary, if (isDark) 0.72f else 0.42f)
+                    val c2 = ColorUtils.blendARGB(surfaceColor, rawSecondary, if (isDark) 0.65f else 0.36f)
+                    val c3 = ColorUtils.blendARGB(surfaceColor, rawAccent, if (isDark) 0.55f else 0.32f)
+
+                    binding?.ambientMeshView?.apply {
+                        if (visibility != View.VISIBLE) {
+                            alpha = 0f
+                            visibility = View.VISIBLE
+                            animate().alpha(1f).setDuration(350L).start()
+                        }
+                        setPaletteColors(meshSurface, c1, c2, c3)
+                        setPlaying(MusicPlayerManager.isPlayerPlaying())
+                    }
+                }
+            }
+            PlayerAppearancePrefs.BackdropStyle.GRADIENT -> {
+                binding?.ambientMeshView?.setPlaying(false)
+                binding?.ambientMeshView?.visibility = View.GONE
+                binding?.backdropBlurImage?.visibility = View.GONE
+                binding?.backdropScrimView?.visibility = View.GONE
+                if (bitmap == null) {
+                    animateBackgroundGradient(surfaceColor)
+                    return
+                }
+                Palette.from(bitmap).generate { palette ->
+                    if (isDestroyed || isFinishing || lastGradientCoverUrl != key) return@generate
+                    val rawSwatch = if (isDark) {
+                        palette?.vibrantSwatch?.rgb
+                            ?: palette?.darkVibrantSwatch?.rgb
+                            ?: palette?.mutedSwatch?.rgb
+                            ?: palette?.darkMutedSwatch?.rgb
+                            ?: palette?.dominantSwatch?.rgb
+                    } else {
+                        palette?.lightVibrantSwatch?.rgb
+                            ?: palette?.vibrantSwatch?.rgb
+                            ?: palette?.lightMutedSwatch?.rgb
+                            ?: palette?.dominantSwatch?.rgb
+                    }
+                    val targetTop = if (rawSwatch != null) {
+                        val hsl = FloatArray(3)
+                        ColorUtils.colorToHSL(rawSwatch, hsl)
+                        if (isDark) {
+                            hsl[2] = hsl[2].coerceAtMost(0.36f)
+                            if (hsl[1] > 0.12f) hsl[2] = hsl[2].coerceAtLeast(0.20f)
+                        } else {
+                            hsl[2] = hsl[2].coerceIn(0.62f, 0.84f)
+                        }
+                        val balancedColor = ColorUtils.HSLToColor(hsl)
+                        ColorUtils.blendARGB(surfaceColor, balancedColor, if (isDark) 0.78f else 0.56f)
+                    } else {
+                        surfaceColor
+                    }
+                    animateBackgroundGradient(targetTop)
+                }
+            }
         }
     }
 
     private fun updateBackgroundGradientFromUrl(url: String?) {
         if (url.isNullOrBlank()) {
             lastGradientCoverUrl = null
-            animateBackgroundGradient(resolveSurfaceColor())
+            updateBackgroundGradientFromBitmap(null, "")
             return
         }
         if (lastGradientCoverUrl == url) return
@@ -245,7 +346,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
                 override fun onLoadFailed(errorDrawable: Drawable?) {
                     if (!isDestroyed && !isFinishing && lastGradientCoverUrl == url) {
-                        animateBackgroundGradient(resolveSurfaceColor())
+                        updateBackgroundGradientFromBitmap(null, "")
                     }
                 }
             })
@@ -266,14 +367,18 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             val text = if (lyricsRomanizeEnabled) LyricsRomanizer.romanize(rawText) else rawText
             holder.textView.text = text
             
+            holder.textView.animate().cancel()
+            holder.textView.setShadowLayer(0f, 0f, 0f, 0)
             if (position == activeIndex) {
                 holder.textView.setTypeface(null, android.graphics.Typeface.BOLD)
-                holder.textView.setTextColor(resources.getColor(R.color.textMain, null))
-                holder.textView.animate().alpha(1f).scaleX(1.1f).scaleY(1.1f).setDuration(200).start()
+                holder.textView.setTextColor(android.graphics.Color.WHITE)
+                holder.textView.textSize = 20f
+                holder.textView.alpha = 1f
             } else {
                 holder.textView.setTypeface(null, android.graphics.Typeface.NORMAL)
-                holder.textView.setTextColor(resources.getColor(R.color.textSec, null))
-                holder.textView.animate().alpha(0.5f).scaleX(1f).scaleY(1f).setDuration(200).start()
+                holder.textView.setTextColor(0x99FFFFFF.toInt())
+                holder.textView.textSize = 15.5f
+                holder.textView.alpha = 0.6f
             }
             
             holder.textView.setOnClickListener {
@@ -381,13 +486,21 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         isActivityRecreated = savedInstanceState != null
         binding = ActivityMusicOverviewBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        EdgeToEdgeHelper.enableTransparentSystemBars(this)
+        findViewById<View>(R.id.__toolbar)?.let {
+            EdgeToEdgeHelper.applyTopSystemBarPadding(it)
+        }
+        ((binding!!.PlayPauseIconBg.parent as? View)?.parent as? View)?.let {
+            EdgeToEdgeHelper.applyBottomSystemBarPadding(it)
+        }
+        applyCoverStyle()
+        applyCoverPlaybackMotion(MusicPlayerManager.isPlayerPlaying(), immediate = true)
 
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
 
         val primaryColor = ThemeManager.getPrimaryColor(this)
-        val onPrimaryColor = ThemeManager.getOnPrimaryColor(this)
-        binding!!.PlayPauseIconBg.setCardBackgroundColor(ColorStateList.valueOf(primaryColor))
-        binding!!.playPauseImage.imageTintList = ColorStateList.valueOf(onPrimaryColor)
+        binding!!.PlayPauseIconBg.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+        binding!!.playPauseImage.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.textMain, null))
         binding!!.seekbar.progressTintList = ColorStateList.valueOf(primaryColor)
         binding!!.seekbar.thumbTintList = ColorStateList.valueOf(primaryColor)
 
@@ -402,8 +515,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.repeatIcon, tvButtonScale)
         }
 
-        binding!!.title.isSelected = true
-        binding!!.description.isSelected = true
+        // Static truncation without marquee scrolling on Now Playing title & description
 
         val toggleLyrics = {
             val parent = binding!!.root as android.view.ViewGroup
@@ -414,11 +526,21 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             if (binding!!.lyricsRecycler.isVisible) {
                 binding!!.lyricsRecycler.visibility = View.GONE
                 binding!!.coverImageCard.visibility = View.VISIBLE
-                binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textSec, null))
+                binding!!.coverArtFrame?.let { frame ->
+                    frame.layoutParams = frame.layoutParams.apply {
+                        height = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._210sdp)
+                    }
+                }
+                binding!!.lyricsIcon.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.textSec, null))
             } else {
                 binding!!.lyricsRecycler.visibility = View.VISIBLE
                 binding!!.coverImageCard.visibility = View.GONE
-                binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
+                binding!!.coverArtFrame?.let { frame ->
+                    frame.layoutParams = frame.layoutParams.apply {
+                        height = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._260sdp)
+                    }
+                }
+                binding!!.lyricsIcon.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.textMain, null))
 
                 val p = MusicPlayerManager.player
                 if (p != null) {
@@ -671,7 +793,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 BottomSheetDialog(
                     this@MusicOverviewActivity,
                     R.style.MyBottomSheetDialogTheme
-                ).apply { setContentView(_binding.root) }
+                ).apply {
+                    setContentView(_binding.root)
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.extendToBottomEdge(this)
+                }
             } else null
             val dismissSheet = { tvDialog?.dismiss() ?: bottomSheetDialog?.dismiss() }
             _binding.albumTitle.text = binding!!.title.text.toString()
@@ -726,44 +851,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
             updateDownloadButtonUI(song.name(), _binding)
 
-            val trackId = song.id ?: MusicPlayerManager.MUSIC_ID.orEmpty()
-            val updatePinLabel = {
-                val pinned = QuickPicksManager.isPinned(this@MusicOverviewActivity, trackId)
-                _binding.pinQuickPick.titleTextView?.text = if (pinned) {
-                    "Pinned to Quick Picks ✓"
-                } else {
-                    "Pin to Quick Picks"
-                }
-            }
-            updatePinLabel()
-            _binding.pinQuickPick.setOnClickListener {
-                val artistSubtitle = MusicPlayerManager.resolveCurrentArtistName()
-                    .takeIf { it != "Unknown Artist" }
-                    ?: song.artists?.primary?.mapNotNull { it?.name() }?.joinToString(", ").orEmpty()
-                val item = QuickPicksManager.QuickPickItem(
-                    id = trackId,
-                    title = song.name(),
-                    subtitle = artistSubtitle,
-                    imageUrl = IMAGE_URL.orEmpty(),
-                    type = QuickPicksManager.TYPE_SONG
-                )
-                val pinnedNow = QuickPicksManager.togglePin(this@MusicOverviewActivity, item)
-                updatePinLabel()
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    if (pinnedNow) "Pinned to Home Quick Picks" else "Removed from Quick Picks",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-
             _binding.download.setOnClickListener(View.OnClickListener { v: View? ->
                 startDownloadTrack(song, _binding)
             })
-
-            _binding.recommendations.setOnClickListener {
-                dismissSheet()
-                showRecommendationsBottomSheet()
-            }
 
             _binding.sleepTimer.setOnClickListener {
                 dismissSheet()
@@ -778,16 +868,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             _binding.equalizer.setOnClickListener {
                 dismissSheet()
                 openEqualizer()
-            }
-
-            if (currentLyricsList.isNullOrEmpty()) {
-                _binding.lyricsTools.visibility = View.GONE
-            } else {
-                _binding.lyricsTools.visibility = View.VISIBLE
-                _binding.lyricsTools.setOnClickListener {
-                    dismissSheet()
-                    showLyricsOptionsDialog()
-                }
             }
 
             for (artist in artistsList) {
@@ -882,35 +962,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     startDownloadTrack(song, null)
                 }
             },
-            (if (QuickPicksManager.isPinned(this, song.id ?: MusicPlayerManager.MUSIC_ID)) {
-                "Pinned to Quick Picks \u2713"
-            } else {
-                "Pin to Quick Picks"
-            }) to {
-                val tid = song.id ?: MusicPlayerManager.MUSIC_ID.orEmpty()
-                val artistSubtitle = MusicPlayerManager.resolveCurrentArtistName()
-                    .takeIf { it != "Unknown Artist" }
-                    ?: song.artists?.primary?.mapNotNull { it?.name() }?.joinToString(", ").orEmpty()
-                val pinnedNow = QuickPicksManager.togglePin(
-                    this,
-                    QuickPicksManager.QuickPickItem(
-                        id = tid,
-                        title = song.name(),
-                        subtitle = artistSubtitle,
-                        imageUrl = IMAGE_URL.orEmpty(),
-                        type = QuickPicksManager.TYPE_SONG
-                    )
-                )
-                Toast.makeText(
-                    this,
-                    if (pinnedNow) "Pinned to Home Quick Picks" else "Removed from Quick Picks",
-                    Toast.LENGTH_SHORT
-                ).show()
-            },
             "Recommendations" to { showRecommendationsBottomSheet() },
             "Sleep Timer" to { showSleepTimerBottomSheet() },
             "Playback Speed" to { showPlaybackSpeedDialog() },
-            "Equalizer" to { openEqualizer() }
+            "Equalizer" to { openEqualizer() },
+            "Player theme & cover style" to { showPlayerAppearanceDialog() }
         )
         if (!currentLyricsList.isNullOrEmpty()) {
             actions.add("Lyrics options & share" to { showLyricsOptionsDialog() })
@@ -987,7 +1043,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val intent = Intent(this, MusicService::class.java)
         bindService(intent, this, BIND_AUTO_CREATE)
 
-        // Update UI with current playback state
+        // Update UI with current playback state and user appearance settings
+        applyCoverStyle()
+        applyCoverPlaybackMotion(MusicPlayerManager.isPlayerPlaying(), immediate = true)
+        updateBackgroundGradientFromBitmap(lastBackdropBitmap, lastGradientCoverUrl.orEmpty())
         if (MusicPlayerManager.player != null) {
             updateTrackInfo()
             updateSeekbar()
@@ -1048,8 +1107,105 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         super.onDestroy()
         // Final cleanup
         gradientAnimator?.cancel()
+        vinylSpinAnimator?.cancel()
+        binding?.ambientMeshView?.setPlaying(false)
         handler.removeCallbacks(runnable)
         mHandler.removeCallbacks(mUpdateTimeTask)
+    }
+
+    private fun applyCoverStyle() {
+        val card = binding?.coverImageCard ?: return
+        val style = PlayerAppearancePrefs.getCoverStyle(this)
+        val density = resources.displayMetrics.density
+        val isVinyl = style == PlayerAppearancePrefs.CoverStyle.SPINNING_VINYL
+        binding?.vinylSpindleView?.visibility = if (isVinyl) View.VISIBLE else View.GONE
+
+        card.post {
+            if (isDestroyed || isFinishing) return@post
+            val radiusPx = if (isVinyl) {
+                (minOf(card.width, card.height).takeIf { it > 0 } ?: (210 * density).toInt()) / 2f
+            } else {
+                style.cornerDp * density
+            }
+            card.radius = radiusPx
+            if (!isVinyl) {
+                vinylSpinAnimator?.cancel()
+                vinylSpinAnimator = null
+                card.rotation = 0f
+            } else if (MusicPlayerManager.isPlayerPlaying()) {
+                ensureVinylSpinning(true)
+            }
+        }
+    }
+
+    private fun ensureVinylSpinning(isPlaying: Boolean) {
+        val card = binding?.coverImageCard ?: return
+        if (PlayerAppearancePrefs.getCoverStyle(this) != PlayerAppearancePrefs.CoverStyle.SPINNING_VINYL) {
+            vinylSpinAnimator?.cancel()
+            vinylSpinAnimator = null
+            card.rotation = 0f
+            return
+        }
+        val anim = vinylSpinAnimator ?: android.animation.ObjectAnimator.ofFloat(card, View.ROTATION, 0f, 360f).apply {
+            duration = 16000L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            interpolator = android.view.animation.LinearInterpolator()
+            vinylSpinAnimator = this
+        }
+        if (isPlaying) {
+            if (!anim.isStarted) anim.start()
+            else if (anim.isPaused) anim.resume()
+        } else {
+            if (anim.isRunning && !anim.isPaused) anim.pause()
+        }
+    }
+
+    private fun applyCoverPlaybackMotion(isPlaying: Boolean, immediate: Boolean = false) {
+        if (lastCoverScalePlaying == isPlaying && !immediate) return
+        lastCoverScalePlaying = isPlaying
+
+        val card = binding?.coverImageCard ?: return
+        val fabCard = binding?.PlayPauseIconBg
+        val targetScale = if (isPlaying) 1.0f else 0.95f
+        val density = resources.displayMetrics.density
+        val targetFabRadius = if (isPlaying) 16f * density else 26f * density
+
+        if (immediate) {
+            card.scaleX = targetScale
+            card.scaleY = targetScale
+            fabCard?.radius = targetFabRadius
+        } else {
+            card.animate()
+                .scaleX(targetScale)
+                .scaleY(targetScale)
+                .setDuration(if (isPlaying) 320L else 260L)
+                .setInterpolator(
+                    if (isPlaying) android.view.animation.OvershootInterpolator(1.3f)
+                    else android.view.animation.DecelerateInterpolator()
+                )
+                .start()
+            fabCard?.let { fc ->
+                ValueAnimator.ofFloat(fc.radius, targetFabRadius).apply {
+                    duration = 220L
+                    addUpdateListener { fc.radius = it.animatedValue as Float }
+                    start()
+                }
+            }
+        }
+        binding?.ambientMeshView?.setPlaying(isPlaying)
+        ensureVinylSpinning(isPlaying)
+    }
+
+    private fun showPlayerAppearanceDialog() {
+        PlayerAppearancePrefs.showAppearanceDialog(
+            context = this,
+            onBackdropChanged = {
+                updateBackgroundGradientFromBitmap(lastBackdropBitmap, lastGradientCoverUrl.orEmpty())
+            },
+            onCoverChanged = {
+                applyCoverStyle()
+            }
+        )
     }
 
     override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -1437,14 +1593,20 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         currentLyricsList = list
         lyricsAdapter = LyricsAdapter(list)
         val rv = binding?.lyricsRecycler ?: return
+        rv.itemAnimator = null
         rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MusicOverviewActivity)
         rv.adapter = lyricsAdapter
         currentLyricsRecyclerView = rv
         binding!!.lyricsIcon.visibility = View.VISIBLE
         if (wasVisible) {
-            binding!!.lyricsIcon.setColorFilter(resources.getColor(R.color.textMain, null))
+            binding!!.lyricsIcon.imageTintList = ColorStateList.valueOf(resources.getColor(R.color.textMain, null))
             rv.visibility = View.VISIBLE
             binding!!.coverImageCard.visibility = View.GONE
+            binding!!.coverArtFrame?.let { frame ->
+                frame.layoutParams = frame.layoutParams.apply {
+                    height = resources.getDimensionPixelSize(com.intuit.sdp.R.dimen._260sdp)
+                }
+            }
             MusicPlayerManager.player?.let { p ->
                 lyricsAdapter?.updateTime(p.currentPosition, rv, instantSnap = true)
             }
@@ -1873,7 +2035,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val newTitle = MusicPlayerManager.MUSIC_TITLE?.trim().orEmpty()
         if (currentTitle != newTitle) {
             binding!!.title.text = MusicPlayerManager.MUSIC_TITLE?.trim()
-            binding!!.title.isSelected = true
             updateLikeIcon()
 
             val currentTrackData = MusicPlayerManager.CURRENT_TRACK?.data?.getOrNull(0)
@@ -1882,10 +2043,11 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
         }
 
-        val newDescription = MusicPlayerManager.MUSIC_DESCRIPTION?.trim().orEmpty()
-        if (binding!!.description.text.toString().trim() != newDescription) {
-            binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION?.trim()
-            binding!!.description.isSelected = true
+        val cleanArtist = MusicPlayerManager.resolveCurrentArtistName()
+            .takeIf { it.isNotBlank() && it != "Unknown Artist" }
+            ?: MusicPlayerManager.MUSIC_DESCRIPTION?.trim().orEmpty()
+        if (binding!!.description.text.toString().trim() != cleanArtist) {
+            binding!!.description.text = cleanArtist
         }
         // Same for the cover: Glide re-bind every second re-lays-out the
         // whole pane, so only load when the URL actually changed.
@@ -1928,6 +2090,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             lastPlayPauseIconRes = playIconRes
             binding!!.playPauseImage.setImageResource(playIconRes)
         }
+        applyCoverPlaybackMotion(p.isPlaying)
 
         // ((ApplicationClass)getApplicationContext()).showNotification();
 
@@ -2062,6 +2225,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val bottomSheet = if (tvDialog == null) {
             BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme).apply {
                 setContentView(sheetBinding.root)
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.extendToBottomEdge(this)
             }
         } else null
         val dismissSheet = { tvDialog?.dismiss() ?: bottomSheet?.dismiss() }
@@ -2122,6 +2286,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val bottomSheet = if (tvDialog == null) {
             BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme).apply {
                 setContentView(sheetBinding.root)
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.extendToBottomEdge(this)
             }
         } else null
 

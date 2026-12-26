@@ -4,6 +4,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
 import com.harsh.shah.saavnmp3.adapters.HorizontalSongsRowAdapter
+import com.harsh.shah.saavnmp3.adapters.LibraryBentoHeaderAdapter
 import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
 
 /**
@@ -37,6 +38,7 @@ fun GridLayoutManager.applySectionSpanSizes(
                 if (position < offset + itemCount) {
                     return when (adapter) {
                         is SectionHeaderAdapter,
+                        is LibraryBentoHeaderAdapter,
                         is DownloadedCollectionAdapter,
                         is HorizontalSongsRowAdapter -> spanCount
                         else -> 1

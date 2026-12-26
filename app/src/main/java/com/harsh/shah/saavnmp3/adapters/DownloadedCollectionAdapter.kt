@@ -54,29 +54,32 @@ class DownloadedCollectionAdapter(
 
         holder.itemView.setOnClickListener { onOpen(collection) }
 
-        holder.more.setOnClickListener { anchor ->
-            val popup = androidx.appcompat.widget.PopupMenu(context, anchor)
-            popup.menu.add("Open")
-            popup.menu.add("Play All")
-            if (onDelete != null) popup.menu.add("Delete Download")
-            popup.setOnMenuItemClickListener { item ->
-                when (item.title) {
-                    "Open" -> {
-                        onOpen(collection)
-                        true
-                    }
-                    "Play All" -> {
-                        playCollection(context, collection)
-                        true
-                    }
-                    "Delete Download" -> {
-                        onDelete?.invoke(collection)
-                        true
-                    }
-                    else -> false
-                }
+        holder.more.setOnClickListener {
+            val actions = mutableListOf(
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Open ${collection.typeLabel}",
+                    R.drawable.baseline_album_24
+                ) { onOpen(collection) },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Play All",
+                    R.drawable.play_arrow_24px
+                ) { playCollection(context, collection) }
+            )
+            if (onDelete != null) {
+                actions.add(
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Delete Download",
+                        R.drawable.ic_delete_24,
+                        isDestructive = true
+                    ) { onDelete.invoke(collection) }
+                )
             }
-            popup.show()
+            com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.show(
+                context = context,
+                title = collection.title,
+                subtitle = "${collection.typeLabel} · ${collection.songCount} tracks",
+                items = actions
+            )
         }
     }
 

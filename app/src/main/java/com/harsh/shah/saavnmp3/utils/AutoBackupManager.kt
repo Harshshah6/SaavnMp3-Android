@@ -26,7 +26,6 @@ object AutoBackupManager {
         val exportedAtMs: Long = System.currentTimeMillis(),
         val savedLibraries: SavedLibraries? = null,
         val librariesDetails: Map<String, String> = emptyMap(),
-        val quickPicks: List<QuickPicksManager.QuickPickItem> = emptyList(),
         val playEvents: List<PlayEventEntity> = emptyList(),
         val settings: Map<String, String> = emptyMap(),
         val audioFx: Map<String, String> = emptyMap()
@@ -69,7 +68,6 @@ object AutoBackupManager {
         val snapshot = BackupSnapshot(
             savedLibraries = libs,
             librariesDetails = details,
-            quickPicks = QuickPicksManager.getAll(context),
             playEvents = ListeningStatsManager.getAllEvents(context),
             settings = settingsMap,
             audioFx = audioFxMap
@@ -107,9 +105,6 @@ object AutoBackupManager {
             if (id.isNotBlank() && json.isNotBlank()) {
                 spm.putJson(id, json)
             }
-        }
-        if (snapshot.quickPicks.isNotEmpty()) {
-            QuickPicksManager.replaceAll(context, snapshot.quickPicks)
         }
         if (snapshot.playEvents.isNotEmpty()) {
             ListeningStatsManager.replaceAllEvents(context, snapshot.playEvents)

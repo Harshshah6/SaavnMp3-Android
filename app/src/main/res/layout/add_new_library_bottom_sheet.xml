@@ -93,10 +93,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="start|center_vertical"
-                android:textColor="@color/buttonBackground"
-                android:fontFamily="@font/avenir_next_bold"
-                android:textSize="@dimen/_10ssp"
+                android:visibility="gone"
                 android:text="Import from app"/>
 
             <com.google.android.material.button.MaterialButton

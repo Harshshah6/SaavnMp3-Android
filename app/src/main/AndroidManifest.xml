@@ -107,8 +107,7 @@
             android:windowSoftInputMode="adjustPan" />
         <activity
             android:name=".activities.ArtistProfileActivity"
-            android:exported="false"
-            android:theme="@style/CustomTheme" />
+            android:exported="false" />
         <activity
             android:name=".activities.MusicOverviewActivity"
             android:exported="false" />

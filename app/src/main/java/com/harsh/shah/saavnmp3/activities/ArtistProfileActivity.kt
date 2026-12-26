@@ -32,6 +32,7 @@ import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.ThemeManager
 import com.harsh.shah.saavnmp3.utils.attachSnapHelper
 import com.bumptech.glide.Glide
+import com.harsh.shah.saavnmp3.R
 
 class ArtistProfileActivity : AppCompatActivity() {
     private val TAG = "ArtistProfileActivity"
@@ -49,9 +50,7 @@ class ArtistProfileActivity : AppCompatActivity() {
         if (supportActionBar != null) supportActionBar!!.setDisplayShowTitleEnabled(false)
         binding!!.collapsingToolbarLayout.setExpandedTitleColor(getResources().getColor(android.R.color.transparent))
 
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-        window.statusBarColor = Color.TRANSPARENT
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableTransparentSystemBars(this, forceDarkIconsOff = true)
 
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
         supportActionBar!!.setDisplayShowHomeEnabled(true)
@@ -61,9 +60,19 @@ class ArtistProfileActivity : AppCompatActivity() {
 //            if (verticalOffset == 0) {} else {}
         }
 
-        binding!!.topSongsRecyclerview.layoutManager = LinearLayoutManager(this)
-        binding!!.topAlbumsRecyclerview.layoutManager = LinearLayoutManager(this)
-        binding!!.topSinglesRecyclerview.layoutManager = LinearLayoutManager(this)
+        binding!!.topSongsRecyclerview.layoutManager =
+            androidx.recyclerview.widget.GridLayoutManager(this, 3, androidx.recyclerview.widget.GridLayoutManager.HORIZONTAL, false)
+        binding!!.topAlbumsRecyclerview.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        binding!!.topSinglesRecyclerview.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        val padH = (12 * resources.displayMetrics.density).toInt()
+        binding!!.topSongsRecyclerview.setPadding(padH, 0, padH, 0)
+        binding!!.topSongsRecyclerview.clipToPadding = false
+        binding!!.topAlbumsRecyclerview.setPadding(padH, 0, padH, 0)
+        binding!!.topAlbumsRecyclerview.clipToPadding = false
+        binding!!.topSinglesRecyclerview.setPadding(padH, 0, padH, 0)
+        binding!!.topSinglesRecyclerview.clipToPadding = false
         binding!!.topSongsRecyclerview.isNestedScrollingEnabled = false
         binding!!.topAlbumsRecyclerview.isNestedScrollingEnabled = false
         binding!!.topSinglesRecyclerview.isNestedScrollingEnabled = false
@@ -175,6 +184,26 @@ class ArtistProfileActivity : AppCompatActivity() {
             binding!!.artistName.text = data.name()
             binding!!.collapsingToolbarLayout.title = data.name()
             currentTopSongs = (data.topSongs ?: mutableListOf()).toMutableList()
+            val validTopSongIds = currentTopSongs.mapNotNull { it?.id?.takeIf { id -> id != "<shimmer>" } }
+            val songCount = validTopSongIds.size
+            val albumCount = data.topAlbums?.size ?: 0
+            findViewById<android.widget.TextView>(R.id.artist_subtitle)?.text = when {
+                songCount > 0 && albumCount > 0 -> "$songCount Top Songs • $albumCount Albums"
+                songCount > 0 -> "$songCount Top Songs"
+                else -> "Artist"
+            }
+            findViewById<View>(R.id.artist_play_btn)?.setOnClickListener {
+                if (validTopSongIds.isEmpty()) return@setOnClickListener
+                com.harsh.shah.saavnmp3.utils.MusicPlayerManager.cancelAutoplay()
+                com.harsh.shah.saavnmp3.utils.MusicPlayerManager.trackQueue?.clear()
+                com.harsh.shah.saavnmp3.utils.MusicPlayerManager.trackQueue?.addAll(validTopSongIds)
+                com.harsh.shah.saavnmp3.utils.MusicPlayerManager.track_position = 0
+                startActivity(
+                    Intent(this, MusicOverviewActivity::class.java)
+                        .putExtra("id", validTopSongIds.first())
+                )
+            }
+            findViewById<View>(R.id.artist_latest_release_card)?.visibility = View.GONE
             binding!!.topSongsRecyclerview.setAdapter(
                 ActivityArtistProfileTopSongsAdapter(
                     currentTopSongs

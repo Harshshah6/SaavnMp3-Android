@@ -76,6 +76,23 @@
                     android:layout_height="wrap_content" />
             </LinearLayout>
 
+            <!-- Live Frequency Response Curve -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_92sdp"
+                android:layout_marginTop="@dimen/_10sdp"
+                app:cardBackgroundColor="@color/surfaceContainerHighest"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <com.harsh.shah.saavnmp3.utils.customview.EqCurveView
+                    android:id="@+id/eq_curve_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Presets chip strip -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -116,7 +133,7 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            android:layout_width="86dp"
+                            android:layout_width="94dp"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/avenir_next_bold"
                             android:text="Preamp"
@@ -152,7 +169,7 @@
                         android:orientation="horizontal">
 
                         <TextView
-                            android:layout_width="86dp"
+                            android:layout_width="94dp"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/avenir_next_bold"
                             android:text="Bass Boost"

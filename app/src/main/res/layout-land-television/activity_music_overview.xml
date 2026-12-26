@@ -16,6 +16,38 @@
     android:paddingHorizontal="@dimen/tv_screen_padding_horizontal"
     tools:context=".activities.MusicOverviewActivity">
 
+    <com.harsh.shah.saavnmp3.utils.customview.AmbientMeshView
+        android:id="@+id/ambient_mesh_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/backdrop_blur_image"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/backdrop_scrim_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <LinearLayout
         android:id="@+id/__toolbar"
         android:layout_width="match_parent"
@@ -60,6 +92,14 @@
             android:src="@drawable/baseline_lyrics_24"
             app:tint="@color/textMain"
             android:contentDescription="Lyrics" />
+
+        <FrameLayout
+            android:id="@+id/player_quality_badge"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone">
+            <TextView android:id="@+id/player_quality_badge_text" android:layout_width="0dp" android:layout_height="0dp" />
+        </FrameLayout>
 
         <ImageView
             android:id="@+id/like_icon"
@@ -140,6 +180,13 @@
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
             android:contentDescription="Album Art" />
+
+        <View
+            android:id="@+id/vinyl_spindle_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/vinyl_center_overlay"
+            android:visibility="gone" />
 
     </com.google.android.material.card.MaterialCardView>
 

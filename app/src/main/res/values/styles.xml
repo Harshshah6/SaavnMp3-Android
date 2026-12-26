@@ -4,6 +4,8 @@
     <style name="MyBottomSheetDialogTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/MYBottomSheetStyle</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="enableEdgeToEdge">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
@@ -22,6 +24,40 @@
         <item name="android:activityOpenExitAnimation">@anim/ios_slide_out_left_parallax</item>
         <item name="android:activityCloseEnterAnimation">@anim/ios_slide_in_left_parallax</item>
         <item name="android:activityCloseExitAnimation">@anim/ios_slide_out_right</item>
+    </style>
+
+    <style name="Melotune.Chip.Tonal" parent="Widget.Material3.Chip.Filter">
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipCornerRadius">999dp</item>
+        <item name="chipMinHeight">34dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="chipStartPadding">12dp</item>
+        <item name="chipEndPadding">12dp</item>
+    </style>
+
+    <style name="Melotune.Card.Surface" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+    </style>
+
+    <style name="Melotune.Button.Pill.Primary" parent="Widget.Material3.Button">
+        <item name="cornerRadius">999dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/avenir_next_bold</item>
+        <item name="android:minHeight">46dp</item>
+    </style>
+
+    <style name="Melotune.Button.Pill.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="cornerRadius">999dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/avenir_next_bold</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <style name="Melotune.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="dialogCornerRadius">28dp</item>
     </style>
 
 </resources>

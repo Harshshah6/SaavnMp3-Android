@@ -93,6 +93,11 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(null)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableForTabScreen(
+            this,
+            findViewById(R.id.toolbar),
+            findViewById(R.id.bottom_nav)
+        )
         MiniPlayerHelper.initMiniPlayer(this)
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.setup(
             this,
@@ -174,6 +179,9 @@ class SettingsActivity : AppCompatActivity() {
         binding!!.equalizerSetting?.setOnClickListener {
             openEqualizerSheet()
         }
+
+        // Now Playing Studio appearance & ListenBrainz Scrobbling
+        setupAppearanceAndScrobblerSettings()
 
         // Server & API failover
         binding!!.autoServerFailover?.setChecked(ServerConfig.isAutoFailoverEnabled(this))
@@ -671,8 +679,22 @@ class SettingsActivity : AppCompatActivity() {
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.hideBackButtonIfBottomTab(this)
         updateSleepTimerText()
         updateServerSettingsSummary()
+        updateAppearanceAndScrobblerSummaries()
         MiniPlayerHelper.onActivityResume(this)
     }
+
+    private fun setupAppearanceAndScrobblerSettings() {
+        updateAppearanceAndScrobblerSummaries()
+        binding?.playerAppearanceSetting?.setOnClickListener {
+            com.harsh.shah.saavnmp3.utils.PlayerAppearancePrefs.showAppearanceDialog(
+                context = this,
+                onBackdropChanged = { updateAppearanceAndScrobblerSummaries() },
+                onCoverChanged = { updateAppearanceAndScrobblerSummaries() }
+            )
+        }
+    }
+
+    private fun updateAppearanceAndScrobblerSummaries() {}
 
     override fun onPause() {
         super.onPause()

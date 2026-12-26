@@ -62,35 +62,7 @@ class SavedLibrariesAdapter(
             holder.coverImage?.setImageResource(R.drawable.baseline_album_24)
         }
 
-        // 3-dots more menu
-        val moreIcon = holder.itemView.findViewById<ImageView>(R.id.more)
-        moreIcon?.setOnClickListener { v ->
-            val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
-            popup.menu.add("Play All")
-            popup.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.title) {
-                    "Play All" -> {
-                        val songIds = library.songs?.mapNotNull { it?.id } ?: emptyList()
-                        if (songIds.isNotEmpty()) {
-                            MusicPlayerManager.cancelAutoplay()
-                            MusicPlayerManager.trackQueue = ArrayList(songIds)
-                            MusicPlayerManager.track_position = 0
-                            MusicPlayerManager.MUSIC_ID = songIds[0]
-                            val intent = Intent(v.context, com.harsh.shah.saavnmp3.activities.MusicOverviewActivity::class.java)
-                                .putExtra("id", songIds[0])
-                            v.context.startActivity(intent)
-                        } else {
-                            Toast.makeText(v.context, "No songs in this library", Toast.LENGTH_SHORT).show()
-                        }
-                        true
-                    }
-                    else -> false
-                }
-            }
-            popup.show()
-        }
-
-        holder.itemView.setOnClickListener(View.OnClickListener { v: View? ->
+        val openPlaylist: (android.content.Context) -> Unit = { ctx ->
             val albumItem = AlbumItem(
                 library.name,
                 library.description,
@@ -98,22 +70,161 @@ class SavedLibrariesAdapter(
                 library.id
             )
             if (library.isCreatedByUser) {
-                v!!.context.startActivity(
-                    Intent(v.context, ListActivity::class.java)
+                ctx.startActivity(
+                    Intent(ctx, ListActivity::class.java)
                         .putExtra("id", library.id)
                         .putExtra("data", Gson().toJson(albumItem))
                         .putExtra("type", "playlist")
                         .putExtra("createdByUser", true)
                 )
-                return@OnClickListener
+            } else {
+                ctx.startActivity(
+                    Intent(ctx, ListActivity::class.java)
+                        .putExtra("data", Gson().toJson(albumItem))
+                        .putExtra("type", if (library.isAlbum) "album" else "playlist")
+                        .putExtra("id", library.id)
+                )
             }
-            v!!.context.startActivity(
-                Intent(v.context, ListActivity::class.java)
-                    .putExtra("data", Gson().toJson(albumItem))
-                    .putExtra("type", if (library.isAlbum) "album" else "playlist")
-                    .putExtra("id", library.id)
+        }
+
+        val showActions: (android.content.Context) -> Unit = { ctx ->
+            val songIds = library.songs?.mapNotNull { it?.id } ?: emptyList()
+            val actions = mutableListOf(
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Play All",
+                    R.drawable.play_arrow_24px
+                ) {
+                    if (songIds.isNotEmpty()) {
+                        MusicPlayerManager.cancelAutoplay()
+                        MusicPlayerManager.trackQueue = ArrayList(songIds)
+                        MusicPlayerManager.track_position = 0
+                        MusicPlayerManager.MUSIC_ID = songIds[0]
+                        ctx.startActivity(
+                            Intent(ctx, com.harsh.shah.saavnmp3.activities.MusicOverviewActivity::class.java)
+                                .putExtra("id", songIds[0])
+                        )
+                    } else {
+                        Toast.makeText(ctx, "No songs in this playlist", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Shuffle",
+                    R.drawable.shuffle_24px
+                ) {
+                    if (songIds.isNotEmpty()) {
+                        val shuffled = songIds.shuffled()
+                        MusicPlayerManager.cancelAutoplay()
+                        MusicPlayerManager.trackQueue = ArrayList(shuffled)
+                        MusicPlayerManager.track_position = 0
+                        MusicPlayerManager.MUSIC_ID = shuffled[0]
+                        ctx.startActivity(
+                            Intent(ctx, com.harsh.shah.saavnmp3.activities.MusicOverviewActivity::class.java)
+                                .putExtra("id", shuffled[0])
+                        )
+                    } else {
+                        Toast.makeText(ctx, "No songs in this playlist", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Play Next",
+                    R.drawable.ic_queue_music
+                ) {
+                    if (songIds.isNotEmpty()) {
+                        val q = MusicPlayerManager.trackQueue ?: ArrayList<String?>().also { MusicPlayerManager.trackQueue = it }
+                        val insertAt = if (q.isEmpty()) 0 else (MusicPlayerManager.track_position + 1).coerceIn(0, q.size)
+                        q.addAll(insertAt, songIds)
+                        Toast.makeText(ctx, "Playing ${songIds.size} tracks next", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(ctx, "No songs in this playlist", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Add to Queue",
+                    R.drawable.ic_queue_music
+                ) {
+                    if (songIds.isNotEmpty()) {
+                        val q = MusicPlayerManager.trackQueue ?: ArrayList<String?>().also { MusicPlayerManager.trackQueue = it }
+                        q.addAll(songIds)
+                        Toast.makeText(ctx, "Added ${songIds.size} tracks to queue", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(ctx, "No songs in this playlist", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "View Playlist",
+                    R.drawable.baseline_library_music_24
+                ) {
+                    openPlaylist(ctx)
+                },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Share",
+                    R.drawable.share_24px
+                ) {
+                    val shareText = buildString {
+                        append(library.name ?: "Playlist")
+                        if (!library.description.isNullOrBlank()) append("\n${library.description}")
+                        val tracks = library.songs?.mapNotNull { it?.title }?.take(10).orEmpty()
+                        if (tracks.isNotEmpty()) {
+                            append("\n\nTracks:\n")
+                            tracks.forEachIndexed { idx, t -> append("${idx + 1}. $t\n") }
+                        }
+                    }
+                    ctx.startActivity(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            },
+                            "Share Playlist"
+                        )
+                    )
+                }
             )
-        })
+            val isLiked = com.harsh.shah.saavnmp3.utils.SharedPreferenceManager.isLikedSongsLibrary(library)
+            if (!isLiked) {
+                actions.add(
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Remove Playlist",
+                        R.drawable.ic_delete_24,
+                        isDestructive = true
+                    ) {
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                            .setTitle("Remove Playlist")
+                            .setMessage("Remove \"${library.name ?: "Playlist"}\" from your library?")
+                            .setPositiveButton("Remove") { _, _ ->
+                                val spm = com.harsh.shah.saavnmp3.utils.SharedPreferenceManager.getInstance(ctx)
+                                val savedData = spm.savedLibrariesData
+                                savedData?.lists?.removeAll { it?.id == library.id }
+                                spm.savedLibrariesData = savedData
+                                val adapterPos = holder.bindingAdapterPosition
+                                if (adapterPos in data.indices) {
+                                    data.removeAt(adapterPos)
+                                    notifyItemRemoved(adapterPos)
+                                }
+                                Toast.makeText(ctx, "Removed \"${library.name}\"", Toast.LENGTH_SHORT).show()
+                            }
+                            .setNegativeButton("Cancel", null)
+                            .show()
+                    }
+                )
+            }
+            com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.show(
+                context = ctx,
+                title = library.name ?: "Playlist",
+                subtitle = library.description,
+                items = actions
+            )
+        }
+
+        // 3-dots more menu sheet
+        val moreIcon = holder.itemView.findViewById<ImageView>(R.id.more)
+        moreIcon?.setOnClickListener { v -> showActions(v.context) }
+        holder.itemView.setOnLongClickListener { v ->
+            showActions(v.context)
+            true
+        }
+
+        holder.itemView.setOnClickListener { v -> openPlaylist(v.context) }
     }
 
     override fun getItemCount(): Int {

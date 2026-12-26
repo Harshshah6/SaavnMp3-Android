@@ -22,8 +22,8 @@
 
         <!-- Circular Avatar with subtle tonal ring -->
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="@dimen/_86sdp"
-            android:layout_height="@dimen/_86sdp"
+            android:layout_width="@dimen/_74sdp"
+            android:layout_height="@dimen/_74sdp"
             app:cardCornerRadius="999dp"
             app:strokeWidth="1.5dp"
             app:strokeColor="?attr/colorOutlineVariant"
@@ -43,18 +43,16 @@
         <!-- Artist Name -->
         <TextView
             android:id="@+id/artist_name"
-            android:layout_width="@dimen/_86sdp"
+            android:layout_width="@dimen/_74sdp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_6sdp"
-            android:ellipsize="marquee"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:ellipsize="end"
             android:fontFamily="@font/avenir_next_bold"
             android:gravity="center"
-            android:marqueeRepeatLimit="marquee_forever"
-            android:scrollHorizontally="true"
             android:singleLine="true"
             android:text="@string/app_name"
             android:textColor="@color/textMain"
-            android:textSize="@dimen/_11ssp" />
+            android:textSize="@dimen/_10ssp" />
 
         <TextView
             android:layout_width="wrap_content"

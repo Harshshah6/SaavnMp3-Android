@@ -3,9 +3,10 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-
     <path
-        android:fillColor="@color/textSec"
-        android:pathData="M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z" />
-
+        android:fillColor="@color/textMain"
+        android:pathData="M6.75,4.75A1.5,1.5 0,0 1,8.25 3.25H9.25A1.5,1.5 0,0 1,10.75 4.75V19.25A1.5,1.5 0,0 1,9.25 20.75H8.25A1.5,1.5 0,0 1,6.75 19.25V4.75Z" />
+    <path
+        android:fillColor="@color/textMain"
+        android:pathData="M13.25,4.75A1.5,1.5 0,0 1,14.75 3.25H15.75A1.5,1.5 0,0 1,17.25 4.75V19.25A1.5,1.5 0,0 1,15.75 20.75H14.75A1.5,1.5 0,0 1,13.25 19.25V4.75Z" />
 </vector>

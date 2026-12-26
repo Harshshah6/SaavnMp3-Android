@@ -68,26 +68,34 @@ class ActivityListSongsItemAdapter(
             }
         }
 
+        com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper.bindPlayingIndicator(
+            titleView = holder.titleView,
+            scrimView = holder.playingScrim,
+            indicatorView = holder.playingIndicator,
+            songId = song.id
+        )
+
         holder.moreIcon?.setOnClickListener { v ->
-            val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
-            popup.menu.add("Play Next")
-            popup.menu.add("Add to Queue")
-            popup.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.title) {
-                    "Play Next" -> {
-                        MusicPlayerManager.playNext(song.id)
-                        Toast.makeText(v.context, "Song will play next", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    "Add to Queue" -> {
-                        MusicPlayerManager.addToQueue(song.id)
-                        Toast.makeText(v.context, "Song added to queue", Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                    else -> false
-                }
+            val adapterPos = holder.bindingAdapterPosition
+            val clickedSong = data.getOrNull(adapterPos) ?: return@setOnClickListener
+            val images = clickedSong.image
+            val songImage = if (!images.isNullOrEmpty()) {
+                images[images.size - 1]?.url.orEmpty()
+            } else {
+                fallbackCoverUrl.orEmpty()
             }
-            popup.show()
+            val artistNames = clickedSong.artists?.primary
+                ?.mapNotNull { it?.name()?.takeIf { n -> n.isNotBlank() } }
+                ?.joinToString(", ")
+                ?.takeIf { it.isNotBlank() }
+                ?: clickedSong.label.orEmpty()
+            com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper.show(
+                context = v.context,
+                songId = clickedSong.id,
+                title = clickedSong.name(),
+                subtitle = artistNames,
+                imageUrl = songImage
+            )
         }
 
         holder.itemView.setOnClickListener { view: View? ->
@@ -129,5 +137,8 @@ class ActivityListSongsItemAdapter(
         val artistView: TextView? = itemView.findViewById(R.id.artist)
         val coverView: ImageView? = itemView.findViewById(R.id.coverImage)
         val moreIcon: ImageView? = itemView.findViewById(R.id.more)
+        val playingScrim: View? = itemView.findViewById(R.id.playing_scrim)
+        val playingIndicator: com.harsh.shah.saavnmp3.utils.customview.PlayingIndicatorView? =
+            itemView.findViewById(R.id.playing_indicator)
     }
 }

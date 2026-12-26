@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
-    android:fitsSystemWindows="true"
     tools:context=".activities.DownloadManagerActivity">
 
     <!-- Material 3 Toolbar -->
@@ -52,6 +51,7 @@
             android:layout_height="wrap_content"
             android:text="Play All"
             android:textSize="@dimen/_11ssp"
+            app:cornerRadius="999dp"
             app:icon="@drawable/play_arrow_24px"
             app:iconSize="@dimen/_14sdp" />
 

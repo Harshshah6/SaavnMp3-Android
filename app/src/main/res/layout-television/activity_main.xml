@@ -302,37 +302,6 @@
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
-
-                <!-- Pinned Quick Picks / Speed Dial Section -->
-                <LinearLayout
-                    android:id="@+id/quick_picks_section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/tv_section_spacing"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/tv_row_spacing"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:includeFontPadding="false"
-                        android:text="Quick Picks"
-                        android:textColor="@color/textMain"
-                        android:textSize="@dimen/tv_section_title_size" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/quick_picks_recycler_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false"
-                        android:overScrollMode="never" />
-
-                </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/trending_section"
                     android:layout_width="match_parent"
@@ -340,7 +309,7 @@
                     android:layout_marginTop="@dimen/tv_section_spacing"
                     android:orientation="vertical"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/quick_picks_section">
+                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -639,6 +608,27 @@
         </androidx.core.widget.NestedScrollView>
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <FrameLayout
+        android:id="@+id/tab_fragment_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/home_continue_hero"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+        <ImageView android:id="@+id/home_hero_image" android:layout_width="0dp" android:layout_height="0dp" />
+        <TextView android:id="@+id/home_hero_title" android:layout_width="0dp" android:layout_height="0dp" />
+        <View android:id="@+id/home_hero_play_btn" android:layout_width="0dp" android:layout_height="0dp" />
+        <View android:id="@+id/home_hero_stats_btn" android:layout_width="0dp" android:layout_height="0dp" />
+    </LinearLayout>
 
     <include
         android:id="@+id/mini_player"

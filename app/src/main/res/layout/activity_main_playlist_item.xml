@@ -28,10 +28,10 @@
             <!-- Playlist Cover Thumbnail -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardView"
-                android:layout_width="@dimen/_42sdp"
-                android:layout_height="@dimen/_42sdp"
+                android:layout_width="@dimen/_36sdp"
+                android:layout_height="@dimen/_36sdp"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="10dp"
                 app:cardElevation="1dp"
                 app:strokeWidth="0dp">
 
@@ -49,15 +49,16 @@
                 android:id="@+id/title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_8sdp"
+                android:layout_marginStart="@dimen/_7sdp"
                 android:layout_marginEnd="@dimen/_4sdp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="@font/avenir_next_bold"
+                android:lineSpacingMultiplier="1.05"
                 android:maxLines="2"
                 android:text="@string/app_name"
                 android:textColor="@color/textMain"
-                android:textSize="@dimen/_11ssp" />
+                android:textSize="@dimen/_10ssp" />
 
         </LinearLayout>
 

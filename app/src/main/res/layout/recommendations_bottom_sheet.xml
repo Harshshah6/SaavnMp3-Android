@@ -45,14 +45,6 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:layout_width="@dimen/_16sdp"
-                    android:layout_height="@dimen/_16sdp"
-                    android:layout_marginEnd="@dimen/_6sdp"
-                    android:src="@drawable/ic_recommendation"
-                    app:tint="?attr/colorPrimary"
-                    android:contentDescription="Recommendations" />
-
                 <TextView
                     android:id="@+id/rec_title"
                     android:layout_width="wrap_content"

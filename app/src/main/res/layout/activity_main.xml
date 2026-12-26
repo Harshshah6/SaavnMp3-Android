@@ -5,41 +5,53 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     android:background="?attr/colorSurface"
     tools:context=".activities.MainActivity">
 
-    <!-- Material 3 Top App Bar -->
-    <LinearLayout
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/_14sdp"
-        android:paddingVertical="@dimen/_10sdp"
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
+
+            <!-- Collapsing Top App Bar -->
+            <LinearLayout
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/_14sdp"
+                android:paddingVertical="@dimen/_10sdp"
+                app:layout_scrollFlags="scroll|enterAlways|snap">
 
         <!-- App Logo Badge -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="@dimen/_34sdp"
             android:layout_height="@dimen/_34sdp"
+            app:cardBackgroundColor="@color/surfaceContainer"
             app:cardCornerRadius="@dimen/_10sdp"
-            app:strokeWidth="0dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/surfaceContainer">
+            app:strokeWidth="0dp">
 
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:contentDescription="@string/app_name"
                 android:scaleType="centerCrop"
-                android:src="@drawable/icon"
-                android:contentDescription="@string/app_name" />
+                android:src="@drawable/icon" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- App Branding & Time Greeting -->
+        <!-- Greeting & Brand Subtitle -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -68,6 +80,31 @@
                 android:textSize="@dimen/_10ssp" />
 
         </LinearLayout>
+
+        <!-- Circular Listening Stats & Wrapped Shortcut -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/home_hero_stats_btn"
+            android:layout_width="@dimen/_32sdp"
+            android:layout_height="@dimen/_32sdp"
+            android:clickable="true"
+            android:contentDescription="Stats and Wrapped"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            app:cardBackgroundColor="@color/surfaceContainer"
+            app:cardCornerRadius="999dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Stats and Wrapped"
+                android:padding="@dimen/_7sdp"
+                android:src="@drawable/bolt_24px"
+                app:tint="@color/textMain"
+                tools:ignore="UseAppTint" />
+
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Now Playing Button (quick access to full player, easy to reach
              next to Search instead of the bottom mini-player bar) -->
@@ -148,231 +185,47 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-    </LinearLayout>
+            </LinearLayout>
 
-    <com.google.android.material.divider.MaterialDivider
-        android:id="@+id/__divider"
-        android:layout_width="match_parent"
-        android:layout_height="0.6dp"
-        app:dividerColor="@color/dividerBackground"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+            <com.google.android.material.divider.MaterialDivider
+                android:id="@+id/__divider"
+                android:layout_width="match_parent"
+                android:layout_height="0.6dp"
+                android:alpha="0.12"
+                app:dividerColor="@color/dividerBackground" />
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/refreshLayout"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        app:layout_constraintBottom_toTopOf="@+id/mini_player"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/__divider">
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/refreshLayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <androidx.core.widget.NestedScrollView
             android:id="@+id/nestedScrollView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
             android:fillViewport="true"
             android:overScrollMode="never"
+            android:paddingBottom="168dp"
             android:scrollbars="none">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:paddingBottom="@dimen/_24sdp">
-
-                <!-- Language Filter Chips -->
-                <HorizontalScrollView
-                    android:id="@+id/language_scroll_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:scrollbars="none"
-                    android:overScrollMode="never"
-                    android:paddingTop="@dimen/_6sdp"
-                    android:paddingBottom="@dimen/_4sdp"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent">
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/language_chip_group"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="@dimen/_10sdp"
-                        app:checkedChip="@id/chip_lang_all"
-                        app:singleSelection="true"
-                        app:singleLine="true"
-                        app:selectionRequired="true">
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_all"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="All"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_hindi"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Hindi"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_english"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="English"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_punjabi"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Punjabi"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_tamil"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Tamil"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_telugu"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Telugu"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_malayalam"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Malayalam"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_kannada"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Kannada"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_bhojpuri"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Bhojpuri"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_gujarati"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Gujarati"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_marathi"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Marathi"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_lang_bengali"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Bengali"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:checkable="true" />
-
-                    </com.google.android.material.chip.ChipGroup>
-                </HorizontalScrollView>
+                android:paddingBottom="16dp">
 
                 <!-- Trending Today Section -->
-                <!-- Pinned Quick Picks / Speed Dial Section -->
-                <LinearLayout
-                    android:id="@+id/quick_picks_section"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/language_scroll_view">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/_6sdp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_12sdp">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/avenir_next_bold"
-                            android:includeFontPadding="false"
-                            android:text="Quick Picks"
-                            android:textColor="@color/textMain"
-                            android:textSize="@dimen/_16ssp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/avenir_next_regular"
-                            android:text="Pinned"
-                            android:textColor="@color/textSec"
-                            android:textSize="@dimen/_10ssp" />
-                    </LinearLayout>
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/quick_picks_recycler_view"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false"
-                        android:overScrollMode="never"
-                        android:paddingHorizontal="@dimen/_8sdp" />
-
-                </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/trending_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_marginTop="@dimen/_12sdp"
                     android:orientation="vertical"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/quick_picks_section">
+                    app:layout_constraintTop_toTopOf="parent">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -390,14 +243,7 @@
                             android:includeFontPadding="false"
                             android:text="Trending Today"
                             android:textColor="@color/textMain"
-                            android:textSize="@dimen/_16ssp" />
-
-                        <ImageView
-                            android:layout_width="@dimen/_18sdp"
-                            android:layout_height="@dimen/_18sdp"
-                            android:contentDescription="Trending"
-                            android:src="@drawable/bolt_24px"
-                            app:tint="?attr/colorPrimary" />
+                            android:textSize="@dimen/_15ssp" />
 
                     </LinearLayout>
 
@@ -432,6 +278,16 @@
                         android:paddingHorizontal="@dimen/_12sdp"
                         android:layout_marginBottom="@dimen/_8sdp">
 
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="2dp"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:letterSpacing="0.1"
+                            android:text="FOR YOU"
+                            android:textColor="@color/textSec"
+                            android:textSize="@dimen/_9ssp" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -447,14 +303,7 @@
                                 android:includeFontPadding="false"
                                 android:text="Recommended For You"
                                 android:textColor="@color/textMain"
-                                android:textSize="@dimen/_16ssp" />
-
-                            <ImageView
-                                android:layout_width="@dimen/_18sdp"
-                                android:layout_height="@dimen/_18sdp"
-                                android:src="@drawable/ic_recommendation"
-                                app:tint="?attr/colorPrimary"
-                                android:contentDescription="Recommendations" />
+                                android:textSize="@dimen/_15ssp" />
 
                         </LinearLayout>
 
@@ -689,13 +538,6 @@
                             android:textColor="@color/textMain"
                             android:textSize="@dimen/_16ssp" />
 
-                        <ImageView
-                            android:layout_width="@dimen/_18sdp"
-                            android:layout_height="@dimen/_18sdp"
-                            android:contentDescription="Charts"
-                            android:src="@drawable/ic_history"
-                            app:tint="?attr/colorPrimary" />
-
                     </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
@@ -717,6 +559,18 @@
         </androidx.core.widget.NestedScrollView>
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/tab_fragment_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- Floating Mini Player -->
     <include

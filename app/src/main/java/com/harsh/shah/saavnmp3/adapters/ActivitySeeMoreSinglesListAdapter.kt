@@ -11,6 +11,7 @@ import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.gson.Gson
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.activities.ListActivity
+import com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper
 import com.harsh.shah.saavnmp3.model.AlbumItem
 import com.harsh.shah.saavnmp3.records.AlbumsSearch
 import com.bumptech.glide.Glide
@@ -51,7 +52,12 @@ class ActivitySeeMoreSinglesListAdapter :
         val coverTitle = holder.itemView.findViewById<TextView>(R.id.coverTitle)
         val coverPlayed = holder.itemView.findViewById<TextView>(R.id.coverPlayed)
         val positionTextView = holder.itemView.findViewById<TextView>(R.id.position)
-        holder.itemView.findViewById<ImageView?>(R.id.more)
+        val moreIcon = holder.itemView.findViewById<ImageView?>(R.id.more)
+        moreIcon?.setOnClickListener { v ->
+            val adapterPos = holder.bindingAdapterPosition
+            val item = data?.getOrNull(adapterPos) ?: return@setOnClickListener
+            ActivityArtistProfileTopAlbumsAdapter.showAlbumActionsSheet(v.context, item)
+        }
 
         positionTextView.text = (position + 1).toString()
         coverTitle.text = data!![position]!!.name()

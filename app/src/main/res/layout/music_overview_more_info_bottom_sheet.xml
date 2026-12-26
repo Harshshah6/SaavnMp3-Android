@@ -129,28 +129,12 @@
             android:src="@drawable/round_add_24"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/pin_quick_pick"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Pin to Quick Picks"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/bolt_24px"/>
-
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
             android:id="@+id/download"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:title="Download song"
             app:iconTint="@color/textMain"
             android:src="@drawable/baseline_download_for_offline_24"/>
-
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/recommendations"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Similar songs &amp; recommendations"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/ic_recommendation"/>
 
         <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
             android:id="@+id/sleep_timer"
@@ -175,14 +159,6 @@
             app:title="Equalizer"
             app:iconTint="@color/textMain"
             android:src="@drawable/ic_equalizer"/>
-
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/lyrics_tools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Lyrics options &amp; share"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/baseline_lyrics_24"/>
 
         <TextView
             android:layout_width="wrap_content"

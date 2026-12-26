@@ -29,6 +29,11 @@ class ListeningStatsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityListeningStatsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableTransparentSystemBars(this)
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applySystemBarPadding(
+            topView = binding.toolbar,
+            bottomView = (binding.statsTopSongsContainer.parent as? View)
+        )
 
         binding.backBtn.setOnClickListener { finish() }
 
@@ -65,8 +70,11 @@ class ListeningStatsActivity : AppCompatActivity() {
         latestSummary = summary
 
         binding.statsTotalTimeText.text = ListeningStatsManager.formatDurationHuman(summary.totalListeningMs)
+        val playsWord = if (summary.totalPlayCount == 1) "play" else "plays"
+        val songsWord = if (summary.uniqueSongs == 1) "song" else "songs"
+        val artistsWord = if (summary.uniqueArtists == 1) "artist" else "artists"
         binding.statsCountsText.text =
-            "${summary.totalPlayCount} plays · ${summary.uniqueSongs} songs · ${summary.uniqueArtists} artists"
+            "${summary.totalPlayCount} $playsWord · ${summary.uniqueSongs} $songsWord · ${summary.uniqueArtists} $artistsWord"
         binding.statsTopArtistText.text = summary.topArtists.firstOrNull()?.name ?: "—"
         binding.statsPeakTimeText.text = summary.peakTimeOfDay
 
@@ -75,7 +83,8 @@ class ListeningStatsActivity : AppCompatActivity() {
         } else {
             binding.statsArtistsListText.text = summary.topArtists
                 .mapIndexed { idx, a ->
-                    "${idx + 1}. ${a.name} — ${a.playCount} plays (${ListeningStatsManager.formatDurationHuman(a.totalMs)})"
+                    val artistPlayLabel = if (a.playCount == 1) "play" else "plays"
+                    "${idx + 1}. ${a.name} — ${a.playCount} $artistPlayLabel (${ListeningStatsManager.formatDurationHuman(a.totalMs)})"
                 }
                 .joinToString("\n")
         }
@@ -118,10 +127,21 @@ class ListeningStatsActivity : AppCompatActivity() {
                 textSize = 13f
             }
 
-            val cover = ImageView(this).apply {
+            val coverCard = MaterialCardView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(artPx, artPx)
+                radius = 10f * density
+                cardElevation = 0f
+                strokeWidth = 0
+                setCardBackgroundColor(resources.getColor(R.color.surfaceContainerHigh, theme))
+            }
+            val cover = ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT
+                )
                 scaleType = ImageView.ScaleType.CENTER_CROP
             }
+            coverCard.addView(cover)
             Glide.with(this)
                 .load(song.imageUrl.ifBlank { null })
                 .placeholder(R.drawable.baseline_album_24)
@@ -140,8 +160,9 @@ class ListeningStatsActivity : AppCompatActivity() {
                 setTextColor(resources.getColor(R.color.textMain, theme))
                 textSize = 14f
             }
+            val songPlayLabel = if (song.playCount == 1) "play" else "plays"
             val subTv = TextView(this).apply {
-                text = "${song.artistName} · ${song.playCount} plays (${ListeningStatsManager.formatDurationHuman(song.totalMs)})"
+                text = "${song.artistName} · ${song.playCount} $songPlayLabel (${ListeningStatsManager.formatDurationHuman(song.totalMs)})"
                 maxLines = 1
                 setTextColor(resources.getColor(R.color.textSec, theme))
                 textSize = 11f
@@ -150,7 +171,7 @@ class ListeningStatsActivity : AppCompatActivity() {
             meta.addView(subTv)
 
             row.addView(rankTv)
-            row.addView(cover)
+            row.addView(coverCard)
             row.addView(meta)
             card.addView(row)
 

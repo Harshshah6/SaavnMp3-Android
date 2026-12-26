@@ -27,7 +27,6 @@ import com.harsh.shah.saavnmp3.adapters.ActivityMainArtistsItemAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainChartAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainPlaylistAdapter
 import com.harsh.shah.saavnmp3.adapters.ActivityMainPopularSongs
-import com.harsh.shah.saavnmp3.adapters.QuickPicksAdapter
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
 import com.harsh.shah.saavnmp3.databinding.ActivityMainBinding
 import com.harsh.shah.saavnmp3.model.AlbumItem
@@ -45,7 +44,6 @@ import com.harsh.shah.saavnmp3.records.TrendingSongsResponse
 import com.harsh.shah.saavnmp3.utils.AutoBackupManager
 import com.harsh.shah.saavnmp3.utils.MiniPlayerHelper
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
-import com.harsh.shah.saavnmp3.utils.QuickPicksManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.StoragePermissionHelper
 import com.harsh.shah.saavnmp3.utils.ThemeManager
@@ -85,6 +83,7 @@ class MainActivity : AppCompatActivity() {
 
     private var currentThemeConfig: String? = null
     private var lastServerConfigRevision: Int? = null
+    private var currentTab = BottomNavHelper.Tab.HOME
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applyTheme(this)
@@ -92,6 +91,11 @@ class MainActivity : AppCompatActivity() {
         currentThemeConfig = ThemeManager.getThemeConfig(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableForTabScreen(
+            this,
+            findViewById(R.id.toolbar),
+            findViewById(R.id.bottom_nav)
+        )
         MiniPlayerHelper.initMiniPlayer(this)
 
         baseApplicationClass = applicationContext as BaseApplicationClass?
@@ -103,13 +107,34 @@ class MainActivity : AppCompatActivity() {
             // TV UX: use a top navigation row of standard focusable views instead of phone bottom nav.
             setupTvNavigation()
         }
-        BottomNavHelper.setup(this, BottomNavHelper.Tab.HOME) {
-            (binding?.refreshLayout?.getChildAt(0) as? androidx.core.widget.NestedScrollView)
-                ?.smoothScrollTo(0, 0)
-        }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!isTv && currentTab != BottomNavHelper.Tab.HOME) {
+                    switchToTab(BottomNavHelper.Tab.HOME)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+        BottomNavHelper.setup(
+            activity = this,
+            activeTab = BottomNavHelper.Tab.HOME,
+            onTabSelected = if (!isTv) { tab ->
+                switchToTab(tab)
+                true
+            } else null,
+            onReselected = {
+                if (currentTab == BottomNavHelper.Tab.HOME) {
+                    (binding?.refreshLayout?.getChildAt(0) as? androidx.core.widget.NestedScrollView)
+                        ?.smoothScrollTo(0, 0)
+                }
+            }
+        )
         updateHomeGreeting()
-
-        setupLanguageFilterChips()
+        findViewById<View>(R.id.home_hero_stats_btn)?.setOnClickListener {
+            startActivity(Intent(this, ListeningStatsActivity::class.java))
+        }
 
 
 
@@ -219,7 +244,6 @@ class MainActivity : AppCompatActivity() {
         lastServerConfigRevision = ServerConfig.revision(this)
 
         showSavedLibrariesData()
-        showQuickPicksData()
         Thread { AutoBackupManager.runAutoBackupIfDue(applicationContext) }.start()
 
         if (isTv) {
@@ -268,70 +292,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupLanguageFilterChips() {
-        val prefManager = SharedPreferenceManager.getInstance(this)
-        val savedLang = prefManager.homeLanguageFilter
-
-        val chipId = when (savedLang.lowercase()) {
-            "hindi" -> R.id.chip_lang_hindi
-            "english" -> R.id.chip_lang_english
-            "punjabi" -> R.id.chip_lang_punjabi
-            "tamil" -> R.id.chip_lang_tamil
-            "telugu" -> R.id.chip_lang_telugu
-            "malayalam" -> R.id.chip_lang_malayalam
-            "kannada" -> R.id.chip_lang_kannada
-            "bhojpuri" -> R.id.chip_lang_bhojpuri
-            "gujarati" -> R.id.chip_lang_gujarati
-            "marathi" -> R.id.chip_lang_marathi
-            "bengali" -> R.id.chip_lang_bengali
-            else -> R.id.chip_lang_all
-        }
-        binding?.languageChipGroup?.check(chipId)
-
-        binding?.languageChipGroup?.setOnCheckedStateChangeListener { _, checkedIds ->
-            val selectedId = checkedIds.firstOrNull() ?: R.id.chip_lang_all
-            val selectedLang = when (selectedId) {
-                R.id.chip_lang_hindi -> "Hindi"
-                R.id.chip_lang_english -> "English"
-                R.id.chip_lang_punjabi -> "Punjabi"
-                R.id.chip_lang_tamil -> "Tamil"
-                R.id.chip_lang_telugu -> "Telugu"
-                R.id.chip_lang_malayalam -> "Malayalam"
-                R.id.chip_lang_kannada -> "Kannada"
-                R.id.chip_lang_bhojpuri -> "Bhojpuri"
-                R.id.chip_lang_gujarati -> "Gujarati"
-                R.id.chip_lang_marathi -> "Marathi"
-                R.id.chip_lang_bengali -> "Bengali"
-                else -> "All"
-            }
-            if (selectedLang != prefManager.homeLanguageFilter) {
-                prefManager.homeLanguageFilter = selectedLang
-                showShimmerData()
-                showData()
-            }
-        }
-    }
+    // Language selection moved to SearchFragment
 
     private fun requestStoragePermission() {
         if (!StoragePermissionHelper.hasAccess(this)) {
             requestStoragePermission!!.launch(StoragePermissionHelper.requiredPermissions())
         }
-    }
-
-    private fun showQuickPicksData() {
-        val items = QuickPicksManager.getAll(this).toMutableList()
-        if (items.isEmpty()) {
-            binding?.quickPicksSection?.visibility = View.GONE
-            binding?.quickPicksRecyclerView?.adapter = null
-            return
-        }
-        val widthDp = resources.configuration.screenWidthDp
-        val span = if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this) || widthDp >= 720) 3 else 2
-        binding?.quickPicksRecyclerView?.layoutManager = GridLayoutManager(this, span)
-        binding?.quickPicksRecyclerView?.adapter = QuickPicksAdapter(items) {
-            showQuickPicksData()
-        }
-        binding?.quickPicksSection?.visibility = View.VISIBLE
     }
 
     private fun showSavedLibrariesData() {
@@ -401,7 +367,6 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         NetworkChangeReceiver.registerReceiver(this, networkChangeReceiver)
         showSavedLibrariesData()
-        showQuickPicksData()
         showRecommendedData()
         MiniPlayerHelper.onActivityResume(this)
 
@@ -420,7 +385,7 @@ class MainActivity : AppCompatActivity() {
             currentThemeConfig = config
             recreate()
         }
-        BottomNavHelper.syncSelection(this, BottomNavHelper.Tab.HOME)
+        BottomNavHelper.syncSelection(this, currentTab)
         updateHomeGreeting()
     }
 
@@ -899,8 +864,57 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun switchToTab(tab: BottomNavHelper.Tab) {
+        currentTab = tab
+        BottomNavHelper.syncSelection(this, tab)
+        val container = findViewById<View>(R.id.tab_fragment_container) ?: return
+        val toolbar = findViewById<View>(R.id.toolbar)
+        val refresh = binding?.refreshLayout
+        if (tab == BottomNavHelper.Tab.HOME) {
+            container.visibility = View.GONE
+            toolbar?.visibility = View.VISIBLE
+            refresh?.visibility = View.VISIBLE
+            return
+        }
+        toolbar?.visibility = View.GONE
+        refresh?.visibility = View.GONE
+        container.visibility = View.VISIBLE
+
+        val tag = when (tab) {
+            BottomNavHelper.Tab.LIBRARY -> "tab_library"
+            BottomNavHelper.Tab.SEARCH -> "tab_search"
+            BottomNavHelper.Tab.SETTINGS -> "tab_settings"
+            BottomNavHelper.Tab.HOME -> return
+        }
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction()
+        for (existingTag in listOf("tab_library", "tab_search", "tab_settings")) {
+            val f = fm.findFragmentByTag(existingTag)
+            if (f != null && existingTag != tag) {
+                tx.hide(f)
+            }
+        }
+        var target = fm.findFragmentByTag(tag)
+        if (target == null) {
+            target = when (tab) {
+                BottomNavHelper.Tab.LIBRARY -> com.harsh.shah.saavnmp3.fragments.LibraryFragment()
+                BottomNavHelper.Tab.SEARCH -> com.harsh.shah.saavnmp3.fragments.SearchFragment()
+                BottomNavHelper.Tab.SETTINGS -> com.harsh.shah.saavnmp3.fragments.SettingsFragment()
+                BottomNavHelper.Tab.HOME -> return
+            }
+            tx.add(R.id.tab_fragment_container, target, tag)
+        } else {
+            tx.show(target)
+        }
+        tx.commitAllowingStateLoss()
+    }
+
     fun openSearch(view: View?) {
-        startActivity(Intent(this, SearchActivity::class.java))
+        if (!com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            switchToTab(BottomNavHelper.Tab.SEARCH)
+        } else {
+            startActivity(Intent(this, SearchActivity::class.java))
+        }
     }
 
     private val requestPermissionLauncher = registerForActivityResult(RequestPermission()) { _: Boolean? -> }

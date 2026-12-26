@@ -4,18 +4,25 @@
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/_40sdp"
+    android:minHeight="@dimen/_44sdp"
     android:background="@android:color/transparent"
     android:paddingHorizontal="@dimen/_14sdp"
-    android:paddingVertical="@dimen/_8sdp"
+    android:paddingVertical="@dimen/_7sdp"
     android:gravity="center_vertical"
     android:foreground="?attr/selectableItemBackground">
 
-    <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/icon"
-        android:layout_width="@dimen/_24sdp"
-        android:layout_height="@dimen/_24sdp"
-        android:src="@drawable/baseline_person_24" />
+    <FrameLayout
+        android:layout_width="@dimen/_32sdp"
+        android:layout_height="@dimen/_32sdp"
+        android:background="@drawable/bg_tonal_tile"
+        android:padding="@dimen/_6sdp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/baseline_person_24" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/text"
@@ -24,7 +31,7 @@
         android:layout_weight="1"
         android:textColor="@color/textMain"
         android:textSize="@dimen/_13ssp"
-        android:fontFamily="@font/avenir_next_regular"
+        android:fontFamily="@font/avenir_next_bold"
         android:text="@string/app_name"
         android:layout_marginStart="@dimen/_12sdp"/>
 

@@ -46,6 +46,7 @@
         <item name="android:roundIcon" tools:ignore="NewApi">@mipmap/ic_launcher_round</item>
 
         <!-- Material 3 Shape Tokens -->
+        <item name="materialAlertDialogTheme">@style/Melotune.AlertDialog</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Melotune.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Melotune.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Melotune.Large</item>

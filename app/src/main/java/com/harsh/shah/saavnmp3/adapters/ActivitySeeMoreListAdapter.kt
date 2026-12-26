@@ -11,6 +11,7 @@ import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.activities.MusicOverviewActivity
 import com.harsh.shah.saavnmp3.records.SongResponse.Song
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
+import com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper
 import com.bumptech.glide.Glide
 import androidx.core.net.toUri
 
@@ -48,7 +49,20 @@ class ActivitySeeMoreListAdapter : RecyclerView.Adapter<ActivitySeeMoreListAdapt
         val coverTitle = holder.itemView.findViewById<TextView>(R.id.coverTitle)
         val coverPlayed = holder.itemView.findViewById<TextView>(R.id.coverPlayed)
         val positionTextView = holder.itemView.findViewById<TextView>(R.id.position)
-        holder.itemView.findViewById<ImageView?>(R.id.more)
+        val moreIcon = holder.itemView.findViewById<ImageView?>(R.id.more)
+        moreIcon?.setOnClickListener { v ->
+            val adapterPos = holder.bindingAdapterPosition
+            val song = data?.getOrNull(adapterPos) ?: return@setOnClickListener
+            val songImages = song.image
+            val imgUrl = if (songImages.isNullOrEmpty()) "" else songImages[songImages.size - 1]?.url ?: ""
+            SongActionsSheetHelper.show(
+                context = v.context,
+                songId = song.id,
+                title = song.name(),
+                subtitle = String.format("%s | %s", song.year, song.label),
+                imageUrl = imgUrl
+            )
+        }
 
         positionTextView.text = (position + 1).toString()
         coverTitle.text = data!![position]!!.name()

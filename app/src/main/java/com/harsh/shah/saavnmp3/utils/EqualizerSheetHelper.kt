@@ -79,6 +79,7 @@ object EqualizerSheetHelper {
             } else {
                 "Bypassed (Flat) · Audio untouched"
             }
+            sheetBinding.eqCurveView.setBandGainsDb(gains, dspOn)
         }
 
         fun refreshSlidersFromState() {
@@ -95,6 +96,7 @@ object EqualizerSheetHelper {
                 bandSeekBars.getOrNull(i)?.progress = dbToProgress(g)
                 bandValueLabels.getOrNull(i)?.text = formatDb(g)
             }
+            sheetBinding.eqCurveView.setBandGainsDb(gains, dspOn)
             updatingUi = false
         }
 
@@ -166,6 +168,11 @@ object EqualizerSheetHelper {
                 text = preset.name
                 isCheckable = true
                 isFocusable = true
+                chipStrokeWidth = 0f
+                shapeAppearanceModel = shapeAppearanceModel.toBuilder()
+                    .setAllCornerSizes(999f)
+                    .build()
+                setChipBackgroundColorResource(R.color.surfaceContainerHigh)
                 tag = preset.id
                 if (preset.id == MusicPlayerManager.eqPresetIndex) {
                     isChecked = true

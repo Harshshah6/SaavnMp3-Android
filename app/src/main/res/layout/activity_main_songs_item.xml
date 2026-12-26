@@ -9,75 +9,61 @@
     android:foreground="?attr/selectableItemBackground"
     android:layout_width="wrap_content">
 
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/_4sdp"
+        android:layout_marginHorizontal="@dimen/_5sdp"
         android:layout_marginVertical="@dimen/_4sdp"
-        app:cardBackgroundColor="@color/surfaceContainerLow"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:gravity="start"
+        android:orientation="vertical"
+        android:padding="@dimen/_2sdp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <!-- Borderless Album Cover Squircle -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardView"
+            android:layout_width="@dimen/_94sdp"
+            android:layout_height="@dimen/_94sdp"
+            app:cardBackgroundColor="@color/surfaceContainerLow"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="2dp"
+            app:strokeWidth="0dp">
+
+            <ImageView
+                android:id="@+id/coverImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                tools:srcCompat="@drawable/ic_launcher_foreground" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Track Title -->
+        <TextView
+            android:id="@+id/albumTitle"
+            android:layout_width="@dimen/_94sdp"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="@dimen/_8sdp">
+            android:layout_marginTop="@dimen/_5sdp"
+            android:ellipsize="end"
+            android:fontFamily="@font/avenir_next_bold"
+            android:gravity="start"
+            android:maxLines="1"
+            android:text="Album Name"
+            android:textColor="@color/textMain"
+            android:textSize="@dimen/_11ssp" />
 
-            <!-- Album Cover Squircle -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardView"
-                android:layout_width="@dimen/_96sdp"
-                android:layout_height="@dimen/_96sdp"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="2dp"
-                app:strokeWidth="0dp">
+        <!-- Artist / Subtitle -->
+        <TextView
+            android:id="@+id/albumSubTitle"
+            android:layout_width="@dimen/_94sdp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/avenir_next_regular"
+            android:gravity="start"
+            android:maxLines="1"
+            android:text="Album Description"
+            android:textColor="@color/textSec"
+            android:textSize="@dimen/_10ssp" />
 
-                <ImageView
-                    android:id="@+id/coverImage"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    tools:srcCompat="@drawable/ic_launcher_foreground" />
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Track Title -->
-            <TextView
-                android:id="@+id/albumTitle"
-                android:layout_width="@dimen/_96sdp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_6sdp"
-                android:ellipsize="marquee"
-                android:fontFamily="@font/avenir_next_bold"
-                android:gravity="center"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:scrollHorizontally="true"
-                android:singleLine="true"
-                android:text="Album Name"
-                android:textColor="@color/textMain"
-                android:textSize="@dimen/_12ssp" />
-
-            <!-- Artist / Subtitle -->
-            <TextView
-                android:id="@+id/albumSubTitle"
-                android:layout_width="@dimen/_96sdp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="marquee"
-                android:fontFamily="@font/avenir_next_regular"
-                android:gravity="center"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:scrollHorizontally="true"
-                android:singleLine="true"
-                android:text="Album Description"
-                android:textColor="@color/textSec"
-                android:textSize="@dimen/_10ssp" />
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 </FrameLayout>

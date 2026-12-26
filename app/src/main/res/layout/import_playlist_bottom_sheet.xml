@@ -52,12 +52,69 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_2sdp"
-                android:layout_marginBottom="@dimen/_10sdp"
+                android:layout_marginBottom="@dimen/_8sdp"
                 android:fontFamily="@font/avenir_next_regular"
                 android:gravity="center"
-                android:text="Paste a public link from Spotify, Apple Music, YouTube Music, or Amazon Music — or paste songs / pick a CSV, M3U, TXT, or backup file."
+                android:text="Paste a public link, song list, or pick a CSV / M3U / TXT / backup file."
                 android:textColor="@color/textSec"
                 android:textSize="@dimen/_10ssp" />
+
+            <!-- Provider Pills Strip -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_12sdp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="Spotify"
+                    android:textColor="@color/textMain"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="YT Music"
+                    android:textColor="@color/textMain"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="Apple Music"
+                    android:textColor="@color/textMain"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_tonal_tile"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="Amazon"
+                    android:textColor="@color/textMain"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/source_input_layout"

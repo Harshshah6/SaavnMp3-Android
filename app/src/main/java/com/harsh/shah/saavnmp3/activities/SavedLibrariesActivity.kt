@@ -22,6 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.harsh.shah.saavnmp3.R
 import com.harsh.shah.saavnmp3.adapters.DownloadedCollectionAdapter
 import com.harsh.shah.saavnmp3.adapters.HorizontalSongsRowAdapter
+import com.harsh.shah.saavnmp3.adapters.LibraryBentoHeaderAdapter
 import com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter
 import com.harsh.shah.saavnmp3.adapters.SectionHeaderAdapter
 import com.harsh.shah.saavnmp3.databinding.ActivitySavedLibrariesBinding
@@ -107,6 +108,11 @@ class SavedLibrariesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySavedLibrariesBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableForTabScreen(
+            this,
+            findViewById(R.id.toolbar),
+            findViewById(R.id.bottom_nav)
+        )
         MiniPlayerHelper.initMiniPlayer(this)
         com.harsh.shah.saavnmp3.utils.BottomNavHelper.setup(
             this,
@@ -137,52 +143,38 @@ class SavedLibrariesActivity : AppCompatActivity() {
             openNewPlaylistSheet()
         }
 
-        binding?.importLibraryBtn?.setOnClickListener {
-            showImportPlaylistSheet()
-        }
-
-        binding?.downloadsBtn?.setOnClickListener {
-            startActivity(Intent(this, DownloadManagerActivity::class.java))
-        }
-
-        binding?.moreOptionsBtn?.setOnClickListener { anchor ->
-            val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
-            popup.menu.add("Listening Stats & Wrapped")
-            popup.menu.add("Downloads")
-            popup.menu.add("New Playlist")
-            popup.menu.add("Import from App / Link / CSV")
-            popup.menu.add("Restore Backup (JSON)")
-            popup.menu.add("Export Library Backup")
-            popup.setOnMenuItemClickListener { item ->
-                when (item.title) {
-                    "Listening Stats & Wrapped" -> {
-                        startActivity(Intent(this, ListeningStatsActivity::class.java))
-                        true
-                    }
-                    "Downloads" -> {
-                        startActivity(Intent(this, DownloadManagerActivity::class.java))
-                        true
-                    }
-                    "New Playlist" -> {
-                        openNewPlaylistSheet()
-                        true
-                    }
-                    "Import from App / Link / CSV" -> {
-                        showImportPlaylistSheet()
-                        true
-                    }
-                    "Restore Backup (JSON)" -> {
-                        importLauncher.launch(arrayOf("application/json", "*/*"))
-                        true
-                    }
-                    "Export Library Backup" -> {
-                        exportLauncher.launch("melotune_library.json")
-                        true
-                    }
-                    else -> false
-                }
-            }
-            popup.show()
+        binding?.moreOptionsBtn?.setOnClickListener {
+            com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.show(
+                context = this,
+                title = "Library Options",
+                subtitle = "Manage backups, stats, and imports",
+                items = listOf(
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "New Playlist",
+                        R.drawable.round_add_24
+                    ) { openNewPlaylistSheet() },
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Import from App / Link / CSV",
+                        R.drawable.ic_import
+                    ) { showImportPlaylistSheet() },
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Listening Stats & Wrapped",
+                        R.drawable.bolt_24px
+                    ) { startActivity(Intent(this, ListeningStatsActivity::class.java)) },
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Downloads",
+                        R.drawable.baseline_download_for_offline_24
+                    ) { startActivity(Intent(this, DownloadManagerActivity::class.java)) },
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Restore Backup (JSON)",
+                        R.drawable.ic_import
+                    ) { importLauncher.launch(arrayOf("application/json", "*/*")) },
+                    com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                        "Export Library Backup",
+                        R.drawable.ic_export
+                    ) { exportLauncher.launch("melotune_library.json") }
+                )
+            )
         }
 
         showData()
@@ -582,6 +574,42 @@ class SavedLibrariesActivity : AppCompatActivity() {
             val (likedPlaylists, nonLikedPlaylists) = libraryList
                 .filterNotNull()
                 .partition { SharedPreferenceManager.isLikedSongsLibrary(it) }
+
+            val likedLib = likedPlaylists.firstOrNull()
+            val likedSongsCount = likedLib?.songs?.size ?: 0
+            adapters.add(
+                LibraryBentoHeaderAdapter(
+                    likedCount = likedSongsCount,
+                    downloadedCollectionCount = downloadedCollections.size,
+                    onOpenLiked = {
+                        if (likedLib != null) {
+                            val data = com.harsh.shah.saavnmp3.model.AlbumItem(
+                                likedLib.name,
+                                likedLib.description,
+                                likedLib.image,
+                                likedLib.id
+                            )
+                            startActivity(
+                                Intent(this@SavedLibrariesActivity, ListActivity::class.java)
+                                    .putExtra("data", com.google.gson.Gson().toJson(data))
+                                    .putExtra("type", "playlist")
+                                    .putExtra("createdByUser", true)
+                            )
+                        } else {
+                            Toast.makeText(this@SavedLibrariesActivity, "Like songs to build your collection", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onOpenDownloads = {
+                        startActivity(Intent(this@SavedLibrariesActivity, DownloadManagerActivity::class.java))
+                    },
+                    onOpenStats = {
+                        startActivity(Intent(this@SavedLibrariesActivity, ListeningStatsActivity::class.java))
+                    },
+                    onImportMusic = {
+                        showImportPlaylistSheet()
+                    }
+                )
+            )
 
             if (nonLikedPlaylists.isNotEmpty() || downloadedCollections.isNotEmpty() || likedPlaylists.isNotEmpty()) {
                 adapters.add(SectionHeaderAdapter("Your Playlists"))

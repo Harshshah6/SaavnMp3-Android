@@ -5,28 +5,40 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     tools:context=".activities.SearchActivity"
     android:background="?attr/colorSurface">
 
-    <!-- Material 3 Search Bar Header Container -->
+    <!-- Material 3 Editorial Search Header -->
     <LinearLayout
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/_10sdp"
-        android:paddingVertical="@dimen/_8sdp"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/_12sdp"
+        android:paddingTop="@dimen/_8sdp"
+        android:paddingBottom="@dimen/_6sdp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_2sdp"
+            android:layout_marginBottom="@dimen/_8sdp"
+            android:fontFamily="@font/avenir_next_bold"
+            android:includeFontPadding="false"
+            android:text="Search"
+            android:textColor="@color/textMain"
+            android:textSize="@dimen/_22ssp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="@dimen/_38sdp"
             app:cardCornerRadius="999dp"
-            app:cardElevation="2dp"
+            app:cardElevation="0dp"
             app:strokeWidth="0dp"
-            app:cardBackgroundColor="@color/surfaceContainerHigh">
+            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -98,6 +110,7 @@
         android:id="@+id/__divider"
         android:layout_width="match_parent"
         android:layout_height="0.6dp"
+        android:alpha="0.12"
         app:dividerColor="@color/dividerBackground"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -127,7 +140,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_all"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Melotune.Chip.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="All"
@@ -136,7 +149,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_song"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Melotune.Chip.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Songs"
@@ -145,7 +158,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_albums"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Melotune.Chip.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Albums"
@@ -154,7 +167,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_playlists"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Melotune.Chip.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Playlists"
@@ -163,7 +176,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_artists"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Melotune.Chip.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Artists"
@@ -230,16 +243,65 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:clipToPadding="false"
         android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/search_history_container"
-        app:layout_constraintStart_toStartOf="parent"
+        android:paddingBottom="168dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/mini_player">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/search_history_container">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
+
+            <!-- Moods & Moments Browse Grid (shown when query is empty) -->
+            <LinearLayout
+                android:id="@+id/search_moods_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_12sdp"
+                android:paddingTop="@dimen/_6sdp"
+                android:paddingBottom="@dimen/_8sdp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/_10sdp"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:text="Moods &amp; moments"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_16ssp" />
+
+                <GridLayout
+                    android:id="@+id/search_moods_grid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alignmentMode="alignMargins"
+                    android:columnCount="2"
+                    android:useDefaultMargins="false" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_14sdp"
+                    android:layout_marginBottom="@dimen/_8sdp"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:text="Languages"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_16ssp" />
+
+                <GridLayout
+                    android:id="@+id/search_languages_grid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alignmentMode="alignMargins"
+                    android:columnCount="2"
+                    android:useDefaultMargins="false" />
+
+            </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recycler_view"

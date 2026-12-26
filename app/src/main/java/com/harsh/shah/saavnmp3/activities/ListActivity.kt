@@ -57,6 +57,31 @@ class ListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityListBinding.inflate(layoutInflater)
         setContentView(binding!!.getRoot())
+        com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.enableTransparentSystemBars(this)
+        if (!com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
+            findViewById<View>(R.id.__toolbar)?.let {
+                com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applyTopSystemBarPadding(it)
+            }
+            val miniPlayerView = findViewById<View>(R.id.mini_player)
+            miniPlayerView?.let {
+                com.harsh.shah.saavnmp3.utils.EdgeToEdgeHelper.applyBottomSystemBarMargin(it)
+            }
+            binding!!.recyclerView.clipToPadding = false
+            val initialBottomPad = binding!!.recyclerView.paddingBottom
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding!!.recyclerView) { v, insets ->
+                val navBottom = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.navigationBars()
+                ).bottom
+                val miniVisible = miniPlayerView?.visibility == View.VISIBLE
+                v.setPadding(
+                    v.paddingLeft,
+                    v.paddingTop,
+                    v.paddingRight,
+                    if (miniVisible) initialBottomPad else initialBottomPad + navBottom
+                )
+                insets
+            }
+        }
         MiniPlayerHelper.initMiniPlayer(this)
         com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvOverscanIfNeeded(binding!!.getRoot())
         if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(this)) {
@@ -156,6 +181,8 @@ class ListActivity : AppCompatActivity() {
                 .getBoolean("createdByUser", false)
         ) {
             onUserCreatedFetch()
+        } else {
+            binding?.recyclerView?.adapter?.notifyDataSetChanged()
         }
         MiniPlayerHelper.onActivityResume(this)
     }
@@ -226,7 +253,7 @@ class ListActivity : AppCompatActivity() {
             startDownloadCurrentCollection()
         }
 
-        for (artist in artistData) {
+        for (artist in artistData.distinctBy { it.id ?: it.name }) {
             try {
                 val imgUrl = artist.image ?: ""
                 val bottomSheetItemView =
@@ -382,6 +409,7 @@ class ListActivity : AppCompatActivity() {
                     .placeholder(R.drawable.baseline_album_24)
                     .error(R.drawable.baseline_album_24)
                     .into(binding!!.albumCover)
+                loadHeroBackdrop(albumItem!!.albumCover)
             }
         }
 
@@ -511,6 +539,58 @@ class ListActivity : AppCompatActivity() {
     private var isUserCreated = false
     private var isDownloadedCollection = false
     private var activeDownloadedCollection: TrackDownloader.DownloadedCollection? = null
+    private var lastHeroBackdropKey: String? = null
+
+    private fun loadHeroBackdrop(url: String?, directBitmap: android.graphics.Bitmap? = null) {
+        val backdrop = binding?.heroBackdropImage ?: return
+        val key = when {
+            directBitmap != null -> "bmp:${url ?: directBitmap.hashCode()}"
+            !url.isNullOrBlank() -> "url:$url"
+            else -> ""
+        }
+        if (key.isEmpty()) {
+            lastHeroBackdropKey = null
+            backdrop.setImageDrawable(null)
+            backdrop.alpha = 0f
+            return
+        }
+        if (lastHeroBackdropKey == key && backdrop.drawable != null) return
+        lastHeroBackdropKey = key
+
+        val applyBlurred: (android.graphics.Bitmap) -> Unit = { source ->
+            lifecycleScope.launch {
+                val blurred = withContext(Dispatchers.Default) {
+                    com.harsh.shah.saavnmp3.utils.ArtworkBlurHelper.getBlurredBitmap(key, source, radius = 22)
+                }
+                if (isFinishing || isDestroyed || lastHeroBackdropKey != key) return@launch
+                if (blurred != null) {
+                    backdrop.setImageBitmap(blurred)
+                    backdrop.animate().alpha(1f).setDuration(260L).start()
+                }
+            }
+        }
+
+        if (directBitmap != null) {
+            applyBlurred(directBitmap)
+            return
+        }
+
+        Glide.with(this)
+            .asBitmap()
+            .load(url)
+            .override(128, 128)
+            .into(object : com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+                override fun onResourceReady(
+                    resource: android.graphics.Bitmap,
+                    transition: com.bumptech.glide.request.transition.Transition<in android.graphics.Bitmap>?
+                ) {
+                    if (isFinishing || isDestroyed || lastHeroBackdropKey != key) return
+                    applyBlurred(resource)
+                }
+
+                override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) = Unit
+            })
+    }
 
     private fun onDownloadedCollectionFetch() {
         isDownloadedCollection = true
@@ -542,13 +622,22 @@ class ListActivity : AppCompatActivity() {
             binding!!.albumSubTitle.text = "${collection.typeLabel} • $countLabel"
 
             when {
-                collection.coverImage != null -> binding!!.albumCover.setImageBitmap(collection.coverImage)
-                !collection.coverUrl.isNullOrBlank() -> Glide.with(binding!!.albumCover)
-                    .load(collection.coverUrl)
-                    .placeholder(R.drawable.baseline_album_24)
-                    .error(R.drawable.baseline_album_24)
-                    .into(binding!!.albumCover)
-                else -> binding!!.albumCover.setImageResource(R.drawable.baseline_album_24)
+                collection.coverImage != null -> {
+                    binding!!.albumCover.setImageBitmap(collection.coverImage)
+                    loadHeroBackdrop(collection.coverUrl, collection.coverImage)
+                }
+                !collection.coverUrl.isNullOrBlank() -> {
+                    Glide.with(binding!!.albumCover)
+                        .load(collection.coverUrl)
+                        .placeholder(R.drawable.baseline_album_24)
+                        .error(R.drawable.baseline_album_24)
+                        .into(binding!!.albumCover)
+                    loadHeroBackdrop(collection.coverUrl)
+                }
+                else -> {
+                    binding!!.albumCover.setImageResource(R.drawable.baseline_album_24)
+                    loadHeroBackdrop(null)
+                }
             }
 
             val tracks = collection.songs.toMutableList()
@@ -595,16 +684,20 @@ class ListActivity : AppCompatActivity() {
 
     private fun onMoreIconClickedDownloadedCollection() {
         val collection = activeDownloadedCollection ?: return
-        val popup = androidx.appcompat.widget.PopupMenu(this, binding!!.moreIcon)
-        popup.menu.add("Play All")
-        popup.menu.add("Delete ${collection.typeLabel} from Device")
-        popup.setOnMenuItemClickListener { item ->
-            when (item.title) {
-                "Play All" -> {
-                    binding!!.playAllBtn.performClick()
-                    true
-                }
-                else -> {
+        com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.show(
+            context = this,
+            title = collection.title,
+            subtitle = "${collection.typeLabel} · ${collection.songCount} songs",
+            items = listOf(
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Play All",
+                    R.drawable.play_arrow_24px
+                ) { binding!!.playAllBtn.performClick() },
+                com.harsh.shah.saavnmp3.utils.ActionMenuSheetHelper.ActionItem(
+                    "Delete ${collection.typeLabel} from Device",
+                    R.drawable.ic_delete_24,
+                    isDestructive = true
+                ) {
                     MaterialAlertDialogBuilder(this)
                         .setTitle("Delete ${collection.typeLabel}")
                         .setMessage("Delete \"${collection.title}\" and all ${collection.songCount} downloaded songs?")
@@ -625,11 +718,9 @@ class ListActivity : AppCompatActivity() {
                         }
                         .setNegativeButton("Cancel", null)
                         .show()
-                    true
                 }
-            }
-        }
-        popup.show()
+            )
+        )
     }
 
     private fun onUserCreatedFetch() {
@@ -656,6 +747,7 @@ class ListActivity : AppCompatActivity() {
             binding!!.albumTitle.text = library.name
             binding!!.albumSubTitle.text = library.description
             Glide.with(binding!!.albumCover).load(library.image).into(binding!!.albumCover)
+            loadHeroBackdrop(library.image)
 
             val songs = library.songs ?: mutableListOf()
             loadedSongs.clear()
@@ -732,6 +824,7 @@ class ListActivity : AppCompatActivity() {
                 .placeholder(R.drawable.baseline_album_24)
                 .error(R.drawable.baseline_album_24)
                 .into(binding!!.albumCover)
+            loadHeroBackdrop(coverUrl)
         }
         val songs = data.songs ?: mutableListOf()
         loadedSongs.clear()
@@ -792,6 +885,7 @@ class ListActivity : AppCompatActivity() {
                 .placeholder(R.drawable.baseline_album_24)
                 .error(R.drawable.baseline_album_24)
                 .into(binding!!.albumCover)
+            loadHeroBackdrop(coverUrl)
         }
         val songs = data.songs ?: mutableListOf()
         loadedSongs.clear()

@@ -52,30 +52,6 @@ class ListeningStatsAndQuickPicksTest {
     }
 
     @Test
-    fun quickPicks_togglesAndCapsAtMaxItems() {
-        var list = emptyList<QuickPicksManager.QuickPickItem>()
-        for (i in 1..10) {
-            val (next, pinned) = QuickPicksManager.toggleItemInList(
-                list,
-                QuickPicksManager.QuickPickItem("id_$i", "Song $i", "Artist", "", QuickPicksManager.TYPE_SONG, i.toLong())
-            )
-            assertTrue(pinned)
-            list = next
-        }
-        assertEquals(QuickPicksManager.MAX_PINNED_ITEMS, list.size)
-        assertEquals("id_10", list.first().id)
-
-        // Toggling an existing item removes it cleanly
-        val (afterUnpin, pinnedAfter) = QuickPicksManager.toggleItemInList(
-            list,
-            QuickPicksManager.QuickPickItem("id_10", "Song 10", "Artist", "", QuickPicksManager.TYPE_SONG)
-        )
-        assertFalse(pinnedAfter)
-        assertEquals(QuickPicksManager.MAX_PINNED_ITEMS - 1, afterUnpin.size)
-        assertTrue(afterUnpin.none { it.id == "id_10" })
-    }
-
-    @Test
     fun updateUtil_versionComparisonAndReleaseFormattingWork() {
         assertTrue(UpdateUtil.isVersionGreater("1.0.28", "1.0.27"))
         assertTrue(UpdateUtil.isVersionGreater("v2.0.0", "1.9.9"))

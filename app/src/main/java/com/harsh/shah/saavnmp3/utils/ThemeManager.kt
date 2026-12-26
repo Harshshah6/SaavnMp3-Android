@@ -40,29 +40,24 @@ object ThemeManager {
         MusicPlayerManager.updateWidget()
     }
 
-    fun isDynamicColorEnabled(context: Context): Boolean {
-        val available = DynamicColors.isDynamicColorAvailable()
-        return getPrefs(context).getBoolean(KEY_DYNAMIC_COLOR, available)
-    }
+    fun isDynamicColorEnabled(context: Context): Boolean = false
 
     fun setDynamicColorEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit(commit = true) { putBoolean(KEY_DYNAMIC_COLOR, enabled) }
+        getPrefs(context).edit(commit = true) { putBoolean(KEY_DYNAMIC_COLOR, false) }
         MusicPlayerManager.updateWidget()
     }
 
-    fun getThemePalette(context: Context): String =
-        getPrefs(context).getString(KEY_THEME_PALETTE, "emerald") ?: "emerald"
+    fun getThemePalette(context: Context): String = "ios"
 
     fun setThemePalette(context: Context, palette: String) {
-        getPrefs(context).edit(commit = true) { putString(KEY_THEME_PALETTE, palette) }
+        getPrefs(context).edit(commit = true) { putString(KEY_THEME_PALETTE, "ios") }
         MusicPlayerManager.updateWidget()
     }
 
-    fun isAmoledEnabled(context: Context): Boolean =
-        getPrefs(context).getBoolean(KEY_AMOLED_MODE, false)
+    fun isAmoledEnabled(context: Context): Boolean = false
 
     fun setAmoledEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit(commit = true) { putBoolean(KEY_AMOLED_MODE, enabled) }
+        getPrefs(context).edit(commit = true) { putBoolean(KEY_AMOLED_MODE, false) }
         MusicPlayerManager.updateWidget()
     }
 
@@ -151,35 +146,6 @@ object ThemeManager {
     }
 
     fun applyTheme(activity: Activity) {
-        val context = activity.applicationContext
-        val dynamic = isDynamicColorEnabled(context)
-        val palette = getThemePalette(context)
-        val amoled = isAmoledEnabled(context)
-
-        val isDark = when (getThemeMode(context)) {
-            "dark" -> true
-            "light" -> false
-            else -> {
-                val nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                nightMode == Configuration.UI_MODE_NIGHT_YES
-            }
-        }
-
-        val themeRes = when (palette) {
-            "ocean" -> R.style.Theme_Melotune_Ocean
-            "purple" -> R.style.Theme_Melotune_Purple
-            "crimson" -> R.style.Theme_Melotune_Crimson
-            "amber" -> R.style.Theme_Melotune_Amber
-            else -> R.style.Theme_Melotune_Emerald
-        }
-        activity.setTheme(themeRes)
-
-        if (dynamic && DynamicColors.isDynamicColorAvailable()) {
-            DynamicColors.applyToActivityIfAvailable(activity)
-        }
-
-        if (amoled && isDark) {
-            activity.theme.applyStyle(R.style.ThemeOverlay_Melotune_Amoled, true)
-        }
+        activity.setTheme(R.style.Theme_Melotune)
     }
 }

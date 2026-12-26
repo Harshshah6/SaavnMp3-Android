@@ -55,12 +55,12 @@ class ActivitySearchListItemAdapter(val data: MutableList<SearchListItem>) :
             SearchListItem.Type.ARTIST -> "Artist"
             else -> ""
         }
-        val formattedSubtitle = if (typePrefix.isNotEmpty() && !item.subtitle().isNullOrEmpty()) {
-            "$typePrefix • ${item.subtitle()}"
-        } else if (typePrefix.isNotEmpty()) {
-            typePrefix
-        } else {
-            item.subtitle()
+        val rawSubtitle = item.subtitle()?.trim().orEmpty()
+        val formattedSubtitle = when {
+            typePrefix.isNotEmpty() && rawSubtitle.isNotEmpty() && !rawSubtitle.equals(typePrefix, ignoreCase = true) ->
+                "$typePrefix • $rawSubtitle"
+            typePrefix.isNotEmpty() -> typePrefix
+            else -> rawSubtitle
         }
         (holder.itemView.findViewById<View?>(R.id.artist) as TextView).text = formattedSubtitle
 
@@ -75,31 +75,22 @@ class ActivitySearchListItemAdapter(val data: MutableList<SearchListItem>) :
         }
 
         val moreIcon = holder.itemView.findViewById<ImageView>(R.id.more)
-        if (item.type == SearchListItem.Type.SONG) {
+        if (item.type == SearchListItem.Type.SONG && !item.id.isNullOrBlank()) {
             moreIcon.visibility = View.VISIBLE
             moreIcon.setOnClickListener { v ->
-                val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
-                popup.menu.add("Play Next")
-                popup.menu.add("Add to Queue")
-                popup.setOnMenuItemClickListener { menuItem ->
-                    when (menuItem.title) {
-                        "Play Next" -> {
-                            MusicPlayerManager.playNext(item.id)
-                            android.widget.Toast.makeText(v.context, "Song will play next", android.widget.Toast.LENGTH_SHORT).show()
-                            true
-                        }
-                        "Add to Queue" -> {
-                            MusicPlayerManager.addToQueue(item.id)
-                            android.widget.Toast.makeText(v.context, "Song added to queue", android.widget.Toast.LENGTH_SHORT).show()
-                            true
-                        }
-                        else -> false
-                    }
-                }
-                popup.show()
+                val adapterPos = holder.bindingAdapterPosition
+                val clickedItem = data.getOrNull(adapterPos) ?: return@setOnClickListener
+                com.harsh.shah.saavnmp3.utils.SongActionsSheetHelper.show(
+                    context = v.context,
+                    songId = clickedItem.id,
+                    title = clickedItem.title(),
+                    subtitle = clickedItem.subtitle(),
+                    imageUrl = clickedItem.coverImage
+                )
             }
         } else {
             moreIcon.visibility = View.GONE
+            moreIcon.setOnClickListener(null)
         }
 
         val coverView = holder.itemView.findViewById<ImageView?>(R.id.coverImage)

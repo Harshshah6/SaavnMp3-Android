@@ -88,6 +88,19 @@
             app:tint="@color/textMain" />
 
         <ImageView
+            android:id="@+id/cast_icon"
+            android:layout_width="@dimen/tv_toolbar_button"
+            android:layout_height="@dimen/tv_toolbar_button"
+            android:layout_marginStart="8dp"
+            android:padding="@dimen/tv_toolbar_icon_padding"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/tv_control_focus"
+            android:src="@drawable/ic_cast_24"
+            app:tint="@color/textMain"
+            android:contentDescription="Cast to device" />
+
+        <ImageView
             android:id="@+id/more_icon"
             android:layout_width="@dimen/tv_toolbar_button"
             android:layout_height="@dimen/tv_toolbar_button"

@@ -81,6 +81,18 @@
             app:tint="@color/textMain" />
 
         <ImageView
+            android:id="@+id/cast_icon"
+            android:layout_width="@dimen/_34sdp"
+            android:layout_height="@dimen/_34sdp"
+            android:padding="@dimen/_9sdp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/actionBarItemBackground"
+            android:src="@drawable/ic_cast_24"
+            app:tint="@color/textMain"
+            android:contentDescription="Cast to device" />
+
+        <ImageView
             android:id="@+id/more_icon"
             android:layout_width="@dimen/_34sdp"
             android:layout_height="@dimen/_34sdp"

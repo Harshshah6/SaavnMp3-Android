@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer rounded TV/screen frame (open at bottom-left for waves) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M2.5,8.2V6.5C2.5,5.12 3.62,4 5,4H19C20.38,4 21.5,5.12 21.5,6.5V17.5C21.5,18.88 20.38,20 19,20H14.2" />
+    <!-- Concentric iOS-style cast waves -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M2.5,12.2A7.8,7.8 0 0,1 10.3,20" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M2.5,15.8A4.2,4.2 0 0,1 6.7,20" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2.8,19.4a1.1,1.1 0 1,0 0,0.01z" />
+</vector>

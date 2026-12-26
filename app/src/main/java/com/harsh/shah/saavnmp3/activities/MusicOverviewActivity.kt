@@ -496,7 +496,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 if (duration > 0L) {
                     val playPosition = ((duration.toDouble() / 1000.0)
                             * binding!!.seekbar.progress).toLong().coerceIn(0L, duration)
-                    if (p != null && p.playbackState != Player.STATE_IDLE && p.duration > 0L) {
+                    if (com.harsh.shah.saavnmp3.cast.CastManager.isCasting()) {
+                        com.harsh.shah.saavnmp3.cast.CastManager.seekTo(playPosition)
+                    } else if (p != null && p.playbackState != Player.STATE_IDLE && p.duration > 0L) {
                         p.seekTo(playPosition)
                     } else {
                         MusicPlayerManager.pendingResumePositionMs = playPosition
@@ -654,6 +656,23 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         updateLikeIcon()
 
+        binding?.castIcon?.setOnClickListener {
+            playIconPopAnimation(it)
+            com.harsh.shah.saavnmp3.cast.CastDeviceSheetHelper.show(this)
+        }
+        com.harsh.shah.saavnmp3.cast.CastManager.addListener(object : com.harsh.shah.saavnmp3.cast.CastManager.CastStateListener {
+            override fun onCastDevicesUpdated(devices: List<com.harsh.shah.saavnmp3.cast.CastDevice>, scanning: Boolean) {}
+            override fun onCastSessionChanged(connectedDevice: com.harsh.shah.saavnmp3.cast.CastDevice?, isRemotePlaying: Boolean) {
+                val active = connectedDevice != null
+                binding?.castIcon?.setImageResource(
+                    if (active) R.drawable.ic_cast_connected_24 else R.drawable.ic_cast_24
+                )
+                binding?.castIcon?.imageTintList = ColorStateList.valueOf(
+                    if (active) ThemeManager.getPrimaryColor(this@MusicOverviewActivity)
+                    else resources.getColor(R.color.textMain, null)
+                )
+            }
+        })
         binding!!.moreIcon.setOnClickListener(View.OnClickListener {
             playIconPopAnimation(binding!!.moreIcon)
             // TV: use a framework list dialog — native D-pad highlight/select.
@@ -765,6 +784,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 showRecommendationsBottomSheet()
             }
 
+            _binding.castDeviceOption.setOnClickListener {
+                dismissSheet()
+                com.harsh.shah.saavnmp3.cast.CastDeviceSheetHelper.show(this@MusicOverviewActivity)
+            }
             _binding.sleepTimer.setOnClickListener {
                 dismissSheet()
                 showSleepTimerBottomSheet()
@@ -1075,7 +1098,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         if (MusicPlayerManager.currentlyPlayingTrackId == ID || (fromMiniPlayer && MusicPlayerManager.MUSIC_ID == ID)) {
             updateSeekbar()
-            if (MusicPlayerManager.player?.isPlaying == true) binding!!.playPauseImage.setImageResource(
+            if (MusicPlayerManager.isPlayerPlaying()) binding!!.playPauseImage.setImageResource(
                 R.drawable.baseline_pause_24
             )
             else binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
@@ -1813,7 +1836,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             }
 
             // Set play state
-            if (MusicPlayerManager.player?.isPlaying == true) {
+            if (MusicPlayerManager.isPlayerPlaying()) {
                 binding!!.playPauseImage.setImageResource(R.drawable.baseline_pause_24)
             } else {
                 binding!!.playPauseImage.setImageResource(R.drawable.play_arrow_24px)
@@ -1845,9 +1868,16 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             
             val duration: Long = MusicPlayerManager.getDisplayDurationMs()
             val currentPosition: Long = MusicPlayerManager.getDisplayPositionMs()
-            binding?.seekbar?.setPlaying(MusicPlayerManager.isPlayerPlaying())
+            val isNowPlaying = MusicPlayerManager.isPlayerPlaying()
+            binding?.seekbar?.setPlaying(isNowPlaying)
+            val desiredPlayIcon = if (isNowPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
+            if (lastPlayPauseIconRes != desiredPlayIcon) {
+                lastPlayPauseIconRes = desiredPlayIcon
+                binding?.playPauseImage?.setImageResource(desiredPlayIcon)
+            }
 
             if (duration > 0) {
+                binding!!.totalDuration.text = convertDuration(duration)
                 val progress = ((currentPosition.toDouble() / duration.toDouble()) * 1000).toInt().coerceIn(0, 1000)
                 binding!!.seekbar.progress = progress
                 binding!!.elapsedDuration.text = convertDuration(currentPosition)
@@ -1922,8 +1952,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         // Unconditional drawable swaps every second also re-lay-out the
         // focused play button — only swap on actual state change.
+        val isNowPlaying = MusicPlayerManager.isPlayerPlaying()
         val playIconRes =
-            if (p.isPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
+            if (isNowPlaying) R.drawable.baseline_pause_24 else R.drawable.play_arrow_24px
         if (lastPlayPauseIconRes != playIconRes) {
             lastPlayPauseIconRes = playIconRes
             binding!!.playPauseImage.setImageResource(playIconRes)

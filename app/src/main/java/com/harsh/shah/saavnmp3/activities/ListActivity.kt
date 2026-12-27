@@ -498,13 +498,23 @@ class ListActivity : AppCompatActivity() {
                 }
             }
         if (checkIfUrlData) {
-            apiManager.retrievePlaylistByLink(intentId, null, null, responseListener)
+            apiManager.retrievePlaylistByLink(
+                intentId,
+                ApiManager.DEFAULT_PLAYLIST_PAGE,
+                ApiManager.DEFAULT_PLAYLIST_LIMIT,
+                responseListener
+            )
         } else {
             val cached = sharedPreferenceManager.getPlaylistResponseById(albumItem!!.id ?: "")
             if (cached != null) {
                 onPlaylistFetched(cached)
             }
-            apiManager.retrievePlaylistById(albumItem!!.id ?: "", null, null, responseListener)
+            apiManager.retrievePlaylistById(
+                albumItem!!.id ?: "",
+                ApiManager.DEFAULT_PLAYLIST_PAGE,
+                ApiManager.DEFAULT_PLAYLIST_LIMIT,
+                responseListener
+            )
         }
     }
 
@@ -745,6 +755,7 @@ class ListActivity : AppCompatActivity() {
             )
         )
         attachSwipeToQueue(songList)
+        trackQueue.clear()
         for (song in songs) {
             if (song != null) trackQueue.add(song.id)
         }
@@ -805,6 +816,7 @@ class ListActivity : AppCompatActivity() {
             )
         )
         attachSwipeToQueue(songList)
+        trackQueue.clear()
         for (song in songs) {
             if (song != null) trackQueue.add(song.id)
         }

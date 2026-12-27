@@ -93,4 +93,27 @@ class MelotuneUnitTests {
         val (trebleLowEnergy, trebleHighEnergy) = AudioWaveformAnalyzer.getLowVsHighBandEnergy()
         assertTrue("Treble signal must produce stronger high-band energy", trebleHighEnergy > trebleLowEnergy)
     }
+
+    @Test
+    fun testPlaylistQuery_defaultsToHighLimitForFullCharts() {
+        val q = com.harsh.shah.saavnmp3.network.ApiManager.buildPlaylistQuery(
+            id = "1134543272",
+            link = null,
+            page = null,
+            limit = null
+        )
+        assertEquals("1134543272", q["id"])
+        assertEquals(0, q["page"])
+        assertEquals(500, q["limit"])
+
+        val explicit = com.harsh.shah.saavnmp3.network.ApiManager.buildPlaylistQuery(
+            id = null,
+            link = "https://www.jiosaavn.com/featured/top-charts/123",
+            page = 2,
+            limit = 75
+        )
+        assertEquals("https://www.jiosaavn.com/featured/top-charts/123", explicit["link"])
+        assertEquals(2, explicit["page"])
+        assertEquals(75, explicit["limit"])
+    }
 }

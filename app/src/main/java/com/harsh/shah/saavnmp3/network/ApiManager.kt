@@ -176,11 +176,7 @@ class ApiManager(private val context: Context?) {
         id: String, page: Int?, limit: Int?,
         listener: RequestNetwork.RequestListener?
     ) {
-        val queryMap = HashMap<String?, Any?>()
-        queryMap["id"] = id
-        if (page != null) queryMap["page"] = page
-        if (limit != null) queryMap["limit"] = limit
-
+        val queryMap = buildPlaylistQuery(id = id, link = null, page = page, limit = limit)
         request("playlists", queryMap, listener)
     }
 
@@ -188,11 +184,7 @@ class ApiManager(private val context: Context?) {
         link: String, page: Int?, limit: Int?,
         listener: RequestNetwork.RequestListener?
     ) {
-        val queryMap = HashMap<String?, Any?>()
-        queryMap["link"] = link
-        if (page != null) queryMap["page"] = page
-        if (limit != null) queryMap["limit"] = limit
-
+        val queryMap = buildPlaylistQuery(id = null, link = link, page = page, limit = limit)
         request("playlists", queryMap, listener)
     }
 
@@ -392,6 +384,23 @@ class ApiManager(private val context: Context?) {
 
         @Deprecated("Use ServerConfig.DEFAULT_BASE_URL")
         const val BASE_URL = ServerConfig.DEFAULT_BASE_URL
+
+        const val DEFAULT_PLAYLIST_PAGE = 0
+        const val DEFAULT_PLAYLIST_LIMIT = 500
+
+        fun buildPlaylistQuery(
+            id: String?,
+            link: String?,
+            page: Int?,
+            limit: Int?
+        ): HashMap<String?, Any?> {
+            val queryMap = HashMap<String?, Any?>()
+            if (!id.isNullOrBlank()) queryMap["id"] = id
+            if (!link.isNullOrBlank()) queryMap["link"] = link
+            queryMap["page"] = page ?: DEFAULT_PLAYLIST_PAGE
+            queryMap["limit"] = limit ?: DEFAULT_PLAYLIST_LIMIT
+            return queryMap
+        }
 
         const val SONGS = "songs"
         const val ALBUMS = "albums"

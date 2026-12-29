@@ -53,7 +53,6 @@ import com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper
 import com.harsh.shah.saavnmp3.utils.LyricsCardGenerator
 import com.harsh.shah.saavnmp3.utils.LyricsRomanizer
 import com.harsh.shah.saavnmp3.utils.MusicPlayerManager
-import com.harsh.shah.saavnmp3.utils.QuickPicksManager
 import com.harsh.shah.saavnmp3.utils.SharedPreferenceManager
 import com.harsh.shah.saavnmp3.utils.TrackDownloader
 import com.harsh.shah.saavnmp3.utils.TrackDownloader.TrackDownloadListener
@@ -402,9 +401,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(binding!!.repeatIcon, tvButtonScale)
         }
 
-        binding!!.title.isSelected = true
-        binding!!.description.isSelected = true
-
         val toggleLyrics = {
             val parent = binding!!.root as android.view.ViewGroup
             val transition = android.transition.Fade()
@@ -700,7 +696,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 .placeholder(R.drawable.baseline_album_24)
                 .error(R.drawable.baseline_album_24)
                 .into(_binding.coverImage)
-            val linearLayout = _binding.main
+            val artistsContainer = _binding.artistsContainer
 
             _binding.goToAlbum.setOnClickListener(View.OnClickListener {
                 val song = mSongResponse?.data?.getOrNull(0) ?: return@OnClickListener
@@ -745,44 +741,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
             updateDownloadButtonUI(song.name(), _binding)
 
-            val trackId = song.id ?: MusicPlayerManager.MUSIC_ID.orEmpty()
-            val updatePinLabel = {
-                val pinned = QuickPicksManager.isPinned(this@MusicOverviewActivity, trackId)
-                _binding.pinQuickPick.titleTextView?.text = if (pinned) {
-                    "Pinned to Quick Picks ✓"
-                } else {
-                    "Pin to Quick Picks"
-                }
-            }
-            updatePinLabel()
-            _binding.pinQuickPick.setOnClickListener {
-                val artistSubtitle = MusicPlayerManager.resolveCurrentArtistName()
-                    .takeIf { it != "Unknown Artist" }
-                    ?: song.artists?.primary?.mapNotNull { it?.name() }?.joinToString(", ").orEmpty()
-                val item = QuickPicksManager.QuickPickItem(
-                    id = trackId,
-                    title = song.name(),
-                    subtitle = artistSubtitle,
-                    imageUrl = IMAGE_URL.orEmpty(),
-                    type = QuickPicksManager.TYPE_SONG
-                )
-                val pinnedNow = QuickPicksManager.togglePin(this@MusicOverviewActivity, item)
-                updatePinLabel()
-                Toast.makeText(
-                    this@MusicOverviewActivity,
-                    if (pinnedNow) "Pinned to Home Quick Picks" else "Removed from Quick Picks",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-
             _binding.download.setOnClickListener(View.OnClickListener { v: View? ->
                 startDownloadTrack(song, _binding)
             })
-
-            _binding.recommendations.setOnClickListener {
-                dismissSheet()
-                showRecommendationsBottomSheet()
-            }
 
             _binding.castDeviceOption.setOnClickListener {
                 dismissSheet()
@@ -803,16 +764,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 openEqualizer()
             }
 
-            if (currentLyricsList.isNullOrEmpty()) {
-                _binding.lyricsTools.visibility = View.GONE
-            } else {
-                _binding.lyricsTools.visibility = View.VISIBLE
-                _binding.lyricsTools.setOnClickListener {
-                    dismissSheet()
-                    showLyricsOptionsDialog()
-                }
+            if (artistsList.isNotEmpty()) {
+                _binding.artistsSection.visibility = View.VISIBLE
             }
-
             for (artist in artistsList) {
                 try {
                     val images = artist.image
@@ -837,7 +791,7 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                                 )
                         )
                     }
-                    linearLayout.addView(bottomSheetItemView)
+                    artistsContainer.addView(bottomSheetItemView)
                 } catch (e: Exception) {
                     Log.e(TAG, "BottomSheetDialog: ", e)
                 }
@@ -905,39 +859,10 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     startDownloadTrack(song, null)
                 }
             },
-            (if (QuickPicksManager.isPinned(this, song.id ?: MusicPlayerManager.MUSIC_ID)) {
-                "Pinned to Quick Picks \u2713"
-            } else {
-                "Pin to Quick Picks"
-            }) to {
-                val tid = song.id ?: MusicPlayerManager.MUSIC_ID.orEmpty()
-                val artistSubtitle = MusicPlayerManager.resolveCurrentArtistName()
-                    .takeIf { it != "Unknown Artist" }
-                    ?: song.artists?.primary?.mapNotNull { it?.name() }?.joinToString(", ").orEmpty()
-                val pinnedNow = QuickPicksManager.togglePin(
-                    this,
-                    QuickPicksManager.QuickPickItem(
-                        id = tid,
-                        title = song.name(),
-                        subtitle = artistSubtitle,
-                        imageUrl = IMAGE_URL.orEmpty(),
-                        type = QuickPicksManager.TYPE_SONG
-                    )
-                )
-                Toast.makeText(
-                    this,
-                    if (pinnedNow) "Pinned to Home Quick Picks" else "Removed from Quick Picks",
-                    Toast.LENGTH_SHORT
-                ).show()
-            },
-            "Recommendations" to { showRecommendationsBottomSheet() },
             "Sleep Timer" to { showSleepTimerBottomSheet() },
             "Playback Speed" to { showPlaybackSpeedDialog() },
             "Equalizer" to { openEqualizer() }
         )
-        if (!currentLyricsList.isNullOrEmpty()) {
-            actions.add("Lyrics options & share" to { showLyricsOptionsDialog() })
-        }
         artistsList.forEach { artist ->
             actions.add("Artist: ${artist.name()}" to {
                 val images = artist.image
@@ -1705,13 +1630,13 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
 
         if (sheetBinding != null) {
             if (isDownloaded) {
-                sheetBinding.download.titleTextView?.text = "Downloaded"
-                sheetBinding.download.iconImageView?.setImageResource(R.drawable.round_done_24)
-                sheetBinding.download.iconImageView?.imageTintList = ColorStateList.valueOf(primaryColor)
+                sheetBinding.downloadTitle.text = "Downloaded"
+                sheetBinding.downloadIcon.setImageResource(R.drawable.round_done_24)
+                sheetBinding.downloadIcon.imageTintList = ColorStateList.valueOf(primaryColor)
             } else {
-                sheetBinding.download.titleTextView?.text = "Download"
-                sheetBinding.download.iconImageView?.setImageResource(R.drawable.baseline_download_for_offline_24)
-                sheetBinding.download.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
+                sheetBinding.downloadTitle.text = "Download"
+                sheetBinding.downloadIcon.setImageResource(R.drawable.baseline_download_for_offline_24)
+                sheetBinding.downloadIcon.imageTintList = ColorStateList.valueOf(textMainColor)
             }
         }
     }
@@ -1903,7 +1828,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val newTitle = MusicPlayerManager.MUSIC_TITLE?.trim().orEmpty()
         if (currentTitle != newTitle) {
             binding!!.title.text = MusicPlayerManager.MUSIC_TITLE?.trim()
-            binding!!.title.isSelected = true
             updateLikeIcon()
 
             val currentTrackData = MusicPlayerManager.CURRENT_TRACK?.data?.getOrNull(0)
@@ -1915,7 +1839,6 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
         val newDescription = MusicPlayerManager.MUSIC_DESCRIPTION?.trim().orEmpty()
         if (binding!!.description.text.toString().trim() != newDescription) {
             binding!!.description.text = MusicPlayerManager.MUSIC_DESCRIPTION?.trim()
-            binding!!.description.isSelected = true
         }
         // Same for the cover: Glide re-bind every second re-lays-out the
         // whole pane, so only load when the URL actually changed.

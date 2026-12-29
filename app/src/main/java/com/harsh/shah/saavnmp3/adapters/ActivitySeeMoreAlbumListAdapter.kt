@@ -51,7 +51,39 @@ class ActivitySeeMoreAlbumListAdapter :
         val coverTitle = holder.itemView.findViewById<TextView>(R.id.coverTitle)
         val coverPlayed = holder.itemView.findViewById<TextView>(R.id.coverPlayed)
         val positionTextView = holder.itemView.findViewById<TextView>(R.id.position)
-        holder.itemView.findViewById<ImageView?>(R.id.more)
+        val moreIcon = holder.itemView.findViewById<ImageView?>(R.id.more)
+        moreIcon?.setOnClickListener { v ->
+            val album = data?.getOrNull(position) ?: return@setOnClickListener
+            val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
+            popup.menu.add("Open Album")
+            popup.menu.add("Share")
+            popup.setOnMenuItemClickListener { menuItem ->
+                when (menuItem.title) {
+                    "Open Album" -> {
+                        val itemImages = album.image
+                        val itemUrl = if (itemImages.isNullOrEmpty()) "" else itemImages[itemImages.size - 1]?.url ?: ""
+                        val albumItem = AlbumItem(album.id, album.name(), itemUrl, album.id)
+                        v.context.startActivity(
+                            Intent(v.context, ListActivity::class.java)
+                                .putExtra("data", Gson().toJson(albumItem))
+                                .putExtra("type", "album")
+                                .putExtra("id", album.id)
+                        )
+                        true
+                    }
+                    "Share" -> {
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "${album.name()} - ${album.url ?: ""}".trim())
+                        }
+                        v.context.startActivity(Intent.createChooser(shareIntent, "Share Album"))
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
 
         positionTextView.text = (position + 1).toString()
         coverTitle.text = data!![position]!!.name()

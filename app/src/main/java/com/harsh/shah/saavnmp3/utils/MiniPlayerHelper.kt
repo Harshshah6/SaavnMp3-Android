@@ -263,7 +263,10 @@ object MiniPlayerHelper {
         queueRecyclerView.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(activity)
 
         val queue = MusicPlayerManager.trackQueue ?: ArrayList()
-        val pos = MusicPlayerManager.track_position
+        val pos = queue.indexOf(MusicPlayerManager.MUSIC_ID)
+            .takeIf { it >= 0 }
+            ?.also { MusicPlayerManager.track_position = it }
+            ?: MusicPlayerManager.track_position.coerceAtLeast(0)
         val upcomingIds = if (pos >= 0 && pos < queue.size - 1) {
             queue.subList(pos + 1, queue.size).filterNotNull()
         } else {
@@ -297,7 +300,8 @@ object MiniPlayerHelper {
                     try {
                         val songResponse = Gson().fromJson(response, SongResponse::class.java)
                         if (songResponse.success && !songResponse.data.isNullOrEmpty()) {
-                            val songList = songResponse.data.filterNotNull().toMutableList()
+                            val byId = songResponse.data.filterNotNull().associateBy { it.id }
+                            val songList = upcomingIds.mapNotNull { byId[it] }.toMutableList()
                             
                             queueProgressBar.visibility = View.GONE
                             queueRecyclerView.visibility = View.VISIBLE
@@ -305,10 +309,20 @@ object MiniPlayerHelper {
                             val adapter = com.harsh.shah.saavnmp3.adapters.QueueSongsAdapter(
                                 songList,
                                 onSongClick = { itemIndex ->
-                                    val absoluteIndex = pos + 1 + itemIndex
-                                    if (absoluteIndex < queue.size) {
-                                        MusicPlayerManager.track_position = absoluteIndex
-                                        MusicPlayerManager.MUSIC_ID = queue[absoluteIndex]
+                                    val clickedSong = songList.getOrNull(itemIndex)
+                                    val targetId = clickedSong?.id
+                                    if (!targetId.isNullOrBlank()) {
+                                        var absIdx = -1
+                                        for (i in (pos + 1) until queue.size) {
+                                            if (queue[i] == targetId) {
+                                                absIdx = i
+                                                break
+                                            }
+                                        }
+                                        if (absIdx >= 0) {
+                                            MusicPlayerManager.track_position = absIdx
+                                        }
+                                        MusicPlayerManager.MUSIC_ID = targetId
                                         MusicPlayerManager.playTrack()
                                         dismissSheet()
                                     }

@@ -207,7 +207,8 @@ class SettingsActivity : AppCompatActivity() {
             else if (settingsSharedPrefManager.theme == "light") R.id.light
             else R.id.system
         binding!!.themeChipGroup.check(themeCheckedId)
-        binding!!.themeChipGroup.setOnCheckedChangeListener { _: RadioGroup?, checkedId: Int ->
+        binding!!.themeChipGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
             val newTheme = if (checkedId == R.id.dark) "dark" else if (checkedId == R.id.light) "light" else "system"
             if (settingsSharedPrefManager.theme != newTheme) {
                 settingsSharedPrefManager.theme = newTheme
@@ -266,7 +267,23 @@ class SettingsActivity : AppCompatActivity() {
             }
         })
 
-        binding!!.downloadsSetting.setOnClickListener {
+        binding!!.bentoEqualizer?.setOnClickListener {
+            com.harsh.shah.saavnmp3.utils.EqualizerSheetHelper.show(this)
+        }
+        binding!!.bentoDownloads?.setOnClickListener {
+            startActivity(Intent(this, DownloadManagerActivity::class.java))
+        }
+        binding!!.bentoStats?.setOnClickListener {
+            startActivity(Intent(this, ListeningStatsActivity::class.java))
+        }
+        binding!!.bentoBackup?.setOnClickListener {
+            showFullBackupOptionsDialog()
+        }
+
+        binding!!.storageManagerSetting?.setOnClickListener {
+            startActivity(Intent(this, StorageManagerActivity::class.java))
+        }
+        binding!!.downloadsSetting?.setOnClickListener {
             startActivity(Intent(this, DownloadManagerActivity::class.java))
         }
         binding!!.statsWrappedSetting?.setOnClickListener {
@@ -302,21 +319,6 @@ class SettingsActivity : AppCompatActivity() {
             binding!!.appVersionText.text = "Version $versionName"
         } catch (_: Exception) {
             binding!!.appVersionText.text = "Version info"
-        }
-
-        // Clear Cache with MaterialAlertDialogBuilder
-        binding!!.clearCache.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Clear Cache")
-                .setMessage("Are you sure you want to clear all cached data? Your saved playlists and liked songs will be preserved.")
-                .setPositiveButton("Yes") { _: DialogInterface?, _: Int ->
-                    sharedPreferenceManager.clearCacheAsync(this@SettingsActivity) {
-                        updateBackupAndStorageSummaries()
-                        Toast.makeText(this@SettingsActivity, "Cache cleared successfully", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNegativeButton("No", null)
-                .show()
         }
     }
 
@@ -485,25 +487,54 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showFullBackupOptionsDialog() {
-        val options = arrayOf(
-            "Export Full Backup (JSON)",
-            "Restore Full Backup (JSON)",
-            "Create Rolling Auto-Backup Now"
+        val latestSnapshot = AutoBackupManager.getLatestLocalSnapshotFile(this)
+        val options = mutableListOf(
+            "Export Backup File (.json) — Save to Downloads / Drive",
+            "Import Backup File (.json) — Restore from a file",
+            "Save Local Safety Snapshot — Quick in-app recovery copy"
         )
+        if (latestSnapshot != null) {
+            val lastMs = AutoBackupManager.getLastBackupTimestampMs(this)
+            val whenLabel = if (lastMs > 0L) {
+                android.text.format.DateFormat.format("MMM d, h:mm a", lastMs).toString()
+            } else {
+                "Available"
+            }
+            options.add("Restore Last Local Snapshot ($whenLabel)")
+        }
+
         MaterialAlertDialogBuilder(this)
             .setTitle("Backup & Restore")
-            .setItems(options) { _, which ->
+            .setItems(options.toTypedArray()) { _, which ->
                 when (which) {
                     0 -> fullBackupExportLauncher.launch("melotune_full_backup.json")
                     1 -> fullBackupImportLauncher.launch(arrayOf("application/json", "*/*"))
                     2 -> {
                         val file = AutoBackupManager.runAutoBackupIfDue(this, force = true)
                         updateBackupAndStorageSummaries()
-                        Toast.makeText(
-                            this,
-                            if (file != null) "Snapshot saved: ${file.name}" else "Auto-backup failed",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        if (file != null) {
+                            MaterialAlertDialogBuilder(this)
+                                .setTitle("Local Snapshot Saved")
+                                .setMessage(
+                                    "Your playlists, listening stats, equalizer presets, and settings are backed up.\n\n" +
+                                        "Stored in: App internal storage (auto_backups/${file.name})\n\n" +
+                                        "Use \"Restore Last Local Snapshot\" anytime to recover, or \"Export Backup File (.json)\" to save a copy to Downloads or Drive."
+                                )
+                                .setPositiveButton("OK", null)
+                                .show()
+                        } else {
+                            Toast.makeText(this, "Could not save local snapshot", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    3 -> {
+                        AutoBackupManager.restoreLatestLocalSnapshot(this)
+                            .onSuccess {
+                                Toast.makeText(this, "Restored from local snapshot", Toast.LENGTH_LONG).show()
+                                recreate()
+                            }
+                            .onFailure {
+                                Toast.makeText(this, "Restore failed: ${it.message}", Toast.LENGTH_LONG).show()
+                            }
                     }
                 }
             }

@@ -26,7 +26,6 @@ object AutoBackupManager {
         val exportedAtMs: Long = System.currentTimeMillis(),
         val savedLibraries: SavedLibraries? = null,
         val librariesDetails: Map<String, String> = emptyMap(),
-        val quickPicks: List<QuickPicksManager.QuickPickItem> = emptyList(),
         val playEvents: List<PlayEventEntity> = emptyList(),
         val settings: Map<String, String> = emptyMap(),
         val audioFx: Map<String, String> = emptyMap()
@@ -69,7 +68,6 @@ object AutoBackupManager {
         val snapshot = BackupSnapshot(
             savedLibraries = libs,
             librariesDetails = details,
-            quickPicks = QuickPicksManager.getAll(context),
             playEvents = ListeningStatsManager.getAllEvents(context),
             settings = settingsMap,
             audioFx = audioFxMap
@@ -108,9 +106,6 @@ object AutoBackupManager {
                 spm.putJson(id, json)
             }
         }
-        if (snapshot.quickPicks.isNotEmpty()) {
-            QuickPicksManager.replaceAll(context, snapshot.quickPicks)
-        }
         if (snapshot.playEvents.isNotEmpty()) {
             ListeningStatsManager.replaceAllEvents(context, snapshot.playEvents)
         }
@@ -146,6 +141,20 @@ object AutoBackupManager {
             PlaybackLogCollector.log("Backup", "Auto-backup updated (${outFile.length() / 1024} KB)")
             outFile
         }.getOrNull()
+    }
+
+    fun getLatestLocalSnapshotFile(context: Context): File? {
+        val file = File(File(context.filesDir, "auto_backups"), LATEST_AUTO_BACKUP_NAME)
+        return file.takeIf { it.exists() && it.length() > 0L }
+    }
+
+    fun restoreLatestLocalSnapshot(context: Context): Result<BackupSnapshot> {
+        return runCatching {
+            val file = getLatestLocalSnapshotFile(context)
+                ?: throw IllegalStateException("No local safety snapshot found yet.")
+            val raw = file.readText(Charsets.UTF_8)
+            restoreFromJson(context, raw)
+        }
     }
 
     private fun snapshotPrefsAsStrings(context: Context, prefName: String): Map<String, String> {

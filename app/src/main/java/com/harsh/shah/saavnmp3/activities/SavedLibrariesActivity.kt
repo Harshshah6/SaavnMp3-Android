@@ -141,48 +141,27 @@ class SavedLibrariesActivity : AppCompatActivity() {
             showImportPlaylistSheet()
         }
 
-        binding?.downloadsBtn?.setOnClickListener {
-            startActivity(Intent(this, DownloadManagerActivity::class.java))
-        }
-
-        binding?.moreOptionsBtn?.setOnClickListener { anchor ->
-            val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
-            popup.menu.add("Listening Stats & Wrapped")
-            popup.menu.add("Downloads")
-            popup.menu.add("New Playlist")
-            popup.menu.add("Import from App / Link / CSV")
-            popup.menu.add("Restore Backup (JSON)")
-            popup.menu.add("Export Library Backup")
-            popup.setOnMenuItemClickListener { item ->
-                when (item.title) {
-                    "Listening Stats & Wrapped" -> {
-                        startActivity(Intent(this, ListeningStatsActivity::class.java))
-                        true
-                    }
-                    "Downloads" -> {
-                        startActivity(Intent(this, DownloadManagerActivity::class.java))
-                        true
-                    }
-                    "New Playlist" -> {
-                        openNewPlaylistSheet()
-                        true
-                    }
-                    "Import from App / Link / CSV" -> {
-                        showImportPlaylistSheet()
-                        true
-                    }
-                    "Restore Backup (JSON)" -> {
-                        importLauncher.launch(arrayOf("application/json", "*/*"))
-                        true
-                    }
-                    "Export Library Backup" -> {
-                        exportLauncher.launch("melotune_library.json")
-                        true
-                    }
-                    else -> false
-                }
+        binding?.moreOptionsBtn?.setOnClickListener {
+            val sheet = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
+            val sheetView = layoutInflater.inflate(R.layout.bento_library_more_sheet, null)
+            sheet.setContentView(sheetView)
+            sheetView.findViewById<View>(R.id.bento_lib_stats)?.setOnClickListener {
+                sheet.dismiss()
+                startActivity(Intent(this, ListeningStatsActivity::class.java))
             }
-            popup.show()
+            sheetView.findViewById<View>(R.id.bento_lib_downloads)?.setOnClickListener {
+                sheet.dismiss()
+                startActivity(Intent(this, DownloadManagerActivity::class.java))
+            }
+            sheetView.findViewById<View>(R.id.bento_lib_export)?.setOnClickListener {
+                sheet.dismiss()
+                exportLauncher.launch("melotune_library.json")
+            }
+            sheetView.findViewById<View>(R.id.bento_lib_restore)?.setOnClickListener {
+                sheet.dismiss()
+                importLauncher.launch(arrayOf("application/json", "*/*"))
+            }
+            sheet.show()
         }
 
         showData()

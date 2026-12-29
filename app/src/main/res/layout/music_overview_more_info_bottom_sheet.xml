@@ -1,209 +1,417 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:background="@drawable/bottom_sheet_background"
     android:paddingTop="@dimen/_10sdp"
     android:paddingBottom="@dimen/_16sdp">
 
-    <!-- Material 3 Drag Handle -->
+    <!-- Drag Handle -->
     <View
         android:id="@+id/bar"
         android:layout_width="36dp"
         android:layout_height="4dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        android:background="@drawable/m3_bottom_sheet_drag_handle"
         app:layout_constraintEnd_toEndOf="parent"
-        android:background="@drawable/m3_bottom_sheet_drag_handle"/>
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_container"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_10sdp"
         android:fillViewport="true"
         android:overScrollMode="never"
         app:layout_constrainedHeight="true"
         app:layout_constrainedWidth="true"
-        app:layout_constraintWidth_max="560dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/bar"
         app:layout_constraintBottom_toBottomOf="parent"
-        android:layout_marginTop="@dimen/_10sdp">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/bar"
+        app:layout_constraintWidth_max="560dp">
 
         <LinearLayout
             android:id="@+id/main"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_12sdp">
 
-        <!-- Track Info Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/_12sdp"
-            android:layout_marginBottom="@dimen/_8sdp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="@color/surfaceContainerHighest">
-
-            <LinearLayout
+            <!-- Track Info Bento Card -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:padding="@dimen/_8sdp"
-                android:gravity="center_vertical">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="@dimen/_36sdp"
-                    android:layout_height="@dimen/_36sdp"
-                    app:cardCornerRadius="10dp"
-                    app:cardBackgroundColor="@color/surfaceContainerLow"
-                    app:strokeWidth="0dp">
-
-                    <ImageView
-                        android:id="@+id/coverImage"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:background="@color/surfaceContainerLow"
-                        android:contentDescription="Cover Art" />
-
-                </com.google.android.material.card.MaterialCardView>
+                android:layout_marginBottom="@dimen/_8sdp"
+                app:cardBackgroundColor="@color/surfaceContainerHighest"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_10sdp"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/_8sdp">
 
-                    <TextView
-                        android:id="@+id/albumTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/app_name"
-                        android:fontFamily="@font/avenir_next_bold"
-                        android:textColor="@color/textMain"
-                        android:textSize="@dimen/_13ssp"/>
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="@dimen/_36sdp"
+                        android:layout_height="@dimen/_36sdp"
+                        app:cardBackgroundColor="@color/surfaceContainerLow"
+                        app:cardCornerRadius="10dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
-                    <TextView
-                        android:id="@+id/albumSubTitle"
-                        android:layout_width="wrap_content"
+                        <ImageView
+                            android:id="@+id/coverImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@color/surfaceContainerLow"
+                            android:contentDescription="Cover Art"
+                            android:scaleType="centerCrop" />
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="@string/app_name"
-                        android:fontFamily="@font/avenir_next_regular"
-                        android:textSize="@dimen/_10ssp"
-                        android:textColor="@color/textSec"/>
+                        android:layout_marginStart="@dimen/_10sdp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/albumTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:maxLines="1"
+                            android:text="@string/app_name"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_13ssp" />
+
+                        <TextView
+                            android:id="@+id/albumSubTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="@string/app_name"
+                            android:textColor="@color/textSec"
+                            android:textSize="@dimen/_10ssp" />
+
+                    </LinearLayout>
 
                 </LinearLayout>
 
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Bento Quick Actions Row 1 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_8sdp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/go_to_album"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:paddingVertical="@dimen/_11sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Go to album"
+                            android:src="@drawable/baseline_album_24"
+                            app:tint="@color/textMain" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_5sdp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Go to album"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_11ssp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/add_to_library"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:paddingVertical="@dimen/_11sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Add to library"
+                            android:src="@drawable/round_add_24"
+                            app:tint="@color/textMain" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_5sdp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Add to library"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_11ssp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
             </LinearLayout>
 
-        </com.google.android.material.card.MaterialCardView>
+            <!-- Bento Quick Actions Row 2 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_8sdp"
+                android:orientation="horizontal">
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/go_to_album"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Go to album"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/baseline_album_24"/>
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/download"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/share"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Share song"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/share_24px"/>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:paddingVertical="@dimen/_11sdp">
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/add_to_library"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Add to library"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/round_add_24"/>
+                        <ImageView
+                            android:id="@+id/download_icon"
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Download"
+                            android:src="@drawable/baseline_download_for_offline_24"
+                            app:tint="@color/textMain" />
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/pin_quick_pick"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Pin to Quick Picks"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/bolt_24px"/>
+                        <TextView
+                            android:id="@+id/download_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_5sdp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Download"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_11ssp" />
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/download"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Download song"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/baseline_download_for_offline_24"/>
+                    </LinearLayout>
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/recommendations"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Similar songs &amp; recommendations"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/ic_recommendation"/>
+                </com.google.android.material.card.MaterialCardView>
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/cast_device_option"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Cast to device"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/ic_cast_24"/>
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/share"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/sleep_timer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Sleep timer"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/ic_sleep_timer"/>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/_8sdp"
+                        android:paddingVertical="@dimen/_11sdp">
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/playback_speed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Playback speed"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/ic_speed"/>
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Share song"
+                            android:src="@drawable/share_24px"
+                            app:tint="@color/textMain" />
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/equalizer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Equalizer"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/ic_equalizer"/>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_5sdp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Share song"
+                            android:textColor="@color/textMain"
+                            android:textSize="@dimen/_11ssp" />
 
-        <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
-            android:id="@+id/lyrics_tools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="Lyrics options &amp; share"
-            app:iconTint="@color/textMain"
-            android:src="@drawable/baseline_lyrics_24"/>
+                    </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Artists"
-            android:fontFamily="@font/avenir_next_bold"
-            android:textColor="@color/green"
-            android:textSize="@dimen/_13ssp"
-            android:paddingHorizontal="@dimen/_14sdp"
-            android:paddingTop="@dimen/_8sdp"
-            android:paddingBottom="@dimen/_4sdp"/>
+                </com.google.android.material.card.MaterialCardView>
 
-    </LinearLayout>
+            </LinearLayout>
+
+            <!-- Grouped Bento Card: Playback & Audio Controls -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_8sdp"
+                app:cardBackgroundColor="@color/surfaceContainerHighest"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+                        android:id="@+id/cast_device_option"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:src="@drawable/ic_cast_24"
+                        app:iconTint="@color/textMain"
+                        app:title="Cast to device" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/_14sdp"
+                        android:background="#14FFFFFF" />
+
+                    <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+                        android:id="@+id/sleep_timer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:src="@drawable/ic_sleep_timer"
+                        app:iconTint="@color/textMain"
+                        app:title="Sleep timer" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/_14sdp"
+                        android:background="#14FFFFFF" />
+
+                    <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+                        android:id="@+id/playback_speed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:src="@drawable/ic_speed"
+                        app:iconTint="@color/textMain"
+                        app:title="Playback speed" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/_14sdp"
+                        android:background="#14FFFFFF" />
+
+                    <com.harsh.shah.saavnmp3.utils.customview.BottomSheetItemView
+                        android:id="@+id/equalizer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:src="@drawable/ic_equalizer"
+                        app:iconTint="@color/textMain"
+                        app:title="Equalizer" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Artists Section -->
+            <LinearLayout
+                android:id="@+id/artists_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:paddingHorizontal="@dimen/_4sdp"
+                    android:paddingTop="@dimen/_4sdp"
+                    android:paddingBottom="@dimen/_6sdp"
+                    android:text="Artists"
+                    android:textColor="@color/green"
+                    android:textSize="@dimen/_12ssp" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:id="@+id/artists_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
 

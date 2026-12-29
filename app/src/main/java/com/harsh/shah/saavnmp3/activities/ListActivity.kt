@@ -190,15 +190,15 @@ class ListActivity : AppCompatActivity() {
             SharedPreferenceManager.getInstance(this@ListActivity)
         val savedLibraries: SavedLibraries? = sharedPreferenceManager.savedLibrariesData
         if (savedLibraries == null || savedLibraries.lists == null) {
-            _binding.addToLibrary.titleTextView?.text = "Add to library"
-            _binding.addToLibrary.iconImageView?.setImageResource(R.drawable.round_add_24)
+            _binding.addToLibraryTitle.text = "Add to library"
+            _binding.addToLibraryIcon.setImageResource(R.drawable.round_add_24)
         } else {
             if (isAlbumInLibrary(albumItem!!, savedLibraries)) {
-                _binding.addToLibrary.titleTextView?.text = "Remove from library"
-                _binding.addToLibrary.iconImageView?.setImageResource(R.drawable.round_close_24)
+                _binding.addToLibraryTitle.text = "Remove"
+                _binding.addToLibraryIcon.setImageResource(R.drawable.round_close_24)
             } else {
-                _binding.addToLibrary.titleTextView?.text = "Add to library"
-                _binding.addToLibrary.iconImageView?.setImageResource(R.drawable.round_add_24)
+                _binding.addToLibraryTitle.text = "Add to library"
+                _binding.addToLibraryIcon.setImageResource(R.drawable.round_add_24)
             }
         }
         _binding.addToLibrary.setOnClickListener {
@@ -211,21 +211,24 @@ class ListActivity : AppCompatActivity() {
         val textMainColor = resources.getColor(R.color.textMain, null)
 
         if (isDownloaded) {
-            _binding.downloadAlbum?.titleTextView?.text = "Downloaded"
-            _binding.downloadAlbum?.iconImageView?.setImageResource(R.drawable.round_done_24)
-            _binding.downloadAlbum?.iconImageView?.imageTintList = ColorStateList.valueOf(primaryColor)
+            _binding.downloadAlbumTitle.text = "Downloaded"
+            _binding.downloadAlbumIcon.setImageResource(R.drawable.round_done_24)
+            _binding.downloadAlbumIcon.imageTintList = ColorStateList.valueOf(primaryColor)
         } else {
             val label = if (isAlbum) "Download Album" else "Download Playlist"
-            _binding.downloadAlbum?.titleTextView?.text = label
-            _binding.downloadAlbum?.iconImageView?.setImageResource(R.drawable.baseline_download_for_offline_24)
-            _binding.downloadAlbum?.iconImageView?.imageTintList = ColorStateList.valueOf(textMainColor)
+            _binding.downloadAlbumTitle.text = label
+            _binding.downloadAlbumIcon.setImageResource(R.drawable.baseline_download_for_offline_24)
+            _binding.downloadAlbumIcon.imageTintList = ColorStateList.valueOf(textMainColor)
         }
 
-        _binding.downloadAlbum?.setOnClickListener {
+        _binding.downloadAlbum.setOnClickListener {
             bottomSheetDialog.dismiss()
             startDownloadCurrentCollection()
         }
 
+        if (artistData.isNotEmpty()) {
+            _binding.artistsSection.visibility = View.VISIBLE
+        }
         for (artist in artistData) {
             try {
                 val imgUrl = artist.image ?: ""
@@ -244,7 +247,7 @@ class ListActivity : AppCompatActivity() {
                             )
                     )
                 }
-                _binding.main.addView(bottomSheetItemView)
+                _binding.artistsContainer.addView(bottomSheetItemView)
             } catch (e: Exception) {
                 Log.e("ListActivity", "BottomSheetDialog: ", e)
             }

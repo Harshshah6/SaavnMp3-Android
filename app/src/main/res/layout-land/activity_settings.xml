@@ -538,33 +538,47 @@
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp" />
 
-                        <RadioGroup
+                        <com.google.android.material.button.MaterialButtonToggleGroup
                             android:id="@+id/theme_chip_group"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp">
+                            android:layout_marginTop="8dp"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
 
-                            <com.google.android.material.radiobutton.MaterialRadioButton
+                            <com.google.android.material.button.MaterialButton
                                 android:id="@+id/system"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Follow System"
-                                android:textColor="?attr/colorOnSurface" />
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="System"
+                                app:cornerRadius="12dp" />
 
-                            <com.google.android.material.radiobutton.MaterialRadioButton
+                            <com.google.android.material.button.MaterialButton
                                 android:id="@+id/dark"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Dark Theme"
-                                android:textColor="?attr/colorOnSurface" />
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Dark"
+                                app:cornerRadius="12dp" />
 
-                            <com.google.android.material.radiobutton.MaterialRadioButton
+                            <com.google.android.material.button.MaterialButton
                                 android:id="@+id/light"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Light Theme"
-                                android:textColor="?attr/colorOnSurface" />
-                        </RadioGroup>
+                                style="?attr/materialButtonOutlinedStyle"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="Light"
+                                app:cornerRadius="12dp" />
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
 
                         <View
                             android:layout_width="match_parent"

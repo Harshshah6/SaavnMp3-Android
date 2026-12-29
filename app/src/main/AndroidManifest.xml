@@ -104,6 +104,9 @@
             android:name=".activities.SettingsActivity"
             android:exported="false" />
         <activity
+            android:name=".activities.StorageManagerActivity"
+            android:exported="false" />
+        <activity
             android:name=".activities.SearchActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustPan" />

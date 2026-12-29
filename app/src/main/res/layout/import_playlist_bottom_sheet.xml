@@ -7,7 +7,6 @@
     android:paddingTop="@dimen/_10sdp"
     android:paddingBottom="@dimen/_18sdp">
 
-    <!-- Material 3 Drag Handle -->
     <View
         android:id="@+id/bar"
         android:layout_width="36dp"
@@ -36,107 +35,167 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="@dimen/_16sdp">
+            android:paddingHorizontal="@dimen/_14sdp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:fontFamily="@font/avenir_next_bold"
-                android:paddingVertical="@dimen/_2sdp"
-                android:text="Import Playlist"
-                android:textColor="@color/textMain"
-                android:textSize="@dimen/_16ssp" />
-
-            <TextView
+            <!-- Header -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/_2sdp"
-                android:layout_marginBottom="@dimen/_10sdp"
-                android:fontFamily="@font/avenir_next_regular"
-                android:gravity="center"
-                android:text="Paste a public link from Spotify, Apple Music, YouTube Music, or Amazon Music — or paste songs / pick a CSV, M3U, TXT, or backup file."
-                android:textColor="@color/textSec"
-                android:textSize="@dimen/_10ssp" />
+                android:layout_marginBottom="@dimen/_12sdp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/source_input_layout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="@dimen/_36sdp"
+                    android:layout_height="@dimen/_36sdp"
+                    app:cardBackgroundColor="@color/surfaceContainerHighest"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Import Playlist"
+                        android:padding="@dimen/_8sdp"
+                        android:src="@drawable/ic_import"
+                        app:tint="?attr/colorPrimary" />
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_10sdp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/avenir_next_bold"
+                        android:text="Import Playlist"
+                        android:textColor="@color/textMain"
+                        android:textSize="@dimen/_15ssp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/avenir_next_regular"
+                        android:text="Spotify, Apple Music, YouTube Music, Amazon, or CSV"
+                        android:textColor="@color/textSec"
+                        android:textSize="@dimen/_10ssp" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- Bento Grouped Input Card -->
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/_10sdp"
-                android:hint="Playlist URL or song list"
-                app:boxCornerRadiusBottomEnd="14dp"
-                app:boxCornerRadiusBottomStart="14dp"
-                app:boxCornerRadiusTopEnd="14dp"
-                app:boxCornerRadiusTopStart="14dp"
-                app:boxStrokeColor="@color/buttonBackground"
-                app:endIconMode="clear_text">
+                app:cardBackgroundColor="@color/surfaceContainerHighest"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/source_input"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/avenir_next_regular"
-                    android:gravity="top|start"
-                    android:inputType="textMultiLine|textUri"
-                    android:maxLines="5"
-                    android:minLines="2"
-                    android:textColor="@color/textMain" />
+                    android:orientation="vertical">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/source_input_layout"
+                        style="@style/Widget.Material3.TextInputLayout.FilledBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Playlist link or song list"
+                        app:boxBackgroundColor="@android:color/transparent"
+                        app:boxStrokeWidth="0dp"
+                        app:boxStrokeWidthFocused="0dp"
+                        app:endIconMode="clear_text">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/name_input_layout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/_10sdp"
-                android:hint="Playlist name (optional)"
-                app:boxCornerRadiusBottomEnd="14dp"
-                app:boxCornerRadiusBottomStart="14dp"
-                app:boxCornerRadiusTopEnd="14dp"
-                app:boxCornerRadiusTopStart="14dp"
-                app:boxStrokeColor="@color/buttonBackground">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/source_input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:gravity="top|start"
+                            android:inputType="textMultiLine|textUri"
+                            android:maxLines="4"
+                            android:minLines="2"
+                            android:textColor="@color/textMain"
+                            android:textColorHint="@color/textSec" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/playlist_name_input"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/avenir_next_regular"
-                    android:singleLine="true"
-                    android:textColor="@color/textMain" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/_12sdp"
+                        android:background="#14FFFFFF" />
 
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/name_input_layout"
+                        style="@style/Widget.Material3.TextInputLayout.FilledBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Playlist name (optional)"
+                        app:boxBackgroundColor="@android:color/transparent"
+                        app:boxStrokeWidth="0dp"
+                        app:boxStrokeWidthFocused="0dp">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/playlist_name_input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:singleLine="true"
+                            android:textColor="@color/textMain"
+                            android:textColorHint="@color/textSec" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 2-Column Bento Quick Source Actions -->
             <LinearLayout
                 android:id="@+id/quick_source_actions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/_10sdp"
+                android:layout_marginBottom="@dimen/_12sdp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_paste"
                     style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="@dimen/_4sdp"
+                    android:layout_weight="1"
                     android:fontFamily="@font/avenir_next_bold"
-                    android:text="Paste"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Paste Link"
                     android:textSize="@dimen/_11ssp"
-                    app:cornerRadius="999dp" />
+                    app:cornerRadius="14dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_pick_file"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_8sdp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="@dimen/_4sdp"
                     android:layout_weight="1"
                     android:fontFamily="@font/avenir_next_bold"
-                    android:text="Choose File (CSV / M3U / JSON)"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Choose File"
                     android:textSize="@dimen/_11ssp"
-                    app:cornerRadius="999dp" />
+                    app:cornerRadius="14dp" />
 
             </LinearLayout>
 
@@ -153,7 +212,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:indeterminate="true"
-                    app:indicatorColor="@color/buttonBackground"
+                    app:indicatorColor="?attr/colorPrimary"
                     app:trackCornerRadius="999dp" />
 
                 <TextView
@@ -170,34 +229,28 @@
 
             </LinearLayout>
 
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_import"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:fontFamily="@font/avenir_next_bold"
+                android:text="Import Playlist"
+                android:textColor="?attr/colorOnPrimary"
+                android:textSize="@dimen/_12ssp"
+                app:backgroundTint="?attr/colorPrimary"
+                app:cornerRadius="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_cancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_cancel"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/avenir_next_bold"
-                    android:text="Cancel"
-                    android:textColor="@color/textSec" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_import"
-                    style="@style/Widget.Material3.Button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/_8sdp"
-                    android:fontFamily="@font/avenir_next_bold"
-                    android:text="Import"
-                    android:textColor="@color/background"
-                    app:backgroundTint="@color/buttonBackground"
-                    app:cornerRadius="999dp" />
-
-            </LinearLayout>
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/_4sdp"
+                android:fontFamily="@font/avenir_next_bold"
+                android:text="Cancel"
+                android:textColor="@color/textSec" />
 
         </LinearLayout>
 

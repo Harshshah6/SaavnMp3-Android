@@ -1243,7 +1243,7 @@ object MusicPlayerManager {
         // card is rendered from the Media3 session, which reads the current
         // player's MediaItem. Items without metadata show a blank card.
         // (Merged: upstream offline finalUrl above + our Auto metadata here.)
-        val mediaItem = MediaItem.Builder()
+        val mediaItemBuilder = MediaItem.Builder()
             .setUri(finalUrl)
             .setMediaId(MUSIC_ID ?: SONG_URL ?: "")
             .setMediaMetadata(
@@ -1255,7 +1255,10 @@ object MusicPlayerManager {
                     .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
                     .build()
             )
-            .build()
+        if (!MUSIC_ID.isNullOrBlank() && !finalUrl.startsWith("file://")) {
+            mediaItemBuilder.setCustomCacheKey("track_${MUSIC_ID}")
+        }
+        val mediaItem = mediaItemBuilder.build()
         if (MUSIC_ID != currentlyPlayingTrackId) {
             AudioWaveformAnalyzer.reset()
         }
@@ -1355,6 +1358,7 @@ object MusicPlayerManager {
                         MUSIC_DESCRIPTION = "${MusicOverviewActivity.convertPlayCount(firstSong.playCount ?: 0)} plays | ${firstSong.year} | ${firstSong.copyright}"
                         firstSong.image?.lastOrNull()?.url?.let { IMAGE_URL = it }
                         SONG_URL = getDownloadUrl(firstSong.downloadUrl)
+                        cacheTrackMetadata(ctx, targetId, MUSIC_TITLE, MUSIC_DESCRIPTION, IMAGE_URL, SONG_URL)
                         setMusicDetails(IMAGE_URL, MUSIC_TITLE, MUSIC_DESCRIPTION, targetId)
                         prepareMediaPlayer()
 
@@ -1371,14 +1375,14 @@ object MusicPlayerManager {
                             artistId = primaryArtist?.id,
                             artistName = primaryArtist?.name()
                         )
-                    } else if (!tryPlayOfflineTrack(ctx, targetId)) {
+                    } else if (!tryPlayOfflineTrack(ctx, targetId) && !tryPlayCachedTrack(ctx, targetId)) {
                         isTransitioning = false
                         isPreparingUserSelection = false
                         releaseWakeLock()
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error parsing song response in playTrack", e)
-                    if (!tryPlayOfflineTrack(ctx, targetId)) {
+                    if (!tryPlayOfflineTrack(ctx, targetId) && !tryPlayCachedTrack(ctx, targetId)) {
                         isTransitioning = false
                         isPreparingUserSelection = false
                         releaseWakeLock()
@@ -1387,13 +1391,62 @@ object MusicPlayerManager {
             }
             override fun onErrorResponse(tag: String?, message: String?) {
                 if (playbackRequestSeq != requestSeq || MUSIC_ID != targetId) return
-                if (!tryPlayOfflineTrack(ctx, targetId)) {
+                if (!tryPlayOfflineTrack(ctx, targetId) && !tryPlayCachedTrack(ctx, targetId)) {
                     isTransitioning = false
                     isPreparingUserSelection = false
                     releaseWakeLock()
                 }
             }
         })
+    }
+
+    private data class CachedTrackMeta(
+        val id: String,
+        val title: String?,
+        val description: String?,
+        val imageUrl: String?,
+        val songUrl: String?
+    )
+
+    private fun cacheTrackMetadata(
+        ctx: Context,
+        id: String,
+        title: String?,
+        description: String?,
+        imageUrl: String?,
+        songUrl: String?
+    ) {
+        if (songUrl.isNullOrBlank()) return
+        try {
+            val prefs = ctx.getSharedPreferences("melotune_track_cache", Context.MODE_PRIVATE)
+            val meta = CachedTrackMeta(id, title, description, imageUrl, songUrl)
+            prefs.edit().putString("meta_$id", Gson().toJson(meta)).apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun tryPlayCachedTrack(ctx: Context, targetId: String): Boolean {
+        return try {
+            val prefs = ctx.getSharedPreferences("melotune_track_cache", Context.MODE_PRIVATE)
+            val raw = prefs.getString("meta_$targetId", null) ?: return false
+            val meta = Gson().fromJson(raw, CachedTrackMeta::class.java) ?: return false
+            val url = meta.songUrl?.takeIf { it.isNotBlank() } ?: return false
+            val cache = simpleCache ?: return false
+            val cachedByKey = cache.getCachedBytes("track_$targetId", 0L, Long.MAX_VALUE)
+            val cachedByUrl = cache.getCachedBytes(url, 0L, Long.MAX_VALUE)
+            if (cachedByKey <= 0L && cachedByUrl <= 0L) return false
+
+            MUSIC_TITLE = meta.title ?: targetId
+            MUSIC_DESCRIPTION = "${meta.description.orEmpty()} (Cached)".trim()
+            IMAGE_URL = meta.imageUrl
+            SONG_URL = url
+            setMusicDetails(IMAGE_URL, MUSIC_TITLE, MUSIC_DESCRIPTION, targetId)
+            prepareMediaPlayer()
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "tryPlayCachedTrack failed", e)
+            false
+        }
     }
 
     private fun tryPlayOfflineTrack(ctx: Context, targetId: String): Boolean {

@@ -150,6 +150,7 @@ class SearchActivity : AppCompatActivity() {
             1
         }
         binding!!.recyclerView.setLayoutManager(GridLayoutManager(this, spanCount))
+        setupBrowseCategories(widthDp)
         binding!!.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
@@ -163,8 +164,6 @@ class SearchActivity : AppCompatActivity() {
                 }
             }
         })
-
-        binding!!.edittext.requestFocus()
 
         // Show history when field is focused and empty
         binding!!.edittext.setOnFocusChangeListener { _, hasFocus ->
@@ -205,9 +204,13 @@ class SearchActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable) {
                 if (s.toString().isEmpty()) {
                     binding!!.clearIcon.visibility = View.GONE
-                    showHistoryPanel()
+                    binding!!.browseCategoriesSection?.visibility = View.VISIBLE
+                    binding!!.recyclerView.visibility = View.GONE
+                    if (binding!!.edittext.hasFocus()) showHistoryPanel() else hideHistoryPanel()
                 } else {
                     binding!!.clearIcon.visibility = View.VISIBLE
+                    binding!!.browseCategoriesSection?.visibility = View.GONE
+                    binding!!.recyclerView.visibility = View.VISIBLE
                     hideHistoryPanel()
                 }
 
@@ -232,9 +235,71 @@ class SearchActivity : AppCompatActivity() {
         binding!!.clearIcon.setOnClickListener {
             binding!!.edittext.setText("")
         }
+    }
 
-        // Show history immediately if the field opens empty
-        if (binding!!.edittext.text.isNullOrEmpty()) showHistoryPanel()
+    private data class BrowseCategory(
+        val title: String,
+        val subtitle: String,
+        val query: String,
+        val colorHex: Int,
+        val iconRes: Int
+    )
+
+    private fun setupBrowseCategories(widthDp: Int) {
+        val categories = listOf(
+            BrowseCategory("Trending Hits", "Mood & Genre", "trending top hits", 0xFF8C2D4A.toInt(), R.drawable.bolt_24px),
+            BrowseCategory("Hindi", "Language", "top hindi songs", 0xFF1E4D6B.toInt(), R.drawable.baseline_library_music_24),
+            BrowseCategory("English", "Language", "top english songs", 0xFF3E2D6B.toInt(), R.drawable.baseline_album_24),
+            BrowseCategory("Punjabi", "Language", "top punjabi songs", 0xFF6B3E1E.toInt(), R.drawable.baseline_library_music_24),
+            BrowseCategory("Tamil", "Language", "top tamil songs", 0xFF1B5442.toInt(), R.drawable.baseline_album_24),
+            BrowseCategory("Telugu", "Language", "top telugu songs", 0xFF5E2B3E.toInt(), R.drawable.baseline_library_music_24),
+            BrowseCategory("Lo-Fi & Chill", "Mood & Genre", "lofi chill", 0xFF284B52.toInt(), R.drawable.ic_sleep_timer),
+            BrowseCategory("Workout", "Mood & Genre", "workout gym hits", 0xFF6E2626.toInt(), R.drawable.ic_speed),
+            BrowseCategory("Party", "Mood & Genre", "party dance hits", 0xFF4F2B63.toInt(), R.drawable.shuffle_24px),
+            BrowseCategory("Romantic", "Mood & Genre", "romantic love songs", 0xFF7A2848.toInt(), R.drawable.favorite_24px),
+            BrowseCategory("Malayalam", "Language", "top malayalam songs", 0xFF244D36.toInt(), R.drawable.baseline_library_music_24),
+            BrowseCategory("Kannada", "Language", "top kannada songs", 0xFF4A3D1B.toInt(), R.drawable.baseline_album_24),
+            BrowseCategory("Bengali", "Language", "top bengali songs", 0xFF2E3F5E.toInt(), R.drawable.baseline_library_music_24),
+            BrowseCategory("Marathi", "Language", "top marathi songs", 0xFF5E3920.toInt(), R.drawable.baseline_album_24),
+            BrowseCategory("Gujarati", "Language", "top gujarati songs", 0xFF244E59.toInt(), R.drawable.baseline_library_music_24),
+            BrowseCategory("Bhojpuri", "Language", "top bhojpuri songs", 0xFF54304D.toInt(), R.drawable.baseline_album_24),
+            BrowseCategory("90s Retro", "Mood & Genre", "90s retro hits", 0xFF3E4554.toInt(), R.drawable.ic_history),
+            BrowseCategory("Devotional", "Mood & Genre", "bhakti devotional", 0xFF66491D.toInt(), R.drawable.star_24px)
+        )
+        val cols = if (widthDp >= 600) 3 else 2
+        binding!!.browseCategoriesRecycler?.layoutManager = GridLayoutManager(this, cols)
+        binding!!.browseCategoriesRecycler?.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+            override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+                val v = android.view.LayoutInflater.from(parent.context)
+                    .inflate(R.layout.item_search_browse_card, parent, false)
+                return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(v) {}
+            }
+
+            override fun getItemCount(): Int = categories.size
+
+            override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
+                val cat = categories[position]
+                val card = holder.itemView.findViewById<com.google.android.material.card.MaterialCardView>(R.id.card)
+                val title = holder.itemView.findViewById<TextView>(R.id.title)
+                val subtitle = holder.itemView.findViewById<TextView>(R.id.subtitle)
+                val icon = holder.itemView.findViewById<android.widget.ImageView>(R.id.badge_icon)
+                card.setCardBackgroundColor(cat.colorHex)
+                title.text = cat.title
+                subtitle.text = cat.subtitle
+                icon.setImageResource(cat.iconRes)
+                card.setOnClickListener {
+                    binding!!.edittext.setText(cat.query)
+                    binding!!.edittext.setSelection(cat.query.length)
+                    binding!!.edittext.clearFocus()
+                    hideKeyboard(binding!!.edittext)
+                    hideHistoryPanel()
+                    binding!!.browseCategoriesSection?.visibility = View.GONE
+                    binding!!.recyclerView.visibility = View.VISIBLE
+                    addToHistory(cat.query)
+                    showData(cat.query)
+                }
+            }
+        }
     }
 
     private fun hideKeyboard(view: View) {

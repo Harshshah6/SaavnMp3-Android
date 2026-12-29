@@ -48,7 +48,29 @@ class ActivitySeeMoreListAdapter : RecyclerView.Adapter<ActivitySeeMoreListAdapt
         val coverTitle = holder.itemView.findViewById<TextView>(R.id.coverTitle)
         val coverPlayed = holder.itemView.findViewById<TextView>(R.id.coverPlayed)
         val positionTextView = holder.itemView.findViewById<TextView>(R.id.position)
-        holder.itemView.findViewById<ImageView?>(R.id.more)
+        val moreIcon = holder.itemView.findViewById<ImageView?>(R.id.more)
+        moreIcon?.setOnClickListener { v ->
+            val song = data?.getOrNull(position) ?: return@setOnClickListener
+            val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
+            popup.menu.add("Play Next")
+            popup.menu.add("Add to Queue")
+            popup.setOnMenuItemClickListener { menuItem ->
+                when (menuItem.title) {
+                    "Play Next" -> {
+                        MusicPlayerManager.playNext(song.id)
+                        android.widget.Toast.makeText(v.context, "Song will play next", android.widget.Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                    "Add to Queue" -> {
+                        MusicPlayerManager.addToQueue(song.id)
+                        android.widget.Toast.makeText(v.context, "Song added to queue", android.widget.Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
 
         positionTextView.text = (position + 1).toString()
         coverTitle.text = data!![position]!!.name()

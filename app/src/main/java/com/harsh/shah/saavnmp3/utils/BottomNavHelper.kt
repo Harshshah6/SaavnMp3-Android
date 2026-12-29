@@ -68,10 +68,17 @@ object BottomNavHelper {
             }
 
             val intent = Intent(activity, targetClass).apply {
-                addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (targetClass == MainActivity::class.java) {
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                } else {
+                    addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
                 putExtra(EXTRA_FROM_BOTTOM_NAV, true)
             }
             activity.startActivity(intent)
+            if (activity !is MainActivity) {
+                activity.finish()
+            }
             @Suppress("DEPRECATION")
             activity.overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_fade_out)
             true

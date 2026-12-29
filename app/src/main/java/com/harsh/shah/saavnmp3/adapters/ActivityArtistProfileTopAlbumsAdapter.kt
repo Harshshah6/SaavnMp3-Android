@@ -53,6 +53,39 @@ class ActivityArtistProfileTopAlbumsAdapter(private val data: MutableList<Albums
             itemView.coverImage.setImageResource(R.drawable.baseline_album_24)
         }
 
+        itemView.more.setOnClickListener { v ->
+            val album = data[position] ?: return@setOnClickListener
+            val popup = androidx.appcompat.widget.PopupMenu(v.context, v)
+            popup.menu.add("Open Album")
+            popup.menu.add("Share")
+            popup.setOnMenuItemClickListener { menuItem ->
+                when (menuItem.title) {
+                    "Open Album" -> {
+                        val itemImages = album.image
+                        val itemUrl = if (itemImages.isNullOrEmpty()) "" else itemImages[itemImages.size - 1]?.url ?: ""
+                        val albumItem = AlbumItem(album.id, album.name(), itemUrl, album.id)
+                        v.context.startActivity(
+                            Intent(v.context, ListActivity::class.java)
+                                .putExtra("data", Gson().toJson(albumItem))
+                                .putExtra("type", "album")
+                                .putExtra("id", album.id)
+                        )
+                        true
+                    }
+                    "Share" -> {
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "${album.name()} - ${album.url ?: ""}".trim())
+                        }
+                        v.context.startActivity(Intent.createChooser(shareIntent, "Share Album"))
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
+
         holder.itemView.setOnClickListener(View.OnClickListener {
             val item = data[position] ?: return@OnClickListener
             val itemImages = item.image

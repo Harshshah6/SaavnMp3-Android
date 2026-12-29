@@ -9,63 +9,81 @@
     android:fitsSystemWindows="true"
     android:background="?attr/colorSurface">
 
-    <!-- Material 3 Toolbar -->
-    <LinearLayout
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:paddingHorizontal="@dimen/_12sdp"
-        android:paddingVertical="@dimen/_8sdp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-
-        <ImageView
-            android:id="@+id/back_button"
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:padding="@dimen/_6sdp"
-            android:src="@drawable/round_arrow_back_24"
-            android:onClick="backPress"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/actionBarItemBackground"
-            app:tint="?attr/colorOnSurface"
-            android:contentDescription="Back"
-            tools:ignore="UsingOnClickInXml" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Settings"
-            android:fontFamily="@font/avenir_next_bold"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="@dimen/_18ssp"
-            android:paddingHorizontal="@dimen/_8sdp" />
-
-    </LinearLayout>
-
-    <com.google.android.material.divider.MaterialDivider
-        android:id="@+id/divider"
-        android:layout_width="match_parent"
-        android:layout_height="0.6dp"
-        app:dividerColor="?attr/colorOutlineVariant"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-    <ScrollView
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:fillViewport="true"
-        android:overScrollMode="never"
-        android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@id/divider"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/mini_player"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/mini_player">
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurface"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
+
+            <LinearLayout
+                android:id="@+id/toolbar_wrapper"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:layout_scrollFlags="scroll|enterAlways|snap">
+
+                <!-- Material 3 Toolbar -->
+                <LinearLayout
+                    android:id="@+id/toolbar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="@dimen/_12sdp"
+                    android:paddingVertical="@dimen/_8sdp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:id="@+id/back_button"
+                        android:layout_width="@dimen/_34sdp"
+                        android:layout_height="@dimen/_34sdp"
+                        android:padding="@dimen/_6sdp"
+                        android:src="@drawable/round_arrow_back_24"
+                        android:onClick="backPress"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/actionBarItemBackground"
+                        app:tint="?attr/colorOnSurface"
+                        android:contentDescription="Back"
+                        tools:ignore="UsingOnClickInXml" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Settings"
+                        android:fontFamily="@font/avenir_next_bold"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="@dimen/_18ssp"
+                        android:paddingHorizontal="@dimen/_8sdp" />
+
+                </LinearLayout>
+
+                <com.google.android.material.divider.MaterialDivider
+                    android:id="@+id/divider"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.6dp"
+                    app:dividerColor="?attr/colorOutlineVariant" />
+
+            </LinearLayout>
+
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -73,6 +91,231 @@
             android:paddingHorizontal="@dimen/_10sdp"
             android:paddingVertical="@dimen/_10sdp"
             android:orientation="vertical">
+
+            <!-- Bento Quick Access Grid -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_8sdp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/bento_equalizer"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="@dimen/_16sdp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_12sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Equalizer"
+                            android:src="@drawable/ic_equalizer"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_6sdp"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:text="Equalizer"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/_12ssp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="10-band DSP &amp; presets"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="@dimen/_9ssp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/bento_downloads"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="@dimen/_16sdp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_12sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Downloads"
+                            android:src="@drawable/baseline_download_for_offline_24"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_6sdp"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:text="Downloads"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/_12ssp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Offline tracks &amp; storage"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="@dimen/_9ssp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/_10sdp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/bento_stats"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="@dimen/_16sdp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_12sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Stats"
+                            android:src="@drawable/bolt_24px"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_6sdp"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:text="Wrapped Stats"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/_12ssp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Top songs &amp; artists"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="@dimen/_9ssp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/bento_backup"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="@dimen/_16sdp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/_12sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_20sdp"
+                            android:layout_height="@dimen/_20sdp"
+                            android:contentDescription="Backup"
+                            android:src="@drawable/ic_export"
+                            app:tint="?attr/colorPrimary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/_6sdp"
+                            android:fontFamily="@font/avenir_next_bold"
+                            android:text="Backup &amp; Restore"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="@dimen/_12ssp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/avenir_next_regular"
+                            android:maxLines="1"
+                            android:text="Export or import JSON"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="@dimen/_9ssp" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
 
             <!-- 1. Appearance & Theme Manager Card -->
             <TextView
@@ -89,9 +332,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="@dimen/_16sdp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 android:layout_marginBottom="@dimen/_12sdp">
 
@@ -112,38 +356,56 @@
                         android:fontFamily="@font/avenir_next_bold"
                         android:textSize="@dimen/_12ssp" />
 
-                    <!-- RadioGroup for System, Dark, Light -->
-                    <RadioGroup
+                    <!-- Segmented Pill for System, Dark, Light -->
+                    <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/theme_chip_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:paddingHorizontal="@dimen/_12sdp">
+                        android:layout_marginTop="@dimen/_6sdp"
+                        android:paddingHorizontal="@dimen/_12sdp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
-                        <com.google.android.material.radiobutton.MaterialRadioButton
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/system"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
                             android:fontFamily="@font/avenir_next_regular"
-                            android:textColor="?attr/colorOnSurface"
-                            android:text="Follow System" />
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="System"
+                            android:textSize="@dimen/_11ssp"
+                            app:cornerRadius="12dp" />
 
-                        <com.google.android.material.radiobutton.MaterialRadioButton
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/dark"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
                             android:fontFamily="@font/avenir_next_regular"
-                            android:textColor="?attr/colorOnSurface"
-                            android:text="Dark Mode" />
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Dark"
+                            android:textSize="@dimen/_11ssp"
+                            app:cornerRadius="12dp" />
 
-                        <com.google.android.material.radiobutton.MaterialRadioButton
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/light"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            style="?attr/materialButtonOutlinedStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
                             android:fontFamily="@font/avenir_next_regular"
-                            android:textColor="?attr/colorOnSurface"
-                            android:text="Light Mode" />
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Light"
+                            android:textSize="@dimen/_11ssp"
+                            app:cornerRadius="12dp" />
 
-                    </RadioGroup>
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
 
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"
@@ -276,9 +538,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="@dimen/_16sdp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 android:layout_marginBottom="@dimen/_12sdp">
 
@@ -399,53 +662,6 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/equalizer_setting"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_14sdp"
-                        android:paddingVertical="@dimen/_10sdp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Equalizer &amp; AutoEQ"
-                                android:fontFamily="@font/avenir_next_bold"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="@dimen/_13ssp" />
-
-                            <TextView
-                                android:id="@+id/equalizer_status_text"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="10-band studio DSP, bass boost &amp; AutoEQ presets"
-                                android:fontFamily="@font/avenir_next_regular"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="@dimen/_10ssp"
-                                android:layout_marginTop="2dp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="@dimen/_20sdp"
-                            android:layout_height="@dimen/_20sdp"
-                            android:src="@drawable/ic_equalizer"
-                            app:tint="?attr/colorPrimary"
-                            android:contentDescription="Equalizer" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
                         android:id="@+id/sleep_timer_setting"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -511,9 +727,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="@dimen/_16sdp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 android:layout_marginBottom="@dimen/_12sdp">
 
@@ -604,9 +821,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="@dimen/_16sdp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                 android:layout_marginBottom="@dimen/_16sdp">
 
@@ -623,60 +841,6 @@
                         app:textHead="Store Track &amp; Album Cache"
                         app:textOff="Will not store details in cache. Higher data usage."
                         app:textOn="Stores data locally in cache for instant playback and offline access." />
-
-                    <com.google.android.material.divider.MaterialDivider
-                        android:layout_width="match_parent"
-                        android:layout_height="0.5dp"
-                        app:dividerColor="?attr/colorOutlineVariant"
-                        android:layout_marginVertical="@dimen/_4sdp"
-                        android:layout_marginHorizontal="@dimen/_12sdp" />
-
-                    <LinearLayout
-                        android:id="@+id/clear_cache"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_14sdp"
-                        android:paddingVertical="@dimen/_10sdp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Clear All Cached Data"
-                                android:fontFamily="@font/avenir_next_bold"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="@dimen/_13ssp" />
-
-                            <TextView
-                                android:id="@+id/cache_size_text"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Frees up storage used for cached audio and metadata."
-                                android:fontFamily="@font/avenir_next_regular"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="@dimen/_10ssp"
-                                android:layout_marginTop="2dp" />
-
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="@dimen/_20sdp"
-                            android:layout_height="@dimen/_20sdp"
-                            android:src="@drawable/round_close_24"
-                            app:tint="?attr/colorOnSurfaceVariant"
-                            android:contentDescription="Clear" />
-
-                    </LinearLayout>
 
                 </LinearLayout>
 
@@ -711,7 +875,7 @@
                     android:paddingVertical="@dimen/_4sdp">
 
                     <LinearLayout
-                        android:id="@+id/downloads_setting"
+                        android:id="@+id/storage_manager_setting"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="?attr/selectableItemBackground"
@@ -732,7 +896,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/avenir_next_bold"
-                                android:text="Downloads Manager"
+                                android:text="Storage Manager"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="@dimen/_13ssp" />
 
@@ -741,7 +905,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:fontFamily="@font/avenir_next_regular"
-                                android:text="Manage offline tracks and saved collections"
+                                android:text="Inspect cache, offline tracks &amp; free up space"
                                 android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="@dimen/_10ssp" />
                         </LinearLayout>
@@ -749,59 +913,8 @@
                         <ImageView
                             android:layout_width="@dimen/_20sdp"
                             android:layout_height="@dimen/_20sdp"
-                            android:contentDescription="Downloads Manager"
-                            android:src="@drawable/baseline_download_for_offline_24"
-                            app:tint="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginHorizontal="@dimen/_14sdp"
-                        android:alpha="0.35"
-                        android:background="?attr/colorOutlineVariant" />
-
-                    <LinearLayout
-                        android:id="@+id/stats_wrapped_setting"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_14sdp"
-                        android:paddingVertical="@dimen/_12sdp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/avenir_next_bold"
-                                android:text="Listening Stats &amp; Wrapped"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="@dimen/_13ssp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/avenir_next_regular"
-                                android:text="Top songs, artists, minutes &amp; shareable card"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="@dimen/_10ssp" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="@dimen/_20sdp"
-                            android:layout_height="@dimen/_20sdp"
-                            android:contentDescription="Stats"
-                            android:src="@drawable/bolt_24px"
+                            android:contentDescription="Storage Manager"
+                            android:src="@drawable/ic_delete_24"
                             app:tint="?attr/colorPrimary" />
                     </LinearLayout>
 
@@ -819,51 +932,6 @@
                         app:textHead="Automatic Daily Library Backup"
                         app:textOff="Manual backups only."
                         app:textOn="Saves rolling local JSON snapshots of playlists &amp; stats." />
-
-                    <LinearLayout
-                        android:id="@+id/full_backup_setting"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="@dimen/_14sdp"
-                        android:paddingVertical="@dimen/_12sdp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/avenir_next_bold"
-                                android:text="Backup &amp; Restore Data"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="@dimen/_13ssp" />
-
-                            <TextView
-                                android:id="@+id/backup_status_text"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/avenir_next_regular"
-                                android:text="Export or restore playlists, stats, EQ &amp; settings"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="@dimen/_10ssp" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="@dimen/_20sdp"
-                            android:layout_height="@dimen/_20sdp"
-                            android:contentDescription="Backup"
-                            android:src="@drawable/baseline_library_music_24"
-                            app:tint="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
@@ -1026,7 +1094,9 @@
 
         </LinearLayout>
 
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
+
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <!-- Floating Mini Player -->
     <include

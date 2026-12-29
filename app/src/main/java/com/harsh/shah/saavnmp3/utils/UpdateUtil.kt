@@ -210,13 +210,15 @@ object UpdateUtil {
     internal fun formatReleaseNotes(rawBody: String): String {
         return rawBody.lines()
             .joinToString("\n") { line ->
-                val trimmed = line.trim()
+                val cleaned = line.trim()
+                    .replace("**", "")
+                    .replace("`", "")
                 when {
-                    trimmed.startsWith("### ") -> "\n${trimmed.removePrefix("### ").uppercase(Locale.US)}"
-                    trimmed.startsWith("## ") -> trimmed.removePrefix("## ")
-                    trimmed.startsWith("- ") -> "• ${trimmed.removePrefix("- ")}"
-                    trimmed.startsWith("* ") -> "• ${trimmed.removePrefix("* ")}"
-                    else -> trimmed
+                    cleaned.startsWith("### ") -> "\n${cleaned.removePrefix("### ").uppercase(Locale.US)}"
+                    cleaned.startsWith("## ") -> cleaned.removePrefix("## ")
+                    cleaned.startsWith("- ") -> "• ${cleaned.removePrefix("- ")}"
+                    cleaned.startsWith("* ") -> "• ${cleaned.removePrefix("* ")}"
+                    else -> cleaned
                 }
             }
             .trim()

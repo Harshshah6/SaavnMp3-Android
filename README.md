@@ -40,6 +40,8 @@ is required.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/music_queue.png" alt="Music queue screen" width="220"/>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/album.png" alt="Album screen" width="220"/>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/artist.png" alt="Artist screen" width="220"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/equalizer.png" alt="Equalizer screen" width="220"/>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/storage.png" alt="Storage Manager screen" width="220"/>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/settings.png" alt="Settings screen" width="220"/>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/about.png" alt="About screen" width="220"/>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/widgets.png" alt="Widgets screen" width="220"/>

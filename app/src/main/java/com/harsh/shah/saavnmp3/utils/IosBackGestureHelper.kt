@@ -66,7 +66,7 @@ object IosBackGestureHelper {
 
     private data class StackEntry(
         val identity: Int,
-        val taskId: Int,
+        var taskId: Int,
         val activityRef: WeakReference<Activity>,
         var snapshot: Bitmap? = null,
         var snapshotWindowWidth: Int = 0,
@@ -96,7 +96,20 @@ object IosBackGestureHelper {
             override fun onActivityStarted(activity: Activity) = Unit
 
             override fun onActivityResumed(activity: Activity) {
-                controllers[System.identityHashCode(activity)]?.onResumed()
+                val identity = System.identityHashCode(activity)
+                stackEntries.removeAll { entry ->
+                    val ref = entry.activityRef.get()
+                    ref == null || ref.isFinishing || ref.isDestroyed
+                }
+                val idx = stackEntries.indexOfFirst { it.identity == identity }
+                if (idx >= 0) {
+                    val existing = stackEntries.removeAt(idx)
+                    existing.taskId = activity.taskId
+                    stackEntries.add(existing)
+                } else {
+                    stackEntries.add(StackEntry(identity, activity.taskId, WeakReference(activity)))
+                }
+                controllers[identity]?.onResumed()
             }
 
             override fun onActivityPaused(activity: Activity) {

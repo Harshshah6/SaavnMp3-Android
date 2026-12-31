@@ -698,7 +698,7 @@ class ListActivity : AppCompatActivity() {
                     loadedSongs.add(convertedSong)
                 }
             }
-            updateAlbumDownloadUI()
+            binding?.root?.post { updateAlbumDownloadUI() }
 
             val mutableSongs = songs.filterNotNull().mapTo(ArrayList<SavedLibraries.Library.Songs?>()) { it }
             binding!!.recyclerView.setAdapter(
@@ -958,7 +958,7 @@ class ListActivity : AppCompatActivity() {
                                 "Successfully downloaded $downloadedCount tracks into \"Melotune/$title\".",
                                 Toast.LENGTH_SHORT
                             ).show()
-                            updateAlbumDownloadUI()
+                            binding?.root?.post { updateAlbumDownloadUI() }
                         }
 
                         override fun onAlbumCancelled() {
@@ -966,7 +966,7 @@ class ListActivity : AppCompatActivity() {
                                 progressDialog.dismiss()
                             }
                             Toast.makeText(this@ListActivity, "$collectionType download cancelled", Toast.LENGTH_SHORT).show()
-                            updateAlbumDownloadUI()
+                            binding?.root?.post { updateAlbumDownloadUI() }
                         }
 
                         override fun onError(errorMessage: String?) {
@@ -980,7 +980,7 @@ class ListActivity : AppCompatActivity() {
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
-                            updateAlbumDownloadUI()
+                            binding?.root?.post { updateAlbumDownloadUI() }
                         }
                     },
                     collectionId = albumItem?.id,

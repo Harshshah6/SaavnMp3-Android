@@ -42,8 +42,7 @@ class SavedLibrariesAdapter(
         val library = data[position]!!
         holder.title.text = library.name
         holder.artist.text = library.description
-        holder.title.isSelected = true
-        holder.artist.isSelected = true
+        com.harsh.shah.saavnmp3.utils.MotionHelper.applyPressScale(holder.itemView, 0.96f)
 
         if (isBoxLayout && com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
             com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)

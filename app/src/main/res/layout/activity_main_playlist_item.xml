@@ -3,16 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:clickable="true"
-    android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    android:layout_height="wrap_content">
+    android:focusable="true">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/_4sdp"
-        android:layout_marginVertical="@dimen/_4sdp"
+        android:layout_marginHorizontal="@dimen/_3sdp"
+        android:layout_marginVertical="@dimen/_3sdp"
         app:cardBackgroundColor="@color/surfaceContainerLow"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
@@ -23,16 +22,15 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="@dimen/_6sdp">
+            android:padding="@dimen/_5sdp">
 
-            <!-- Playlist Cover Thumbnail -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardView"
-                android:layout_width="@dimen/_42sdp"
-                android:layout_height="@dimen/_42sdp"
+                android:layout_width="@dimen/_36sdp"
+                android:layout_height="@dimen/_36sdp"
                 app:cardBackgroundColor="@android:color/transparent"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
                 <ImageView
@@ -44,7 +42,6 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Playlist Title -->
             <TextView
                 android:id="@+id/title"
                 android:layout_width="0dp"
@@ -57,9 +54,10 @@
                 android:maxLines="2"
                 android:text="@string/app_name"
                 android:textColor="@color/textMain"
-                android:textSize="@dimen/_11ssp" />
+                android:textSize="@dimen/_10ssp" />
 
         </LinearLayout>
 
     </com.google.android.material.card.MaterialCardView>
+
 </FrameLayout>

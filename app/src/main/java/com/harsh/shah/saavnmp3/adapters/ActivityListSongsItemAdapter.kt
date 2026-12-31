@@ -44,8 +44,6 @@ class ActivityListSongsItemAdapter(
 
         val song = data[position]
 
-        holder.titleView?.isSelected = true
-        holder.artistView?.isSelected = true
         holder.titleView?.text = song.name()
 
         val artistsList = song.artists?.all ?: emptyList()

@@ -33,7 +33,6 @@ class DownloadedCollectionAdapter(
         val context = holder.itemView.context
 
         holder.title.text = collection.title
-        holder.title.isSelected = true
         holder.subtitle.text = buildString {
             append(collection.typeLabel)
             append(" • ")

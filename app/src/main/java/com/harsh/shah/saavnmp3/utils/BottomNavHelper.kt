@@ -67,6 +67,7 @@ object BottomNavHelper {
                 else -> return@setOnItemSelectedListener false
             }
 
+            bottomNav.findViewById<View>(item.itemId)?.let { MotionHelper.pop(it, 1.12f) }
             val intent = Intent(activity, targetClass).apply {
                 if (targetClass == MainActivity::class.java) {
                     addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -133,9 +134,10 @@ object BottomNavHelper {
                 override fun handleOnBackPressed() {
                     if (isLaunchedFromBottomNav(activity) && !TvFocusHelper.isTvDevice(activity)) {
                         val intent = Intent(activity, MainActivity::class.java).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         }
                         activity.startActivity(intent)
+                        activity.finish()
                         @Suppress("DEPRECATION")
                         activity.overridePendingTransition(R.anim.tab_fade_in, R.anim.tab_fade_out)
                     } else {

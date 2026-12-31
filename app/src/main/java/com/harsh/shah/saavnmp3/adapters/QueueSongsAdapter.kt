@@ -98,8 +98,6 @@ class QueueSongsAdapter(
         val coverImage = holder.itemView.findViewById<ImageView>(R.id.coverImage)
         val moreIcon   = holder.itemView.findViewById<ImageView>(R.id.more)
         
-        titleText.isSelected  = true
-        artistText.isSelected = true
         
         titleText.text = song.name()
         

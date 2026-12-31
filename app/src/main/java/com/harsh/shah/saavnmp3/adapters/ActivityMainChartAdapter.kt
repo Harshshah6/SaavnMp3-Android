@@ -43,8 +43,7 @@ class ActivityMainChartAdapter(private val data: MutableList<AlbumItem?>) :
         (holder.itemView.findViewById<View?>(R.id.albumTitle) as TextView).text = item.albumTitle()
         (holder.itemView.findViewById<View?>(R.id.albumSubTitle) as TextView).text = item.albumSubTitle()
 
-        holder.itemView.findViewById<View>(R.id.albumTitle).isSelected = true
-        holder.itemView.findViewById<View>(R.id.albumSubTitle).isSelected = true
+        com.harsh.shah.saavnmp3.utils.MotionHelper.applyPressScale(holder.itemView)
 
         val coverImage = holder.itemView.findViewById<ImageView?>(R.id.coverImage)
         if (!item.albumCover.isNullOrEmpty()) {

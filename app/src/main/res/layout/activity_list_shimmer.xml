@@ -52,8 +52,7 @@
                         android:text="Song Name"
                         android:singleLine="true"
                         android:background="@color/textSec"
-                        android:ellipsize="marquee"
-                        android:scrollHorizontally="true"
+                        android:ellipsize="end"
                         android:textColor="@color/textSec"
                         android:textSize="@dimen/_16ssp" />
 
@@ -63,10 +62,9 @@
                         android:layout_height="wrap_content"
                         android:text="Artist Name"
                         android:singleLine="true"
-                        android:ellipsize="marquee"
+                        android:ellipsize="end"
                         android:background="@color/textSec"
                         android:layout_marginTop="4dp"
-                        android:scrollHorizontally="true"
                         android:textColor="@color/textSec" />
 
                 </LinearLayout>

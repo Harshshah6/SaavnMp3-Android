@@ -155,7 +155,6 @@ object UpdateUtil {
         }
         val dateStr = if (release.publishedDate.isNotBlank()) " · ${release.publishedDate}" else ""
         binding.updateMetaText.text = "Current: v${currentVersion.removePrefix("v")}$sizeStr$dateStr"
-        binding.updateChangelogText.text = release.releaseNotes
 
         val tvDialog = TvFocusHelper.showCenteredDialogOrNull(act, binding.root)
         val sheet = if (tvDialog == null) {

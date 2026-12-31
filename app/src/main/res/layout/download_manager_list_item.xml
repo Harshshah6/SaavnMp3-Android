@@ -53,9 +53,7 @@
                 android:layout_height="wrap_content"
                 android:text="Song Name"
                 android:singleLine="true"
-                android:ellipsize="marquee"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:scrollHorizontally="true"
+                android:ellipsize="end"
                 android:fontFamily="@font/avenir_next_bold"
                 android:textColor="@color/textMain"
                 android:textSize="@dimen/_13ssp" />
@@ -67,9 +65,7 @@
                 android:layout_marginTop="1dp"
                 android:text="Artist Name"
                 android:singleLine="true"
-                android:ellipsize="marquee"
-                android:marqueeRepeatLimit="marquee_forever"
-                android:scrollHorizontally="true"
+                android:ellipsize="end"
                 android:fontFamily="@font/avenir_next_regular"
                 android:textColor="@color/textSec"
                 android:textSize="@dimen/_10ssp" />

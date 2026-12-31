@@ -263,6 +263,7 @@
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/browse_categories_recycler"
+                    android:layoutAnimation="@anim/layout_anim_subtle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"

@@ -45,6 +45,7 @@ class ActivityMainPlaylistAdapter(private val data: MutableList<AlbumItem?>) :
 
         (holder.itemView.findViewById<View?>(R.id.title) as TextView).text = data[position]!!.albumTitle()
 
+        com.harsh.shah.saavnmp3.utils.MotionHelper.applyPressScale(holder.itemView, 0.96f)
         if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
             com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
         }

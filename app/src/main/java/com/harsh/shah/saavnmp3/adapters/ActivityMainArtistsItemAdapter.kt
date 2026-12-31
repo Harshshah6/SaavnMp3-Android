@@ -41,9 +41,9 @@ class ActivityMainArtistsItemAdapter(private val data: MutableList<ArtistsSearch
             return
         }
 
-        holder.itemView.findViewById<View>(R.id.artist_name).isSelected = true
         (holder.itemView.findViewById<View?>(R.id.artist_name) as TextView).text = data[position]!!.name()
 
+        com.harsh.shah.saavnmp3.utils.MotionHelper.applyPressScale(holder.itemView)
         if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
             com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
         }

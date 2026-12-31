@@ -41,8 +41,6 @@ class ActivitySearchListItemAdapter(val data: MutableList<SearchListItem>) :
             return
         }
 
-        holder.itemView.findViewById<View>(R.id.title).isSelected = true
-        holder.itemView.findViewById<View>(R.id.artist).isSelected = true
 
         val item = data[position]
 

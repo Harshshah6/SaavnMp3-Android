@@ -40,9 +40,7 @@ class DownloadedCollectionTracksAdapter(
         val trackId = DownloadedCollectionAdapter.playableTrackId(track)
 
         holder.title.text = track.title ?: "Unknown Track"
-        holder.title.isSelected = true
         holder.artist.text = track.artist ?: "Unknown Artist"
-        holder.artist.isSelected = true
 
         when {
             track.coverImage != null -> holder.coverImage.setImageBitmap(track.coverImage)

@@ -40,6 +40,7 @@ object MiniPlayerHelper {
             ?: activity.findViewById<View>(R.id.mini_player) 
             ?: return
         
+        MotionHelper.applyPressScale(playBar, 0.98f)
         playBar.setOnClickListener {
             if (!MusicPlayerManager.MUSIC_ID.isNullOrBlank()) {
                 activity.startActivity(
@@ -48,29 +49,31 @@ object MiniPlayerHelper {
                         putExtra("from_mini_player", true)
                     }
                 )
+                @Suppress("DEPRECATION")
+                activity.overridePendingTransition(R.anim.player_slide_up, R.anim.tab_fade_out)
             }
         }
         
-        activity.findViewById<View>(R.id.play_bar_play_pause_icon)?.setOnClickListener {
+        activity.findViewById<View>(R.id.play_bar_play_pause_icon)?.setOnClickListener { view ->
+            MotionHelper.pop(view, 1.16f)
             MusicPlayerManager.togglePlayPause()
             updatePlayBar(activity)
         }
         
         activity.findViewById<View>(R.id.play_bar_prev_icon)?.setOnClickListener { view ->
-            view.alpha = 0.5f
-            view.animate().alpha(1.0f).setDuration(200).start()
+            MotionHelper.pop(view, 1.14f)
             MusicPlayerManager.prevTrack()
             handler.postDelayed({ updatePlayBar(activity) }, 100)
         }
         
         activity.findViewById<View>(R.id.play_bar_next_icon)?.setOnClickListener { view ->
-            view.alpha = 0.5f
-            view.animate().alpha(1.0f).setDuration(200).start()
+            MotionHelper.pop(view, 1.14f)
             MusicPlayerManager.nextTrack()
             handler.postDelayed({ updatePlayBar(activity) }, 100)
         }
 
-        activity.findViewById<View>(R.id.play_bar_queue_icon)?.setOnClickListener {
+        activity.findViewById<View>(R.id.play_bar_queue_icon)?.setOnClickListener { view ->
+            MotionHelper.pop(view, 1.14f)
             showQueueBottomSheet(activity)
         }
 

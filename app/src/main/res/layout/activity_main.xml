@@ -236,6 +236,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/trending_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:clipToPadding="false"
@@ -306,6 +307,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/recommended_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -342,6 +344,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/saved_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -377,6 +380,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/popular_songs_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -412,6 +416,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/popular_artists_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -447,6 +452,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/popular_albums_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -533,6 +539,7 @@
 
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/charts_recycler_view"
+                        android:layoutAnimation="@anim/layout_anim_subtle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:clipToPadding="false"

@@ -40,8 +40,6 @@ class ActivityDownloadManagerListAdapter(private val data: MutableList<Downloade
             return
         }
 
-        holder.itemView.findViewById<View>(R.id.title).isSelected = true
-        holder.itemView.findViewById<View>(R.id.artist).isSelected = true
 
         val item = data[position]
 

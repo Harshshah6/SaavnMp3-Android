@@ -287,6 +287,7 @@ class SearchActivity : AppCompatActivity() {
                 title.text = cat.title
                 subtitle.text = cat.subtitle
                 icon.setImageResource(cat.iconRes)
+                com.harsh.shah.saavnmp3.utils.MotionHelper.applyPressScale(card, 0.95f)
                 card.setOnClickListener {
                     binding!!.edittext.setText(cat.query)
                     binding!!.edittext.setSelection(cat.query.length)

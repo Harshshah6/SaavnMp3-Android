@@ -41,9 +41,7 @@ class ActivityMainPopularSongs(private val data: MutableList<AlbumItem?>) :
         (holder.itemView.findViewById<View?>(R.id.albumTitle) as TextView).text = data[position]!!.albumTitle()
         (holder.itemView.findViewById<View?>(R.id.albumSubTitle) as TextView).text = data[position]!!.albumSubTitle()
 
-        holder.itemView.findViewById<View>(R.id.albumTitle).isSelected = true
-        holder.itemView.findViewById<View>(R.id.albumSubTitle).isSelected = true
-
+        com.harsh.shah.saavnmp3.utils.MotionHelper.applyPressScale(holder.itemView)
         if (com.harsh.shah.saavnmp3.utils.TvFocusHelper.isTvDevice(holder.itemView.context)) {
             com.harsh.shah.saavnmp3.utils.TvFocusHelper.applyTvFocusScale(holder.itemView)
         }

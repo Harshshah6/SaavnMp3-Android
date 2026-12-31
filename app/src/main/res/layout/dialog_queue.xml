@@ -136,7 +136,7 @@
                         android:textColor="@color/textMain"
                         android:textSize="@dimen/_13ssp"
                         android:singleLine="true"
-                        android:ellipsize="marquee" />
+                        android:ellipsize="end" />
 
                     <TextView
                         android:id="@+id/now_playing_artist"
@@ -148,7 +148,7 @@
                         android:textColor="@color/textSec"
                         android:textSize="@dimen/_10ssp"
                         android:singleLine="true"
-                        android:ellipsize="marquee" />
+                        android:ellipsize="end" />
 
                 </LinearLayout>
 

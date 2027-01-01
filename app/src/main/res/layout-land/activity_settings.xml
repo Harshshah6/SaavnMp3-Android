@@ -446,7 +446,7 @@
                             android:background="?attr/colorOutlineVariant" />
 
                         <LinearLayout
-                            android:id="@+id/clear_cache"
+                            android:id="@+id/storage_manager_setting"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:background="?attr/selectableItemBackground"
@@ -467,16 +467,15 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:fontFamily="sans-serif-medium"
-                                    android:text="Clear cached data"
-                                    android:textColor="?attr/colorError"
+                                    android:text="Storage Manager"
+                                    android:textColor="?attr/colorOnSurface"
                                     android:textSize="15sp" />
 
                                 <TextView
-                                    android:id="@+id/cache_size_text"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Frees up disk storage used by cached API responses"
+                                    android:text="Inspect cache, offline tracks &amp; free up space"
                                     android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="12sp" />
                             </LinearLayout>

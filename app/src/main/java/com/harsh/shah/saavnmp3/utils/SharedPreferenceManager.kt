@@ -316,6 +316,59 @@ class SharedPreferenceManager private constructor(context: Context) {
         }
     }
 
+    fun renameLibrary(libraryId: String, newName: String): Boolean {
+        val trimmed = newName.trim()
+        if (libraryId.isBlank() || trimmed.isEmpty()) return false
+        val saved = this.savedLibrariesData ?: return false
+        val lists = saved.lists ?: return false
+        val index = lists.indexOfFirst { it?.id == libraryId }
+        if (index < 0) return false
+        val existing = lists[index] ?: return false
+        val updated = existing.copy(name = trimmed)
+        lists[index] = updated
+        this.savedLibrariesData = saved
+        setSavedLibraryDataById(libraryId, updated)
+        return true
+    }
+
+    fun updateLibrary(updated: Library) {
+        val id = updated.id ?: return
+        val saved = this.savedLibrariesData ?: return
+        val lists = saved.lists ?: return
+        val index = lists.indexOfFirst { it?.id == id }
+        if (index >= 0) {
+            lists[index] = updated
+            this.savedLibrariesData = saved
+        }
+        setSavedLibraryDataById(id, updated)
+    }
+
+    fun reorderNonLikedLibraries(reorderedNonLiked: List<Library>) {
+        val saved = this.savedLibrariesData ?: return
+        val liked = saved.lists?.filterNotNull()?.filter { isLikedSongsLibrary(it) }.orEmpty()
+        val combined = ArrayList<Library?>(reorderedNonLiked.size + liked.size)
+        combined.addAll(reorderedNonLiked)
+        combined.addAll(liked)
+        this.savedLibrariesData = SavedLibraries(combined)
+    }
+
+    fun duplicateLibrary(source: Library): Library {
+        val newId = "#${System.currentTimeMillis()}"
+        val copy = source.copy(
+            id = newId,
+            isCreatedByUser = true,
+            isAlbum = false,
+            name = "${source.name.orEmpty().ifBlank { "Playlist" }} (Copy)",
+            songs = source.songs?.mapTo(ArrayList()) { it } ?: ArrayList(),
+            sourceUrl = null,
+            sourcePlatform = null,
+            autoSync = false
+        )
+        addLibraryToSavedLibraries(copy)
+        setSavedLibraryDataById(newId, copy)
+        return copy
+    }
+
     // search cache
     fun setSearchResultCache(query: String?, searchResult: GlobalSearch?) {
         if (query == null) return

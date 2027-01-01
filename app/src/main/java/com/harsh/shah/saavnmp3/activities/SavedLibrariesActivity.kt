@@ -285,14 +285,15 @@ class SavedLibrariesActivity : AppCompatActivity() {
             }
             sheetBinding.sourceInputLayout.error = null
             val customName = sheetBinding.playlistNameInput.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            val extractedUrl = ExternalPlaylistParser.extractFirstHttpUrl(rawInput)
             startImportFlow(
                 sheetBinding = sheetBinding,
                 dialog = dialog,
-                customName = customName
+                customName = customName,
+                sourceUrl = extractedUrl
             ) {
-                val url = ExternalPlaylistParser.extractFirstHttpUrl(rawInput)
-                if (url != null) {
-                    ExternalPlaylistFetcher.fetchFromUrl(url)
+                if (extractedUrl != null) {
+                    ExternalPlaylistFetcher.fetchFromUrl(extractedUrl)
                 } else {
                     ExternalPlaylistParser.parseStructuredTextOrCsv(rawInput, customName)
                         ?: throw IllegalArgumentException(
@@ -403,6 +404,7 @@ class SavedLibrariesActivity : AppCompatActivity() {
         sheetBinding: ImportPlaylistBottomSheetBinding,
         dialog: BottomSheetDialog,
         customName: String?,
+        sourceUrl: String? = null,
         extractPlaylist: suspend () -> ExternalPlaylistParser.ParsedExternalPlaylist
     ) {
         if (activeImportJob?.isActive == true) return
@@ -465,7 +467,10 @@ class SavedLibrariesActivity : AppCompatActivity() {
                     finalName,
                     coverUrl,
                     "Imported from ${parsed.source.label} • ${matchResult.matchedSongs.size} songs",
-                    matchResult.matchedSongs.toMutableList<Library.Songs?>()
+                    matchResult.matchedSongs.toMutableList<Library.Songs?>(),
+                    sourceUrl = sourceUrl,
+                    sourcePlatform = parsed.source.label,
+                    autoSync = false
                 )
 
                 val prefs = SharedPreferenceManager.getInstance(this@SavedLibrariesActivity)
@@ -565,7 +570,14 @@ class SavedLibrariesActivity : AppCompatActivity() {
             if (nonLikedPlaylists.isNotEmpty() || downloadedCollections.isNotEmpty() || likedPlaylists.isNotEmpty()) {
                 adapters.add(SectionHeaderAdapter("Your Playlists"))
                 if (nonLikedPlaylists.isNotEmpty()) {
-                    adapters.add(SavedLibrariesAdapter(nonLikedPlaylists.toMutableList()))
+                    adapters.add(
+                        SavedLibrariesAdapter(
+                            nonLikedPlaylists.toMutableList(),
+                            allowReorder = true,
+                            onDataChanged = { showData(sharedPreferenceManager) },
+                            onSyncRequested = { lib -> syncImportedPlaylist(lib, silent = false) }
+                        )
+                    )
                 }
                 if (downloadedCollections.isNotEmpty()) {
                     adapters.add(
@@ -577,7 +589,13 @@ class SavedLibrariesActivity : AppCompatActivity() {
                     )
                 }
                 if (likedPlaylists.isNotEmpty()) {
-                    adapters.add(SavedLibrariesAdapter(likedPlaylists.toMutableList()))
+                    adapters.add(
+                        SavedLibrariesAdapter(
+                            likedPlaylists.toMutableList(),
+                            allowReorder = false,
+                            onDataChanged = { showData(sharedPreferenceManager) }
+                        )
+                    )
                 }
             }
             if (recentSongs.isNotEmpty()) {
@@ -596,6 +614,62 @@ class SavedLibrariesActivity : AppCompatActivity() {
             }
             (binding?.recyclerView?.layoutManager as? GridLayoutManager)
                 ?.applySectionSpanSizes(adapters)
+
+            if (!hasAutoSyncedThisSession) {
+                hasAutoSyncedThisSession = true
+                nonLikedPlaylists
+                    .filter { it.autoSync && !it.sourceUrl.isNullOrBlank() }
+                    .forEach { lib -> syncImportedPlaylist(lib, silent = true) }
+            }
+        }
+    }
+
+    private var hasAutoSyncedThisSession = false
+
+    private fun syncImportedPlaylist(library: Library, silent: Boolean) {
+        val url = library.sourceUrl?.takeIf { it.isNotBlank() } ?: return
+        val libraryId = library.id ?: return
+        if (!silent) {
+            binding?.getRoot()?.let {
+                Snackbar.make(it, "Syncing \"${library.name.orEmpty()}\"...", Snackbar.LENGTH_SHORT).show()
+            }
+        }
+        lifecycleScope.launch {
+            try {
+                val parsed = ExternalPlaylistFetcher.fetchFromUrl(url)
+                if (parsed.tracks.isEmpty()) return@launch
+                val matchResult = PlaylistTrackMatcher.matchTracks(this@SavedLibrariesActivity, parsed.tracks) {}
+                if (matchResult.matchedSongs.isEmpty()) return@launch
+
+                val prefs = SharedPreferenceManager.getInstance(this@SavedLibrariesActivity)
+                val updated = library.copy(
+                    songs = matchResult.matchedSongs.toMutableList<Library.Songs?>(),
+                    description = "Imported from ${parsed.source.label} • ${matchResult.matchedSongs.size} songs",
+                    image = parsed.coverUrl?.takeIf { it.isNotBlank() }
+                        ?: library.image?.takeIf { it.isNotBlank() }
+                        ?: matchResult.matchedSongs.firstOrNull { !it.image.isNullOrBlank() }?.image
+                )
+                prefs.updateLibrary(updated)
+                if (!isFinishing && !isDestroyed) {
+                    showData(prefs)
+                    if (!silent) {
+                        binding?.getRoot()?.let {
+                            Snackbar.make(
+                                it,
+                                "Synced \"${updated.name.orEmpty()}\" (${matchResult.matchedSongs.size} songs)",
+                                Snackbar.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("SavedLibrariesActivity", "Auto/manual playlist sync failed for $libraryId", e)
+                if (!silent && !isFinishing && !isDestroyed) {
+                    binding?.getRoot()?.let {
+                        Snackbar.make(it, "Sync failed: ${e.message ?: "Network error"}", Snackbar.LENGTH_SHORT).show()
+                    }
+                }
+            }
         }
     }
 

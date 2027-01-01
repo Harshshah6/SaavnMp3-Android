@@ -842,37 +842,12 @@
                         app:textOff="Will not store details in cache. Higher data usage."
                         app:textOn="Stores data locally in cache for instant playback and offline access." />
 
-                </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Downloads & About Section -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/_4sdp"
-                android:layout_marginTop="@dimen/_14sdp"
-                android:layout_marginBottom="@dimen/_8sdp"
-                android:fontFamily="@font/avenir_next_bold"
-                android:letterSpacing="0.06"
-                android:text="APP &amp; OFFLINE"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/_10ssp" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="@dimen/_16sdp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingVertical="@dimen/_4sdp">
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/_14sdp"
+                        android:alpha="0.35"
+                        android:background="?attr/colorOutlineVariant" />
 
                     <LinearLayout
                         android:id="@+id/storage_manager_setting"
@@ -918,12 +893,37 @@
                             app:tint="?attr/colorPrimary" />
                     </LinearLayout>
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginHorizontal="@dimen/_14sdp"
-                        android:alpha="0.35"
-                        android:background="?attr/colorOutlineVariant" />
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Downloads & About Section -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:layout_marginTop="@dimen/_14sdp"
+                android:layout_marginBottom="@dimen/_8sdp"
+                android:fontFamily="@font/avenir_next_bold"
+                android:letterSpacing="0.06"
+                android:text="APP &amp; OFFLINE"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="@dimen/_10ssp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="@dimen/_16sdp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="@dimen/_4sdp">
 
                     <com.harsh.shah.saavnmp3.utils.customview.MaterialCustomSwitch
                         android:id="@+id/auto_backup_switch"

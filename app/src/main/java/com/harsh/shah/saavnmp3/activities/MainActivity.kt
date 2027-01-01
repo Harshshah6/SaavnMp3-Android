@@ -106,6 +106,19 @@ class MainActivity : AppCompatActivity() {
                 ?.smoothScrollTo(0, 0)
         }
         updateHomeGreeting()
+        if (!isTv) {
+            var lastLogoTapMs = 0L
+            (binding?.toolbar?.getChildAt(0))?.setOnClickListener { view ->
+                com.harsh.shah.saavnmp3.utils.MotionHelper.pop(view, 1.08f)
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastLogoTapMs <= 400L) {
+                    lastLogoTapMs = 0L
+                    startActivity(android.content.Intent(this, AboutActivity::class.java))
+                } else {
+                    lastLogoTapMs = now
+                }
+            }
+        }
 
         val span: Int = calculateNoOfColumns(this, 200f)
         binding!!.playlistRecyclerView.setLayoutManager(GridLayoutManager(this, span))

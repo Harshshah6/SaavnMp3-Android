@@ -259,22 +259,25 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun onMoreIconClickedUserCreated() {
-        val bottomSheetDialog =
-            BottomSheetDialog(this@ListActivity, R.style.MyBottomSheetDialogTheme)
-        val _binding = UserCreatedListActivityMoreBottomSheetBinding.inflate(layoutInflater)
-
-        _binding.albumTitle.text = binding!!.albumTitle.text.toString()
-        _binding.albumSubTitle.text = binding!!.albumSubTitle.text.toString()
-        Glide.with(_binding.coverImage).load(albumItem!!.albumCover).into(_binding.coverImage)
-
-        _binding.removeLibrary.setOnClickListener {
-            bottomSheetDialog.dismiss()
-            binding!!.addToLibrary.performClick()
+        val prefs = SharedPreferenceManager.getInstance(this@ListActivity)
+        val targetId = albumItem?.id
+        val library = prefs.savedLibrariesData?.lists?.firstOrNull { it?.id == targetId }
+            ?: prefs.getSavedLibraryDataById(targetId)
+        if (library == null) {
+            Toast.makeText(this, "Playlist details not available", Toast.LENGTH_SHORT).show()
+            return
         }
-
-        bottomSheetDialog.setContentView(_binding.getRoot())
-        bottomSheetDialog.create()
-        bottomSheetDialog.show()
+        com.harsh.shah.saavnmp3.adapters.SavedLibrariesAdapter.showOptionsForLibrary(
+            context = this@ListActivity,
+            library = library,
+            onRenamed = { newName ->
+                binding?.albumTitle?.text = newName
+                albumItem = albumItem?.let { AlbumItem(newName, it.albumSubTitle(), it.albumCover, it.id) }
+            },
+            onDeleted = {
+                finish()
+            }
+        )
     }
 
     private fun updateAlbumInLibraryStatus() {

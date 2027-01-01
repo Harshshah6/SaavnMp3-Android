@@ -464,26 +464,6 @@ class SettingsActivity : AppCompatActivity() {
         } else {
             "Export or restore playlists, stats, EQ & settings"
         }
-
-        Thread {
-            val cacheBytes = dirSizeBytes(cacheDir)
-            val audioCacheMb = cacheBytes / (1024.0 * 1024.0)
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    binding?.cacheSizeText?.text = String.format(
-                        Locale.US,
-                        "App & audio cache: %.1f MB · Tap to free storage",
-                        audioCacheMb
-                    )
-                }
-            }
-        }.start()
-    }
-
-    private fun dirSizeBytes(dir: File?): Long {
-        if (dir == null || !dir.exists()) return 0L
-        if (dir.isFile) return dir.length()
-        return dir.listFiles()?.sumOf { dirSizeBytes(it) } ?: 0L
     }
 
     private fun showFullBackupOptionsDialog() {

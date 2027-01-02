@@ -134,7 +134,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginHorizontal="@dimen/_12sdp"
-                        android:background="#14FFFFFF" />
+                        android:background="@color/dividerBackground" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/name_input_layout"

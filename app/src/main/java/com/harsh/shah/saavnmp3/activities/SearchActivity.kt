@@ -443,7 +443,7 @@ class SearchActivity : AppCompatActivity() {
                 } else {
                     Toast.makeText(
                         this@SearchActivity,
-                        "Opps, There was an error while searching",
+                        "Couldn't load search results. Please try again.",
                         Toast.LENGTH_SHORT
                     ).show()
                     onFailed()
@@ -456,7 +456,7 @@ class SearchActivity : AppCompatActivity() {
                 Log.e(TAG, "onErrorResponse: $message")
                 Toast.makeText(
                     this@SearchActivity,
-                    "Opps, There was an error while searching",
+                    "Couldn't load search results. Please try again.",
                     Toast.LENGTH_SHORT
                 ).show()
                 onFailed()

@@ -75,6 +75,7 @@
         android:textColor="@color/textSec"
         android:textSize="@dimen/_10ssp"
         android:singleLine="true"
+        android:ellipsize="end"
         app:layout_constraintEnd_toEndOf="@+id/coverTitle"
         app:layout_constraintStart_toStartOf="@id/coverTitle"
         app:layout_constraintTop_toBottomOf="@id/coverTitle" />

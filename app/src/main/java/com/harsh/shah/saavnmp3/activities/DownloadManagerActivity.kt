@@ -163,8 +163,25 @@ class DownloadManagerActivity : AppCompatActivity() {
         (activityBinding.recyclerView.layoutManager as? GridLayoutManager)
             ?.applySectionSpanSizes(adapters)
 
-        if (adapters.isEmpty() && StoragePermissionHelper.hasAccess(this)) {
-            Toast.makeText(this, "No downloaded songs found", Toast.LENGTH_SHORT).show()
+        if (adapters.isEmpty()) {
+            val hasPermission = StoragePermissionHelper.hasAccess(this)
+            activityBinding.emptyStateContainer?.isVisible = true
+            if (!hasPermission) {
+                activityBinding.emptyStateTitle?.text = "Storage access required"
+                activityBinding.emptyStateSubtitle?.text =
+                    "Allow music & audio access so Melotune can find your downloaded songs."
+                activityBinding.emptyStateAction?.isVisible = true
+                activityBinding.emptyStateAction?.setOnClickListener {
+                    permissionLauncher.launch(StoragePermissionHelper.requiredPermissions())
+                }
+            } else {
+                activityBinding.emptyStateTitle?.text = "No downloaded songs yet"
+                activityBinding.emptyStateSubtitle?.text =
+                    "Songs, albums, and playlists you download will appear here for offline listening."
+                activityBinding.emptyStateAction?.isVisible = false
+            }
+        } else {
+            activityBinding.emptyStateContainer?.isVisible = false
         }
     }
 

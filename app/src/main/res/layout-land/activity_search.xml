@@ -231,6 +231,39 @@
 
             </LinearLayout>
 
+            <!-- Browse Languages & Categories (shown when query is empty) -->
+            <LinearLayout
+                android:id="@+id/browse_categories_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/_8sdp"
+                android:paddingTop="@dimen/_6sdp"
+                android:paddingBottom="@dimen/_10sdp"
+                app:layout_constraintTop_toBottomOf="@id/search_history_container"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/avenir_next_bold"
+                    android:paddingHorizontal="@dimen/_4sdp"
+                    android:paddingBottom="@dimen/_6sdp"
+                    android:text="Browse Languages &amp; Moods"
+                    android:textColor="@color/textMain"
+                    android:textSize="@dimen/_14ssp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/browse_categories_recycler"
+                    android:layoutAnimation="@anim/layout_anim_subtle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
+
+            </LinearLayout>
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recycler_view"
                 android:layout_width="match_parent"
@@ -241,7 +274,7 @@
                 app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
                 app:spanCount="2"
                 tools:listitem="@layout/activity_list_song_item"
-                app:layout_constraintTop_toBottomOf="@id/search_history_container"
+                app:layout_constraintTop_toBottomOf="@id/browse_categories_section"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 

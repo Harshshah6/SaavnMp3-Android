@@ -44,6 +44,18 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/cast_icon"
+            android:layout_width="@dimen/_44sdp"
+            android:layout_height="@dimen/_44sdp"
+            android:padding="@dimen/_12sdp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/actionBarItemBackground"
+            android:src="@drawable/ic_cast_24"
+            app:tint="@color/textMain"
+            android:contentDescription="Cast to device" />
+
+        <ImageView
             android:id="@+id/more_icon"
             android:layout_width="@dimen/_44sdp"
             android:layout_height="@dimen/_44sdp"

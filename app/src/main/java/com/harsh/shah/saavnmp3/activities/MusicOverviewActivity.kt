@@ -715,27 +715,9 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                 dismissSheet()
             }
 
-            _binding.addToLibrary.setOnClickListener(View.OnClickListener {
-                val sharedPreferenceManager: SharedPreferenceManager =
-                    SharedPreferenceManager.getInstance(this@MusicOverviewActivity)
-                var savedLibraries = sharedPreferenceManager.savedLibrariesData
-                if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
-                val lists = savedLibraries.lists ?: emptyList()
-                if (lists.isEmpty()) {
-                    Snackbar.make(_binding.getRoot(), "No Libraries Found", Snackbar.LENGTH_SHORT)
-                        .show()
-                    return@OnClickListener
-                }
-                val userCreatedLibraries: MutableList<String?> = ArrayList()
-                for (library in lists) {
-                    if (library != null && library.isCreatedByUser) userCreatedLibraries.add(library.name)
-                }
-
-                val materialAlertDialogBuilder = getMaterialAlertDialogBuilder(
-                    userCreatedLibraries, savedLibraries, sharedPreferenceManager
-                )
-                materialAlertDialogBuilder.show()
-            })
+            _binding.addToLibrary.setOnClickListener {
+                showAddToPlaylistSheet()
+            }
 
             val song = mSongResponse?.data?.getOrNull(0) ?: return@OnClickListener
 
@@ -836,23 +818,8 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
                     )
                 }
             },
-            "Add to Library" to {
-                val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
-                var savedLibraries = sharedPreferenceManager.savedLibrariesData
-                if (savedLibraries == null) savedLibraries = SavedLibraries(ArrayList())
-                val lists = savedLibraries.lists ?: emptyList()
-                if (lists.isEmpty()) {
-                    Snackbar.make(binding!!.root, "No Libraries Found", Snackbar.LENGTH_SHORT).show()
-                } else {
-                    val userCreated = lists.filterNotNull()
-                        .filter { it.isCreatedByUser }
-                        .map { it.name }
-                    getMaterialAlertDialogBuilder(
-                        userCreated.toMutableList() as MutableList<String?>,
-                        savedLibraries,
-                        sharedPreferenceManager
-                    ).show()
-                }
+            "Add to Playlist" to {
+                showAddToPlaylistSheet()
             },
             (if (isDownloaded) "Downloaded \u2713" else "Download") to {
                 if (!isDownloaded) {
@@ -887,42 +854,170 @@ class MusicOverviewActivity : AppCompatActivity(), ActionPlaying, ServiceConnect
             .show()
     }
 
-    private fun getMaterialAlertDialogBuilder(
-        userCreatedLibraries: MutableList<String?>,
-        savedLibraries: SavedLibraries, sharedPreferenceManager: SharedPreferenceManager
-    ): MaterialAlertDialogBuilder {
-        val materialAlertDialogBuilder = MaterialAlertDialogBuilder(
-            this@MusicOverviewActivity
-        )
-        val listAdapter: ListAdapter = ArrayAdapter<String?>(
-            this@MusicOverviewActivity, android.R.layout.simple_list_item_1,
-            userCreatedLibraries
-        )
-        materialAlertDialogBuilder.setAdapter(
-            listAdapter,
-            DialogInterface.OnClickListener { _: DialogInterface?, i: Int ->
-                // index = i;
-                Log.i(TAG, "pickedLibrary: $i")
+    private fun showAddToPlaylistSheet() {
+        val song = mSongResponse?.data?.getOrNull(0) ?: run {
+            Toast.makeText(this, "Song details are still loading", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sharedPreferenceManager = SharedPreferenceManager.getInstance(this)
+        val savedLibraries = sharedPreferenceManager.savedLibrariesData ?: SavedLibraries(ArrayList())
+        val allLists = savedLibraries.lists ?: ArrayList()
+        val userPlaylists = allLists.filterNotNull().filter { it.isCreatedByUser }.toMutableList()
 
-                val song = mSongResponse!!.data?.get(0) ?: return@OnClickListener
+        val sheetDialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
+        val sheetBinding = com.harsh.shah.saavnmp3.databinding.AddToPlaylistBottomSheetBinding.inflate(layoutInflater)
+        sheetDialog.setContentView(sheetBinding.root)
+        sheetDialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheetDialog.behavior.skipCollapsed = true
 
-                val songs = Library.Songs(
-                    song.id,
-                    song.name(),
-                    binding!!.description.text.toString(),
-                    IMAGE_URL
+        sheetBinding.songTitle.text = song.name()
+        sheetBinding.songSubtitle.text = binding?.description?.text?.toString().orEmpty()
+        if (!IMAGE_URL.isNullOrBlank()) {
+            Glide.with(this)
+                .load(IMAGE_URL)
+                .placeholder(R.drawable.baseline_album_24)
+                .error(R.drawable.baseline_album_24)
+                .into(sheetBinding.songCover)
+        } else {
+            sheetBinding.songCover.setImageResource(R.drawable.baseline_album_24)
+        }
+
+        val songEntry = Library.Songs(
+            song.id,
+            song.name(),
+            binding?.description?.text?.toString().orEmpty(),
+            IMAGE_URL
+        )
+
+        val primaryColor = MaterialColors.getColor(
+            sheetBinding.root,
+            androidx.appcompat.R.attr.colorPrimary,
+            resources.getColor(R.color.green, theme)
+        )
+        val secColor = resources.getColor(R.color.textSec, theme)
+
+        fun updateEmptyState() {
+            val isEmpty = userPlaylists.isEmpty()
+            sheetBinding.emptyPlaylistsState.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            sheetBinding.playlistsCard.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        }
+
+        val adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+            override fun onCreateViewHolder(
+                parent: android.view.ViewGroup,
+                viewType: Int
+            ): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+                val itemBinding = com.harsh.shah.saavnmp3.databinding.ItemAddToPlaylistBinding.inflate(
+                    layoutInflater, parent, false
                 )
+                return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(itemBinding.root) {
+                    val b = itemBinding
+                }
+            }
 
-                savedLibraries.lists?.get(i)?.songs?.add(songs)
+            override fun getItemCount(): Int = userPlaylists.size
+
+            override fun onBindViewHolder(
+                holder: androidx.recyclerview.widget.RecyclerView.ViewHolder,
+                position: Int
+            ) {
+                val playlist = userPlaylists[position]
+                val b = com.harsh.shah.saavnmp3.databinding.ItemAddToPlaylistBinding.bind(holder.itemView)
+                val songsList = playlist.songs ?: ArrayList()
+                val alreadyAdded = songsList.any { it?.id == song.id }
+
+                b.playlistName.text = playlist.name ?: "Playlist"
+                val count = songsList.size
+                b.playlistCount.text = if (count == 1) "1 song" else "$count songs"
+
+                val coverUrl = songsList.firstOrNull { !it?.image.isNullOrBlank() }?.image
+                    ?: playlist.image
+                if (!coverUrl.isNullOrBlank()) {
+                    b.playlistCover.setPadding(0, 0, 0, 0)
+                    b.playlistCover.imageTintList = null
+                    Glide.with(this@MusicOverviewActivity)
+                        .load(coverUrl)
+                        .placeholder(R.drawable.ic_queue_music)
+                        .error(R.drawable.ic_queue_music)
+                        .into(b.playlistCover)
+                } else {
+                    val pad = (8 * resources.displayMetrics.density).toInt()
+                    b.playlistCover.setPadding(pad, pad, pad, pad)
+                    b.playlistCover.imageTintList = android.content.res.ColorStateList.valueOf(secColor)
+                    b.playlistCover.setImageResource(R.drawable.ic_queue_music)
+                }
+
+                if (alreadyAdded) {
+                    b.playlistCheck.setImageResource(R.drawable.round_done_24)
+                    b.playlistCheck.imageTintList = android.content.res.ColorStateList.valueOf(primaryColor)
+                } else {
+                    b.playlistCheck.setImageResource(R.drawable.round_add_24)
+                    b.playlistCheck.imageTintList = android.content.res.ColorStateList.valueOf(secColor)
+                }
+
+                b.root.setOnClickListener {
+                    val currentSongs = playlist.songs ?: ArrayList()
+                    val existingIndex = currentSongs.indexOfFirst { it?.id == song.id }
+                    if (existingIndex >= 0) {
+                        currentSongs.removeAt(existingIndex)
+                        Toast.makeText(
+                            this@MusicOverviewActivity,
+                            "Removed from ${playlist.name}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        currentSongs.add(songEntry)
+                        Toast.makeText(
+                            this@MusicOverviewActivity,
+                            "Added to ${playlist.name}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    sharedPreferenceManager.savedLibrariesData = savedLibraries
+                    val adapterPos = holder.bindingAdapterPosition
+                    if (adapterPos != androidx.recyclerview.widget.RecyclerView.NO_POSITION) {
+                        notifyItemChanged(adapterPos)
+                    }
+                }
+            }
+        }
+
+        sheetBinding.playlistsRecycler.adapter = adapter
+        updateEmptyState()
+
+        sheetBinding.newPlaylistBtn.setOnClickListener {
+            val createDialog = BottomSheetDialog(this, R.style.MyBottomSheetDialogTheme)
+            val createBinding = com.harsh.shah.saavnmp3.databinding.AddNewLibraryBottomSheetBinding.inflate(layoutInflater)
+            createDialog.setContentView(createBinding.root)
+            createBinding.cancel.setOnClickListener { createDialog.dismiss() }
+            createBinding.create.setOnClickListener {
+                val name = createBinding.edittext.text?.toString()?.trim().orEmpty()
+                if (name.isEmpty()) {
+                    createBinding.edittext.error = "Name cannot be empty"
+                    return@setOnClickListener
+                }
+                createBinding.edittext.error = null
+                val newPlaylist = SavedLibraries.Library(
+                    "#" + System.currentTimeMillis(),
+                    true,
+                    false,
+                    name,
+                    IMAGE_URL ?: "",
+                    "User Created Library",
+                    ArrayList(listOf(songEntry))
+                )
+                allLists.add(newPlaylist)
+                userPlaylists.add(newPlaylist)
                 sharedPreferenceManager.savedLibrariesData = savedLibraries
-                Toast.makeText(
-                    this@MusicOverviewActivity, "Added to " + savedLibraries.lists?.get(i)?.name,
-                    Toast.LENGTH_SHORT
-                ).show()
-            })
+                updateEmptyState()
+                adapter.notifyItemInserted(userPlaylists.size - 1)
+                Toast.makeText(this, "Added to $name", Toast.LENGTH_SHORT).show()
+                createDialog.dismiss()
+            }
+            createDialog.show()
+        }
 
-        materialAlertDialogBuilder.setTitle("Select Library")
-        return materialAlertDialogBuilder
+        sheetDialog.show()
     }
 
     override fun onResume() {

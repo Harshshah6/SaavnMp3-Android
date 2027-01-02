@@ -215,6 +215,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/avenir_next_bold"
                                 android:maxLines="1"
+                                android:ellipsize="end"
                                 android:text="—"
                                 android:textColor="@color/textMain"
                                 android:textSize="@dimen/_13ssp" />

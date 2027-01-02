@@ -54,7 +54,7 @@ class SeeMoreActivity : AppCompatActivity() {
             }
 
             override fun hasLoadedAllItems(): Boolean {
-                if (totalItems == 0) return false
+                if (totalItems == 0) return !this@SeeMoreActivity.isLoading && currentPage > 0
                 // Check if we have loaded all items (assuming 10 items per page)
                 return (currentPage + 1) * 10 >= totalItems
             }

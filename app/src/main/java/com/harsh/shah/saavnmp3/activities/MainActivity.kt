@@ -215,9 +215,18 @@ class MainActivity : AppCompatActivity() {
         )
 
         binding!!.refreshLayout.setOnRefreshListener {
-            showShimmerData()
-            showData()
-            binding!!.refreshLayout.isRefreshing = false
+            val hasContent = songs.isNotEmpty() || artists.isNotEmpty() ||
+                albums.isNotEmpty() || playlists.isNotEmpty() ||
+                trendingSongs.isNotEmpty() || charts.isNotEmpty()
+            if (!hasContent) {
+                showShimmerData()
+            }
+            showData(clearExisting = !hasContent)
+            binding!!.refreshLayout.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    binding?.refreshLayout?.isRefreshing = false
+                }
+            }, 1200L)
         }
 
         showShimmerData()
@@ -379,13 +388,15 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun showData() {
-        songs.clear()
-        artists.clear()
-        albums.clear()
-        playlists.clear()
-        trendingSongs.clear()
-        charts.clear()
+    private fun showData(clearExisting: Boolean = true) {
+        if (clearExisting) {
+            songs.clear()
+            artists.clear()
+            albums.clear()
+            playlists.clear()
+            trendingSongs.clear()
+            charts.clear()
+        }
         showRecommendedData()
         showTrendingData()
         showChartsData()
@@ -428,22 +439,27 @@ class MainActivity : AppCompatActivity() {
                     val resultsList = (songSearch.data?.results ?: emptyList())
                         .filterNotNull()
                         .filter { allowExplicit || !it.explicitContent }
+                    val newSongs = ArrayList<AlbumItem?>()
                     for (results in resultsList) {
-                        if (results == null) continue
                         val imageList = results.image
                         val imageUrl =
                             if (!imageList.isNullOrEmpty()) imageList[imageList.size - 1]?.url
                                 ?: "" else ""
-                        songs.add(
+                        newSongs.add(
                             AlbumItem(
                                 results.name(), results.language + " " + results.year,
                                 imageUrl, results.id
                             )
                         )
                     }
-                    val adapter = ActivityMainPopularSongs(songs)
-                    binding!!.popularSongsRecyclerView.setAdapter(adapter)
-                    adapter.notifyDataSetChanged()
+                    val oldIds = songs.map { it?.id }
+                    val newIds = newSongs.map { it?.id }
+                    if (newSongs.isNotEmpty() && (oldIds != newIds || binding!!.popularSongsRecyclerView.adapter == null)) {
+                        songs.clear()
+                        songs.addAll(newSongs)
+                        val adapter = ActivityMainPopularSongs(songs)
+                        binding!!.popularSongsRecyclerView.setAdapter(adapter)
+                    }
                     BaseApplicationClass.sharedPreferenceManager?.homeSongsRecommended = songSearch
                 } else {
                     try {
@@ -474,12 +490,15 @@ class MainActivity : AppCompatActivity() {
                 Log.i(TAG, "onResponse: $response")
                 if (artistSearch.success) {
                     val resultsList = artistSearch.data?.results ?: emptyList()
-                    for (results in resultsList) {
-                        artists.add(results)
+                    val newArtists = ArrayList(resultsList)
+                    val oldIds = artists.map { it?.id }
+                    val newIds = newArtists.map { it?.id }
+                    if (newArtists.isNotEmpty() && (oldIds != newIds || binding!!.popularArtistsRecyclerView.adapter == null)) {
+                        artists.clear()
+                        artists.addAll(newArtists)
+                        val adapter = ActivityMainArtistsItemAdapter(artists)
+                        binding!!.popularArtistsRecyclerView.setAdapter(adapter)
                     }
-                    val adapter = ActivityMainArtistsItemAdapter(artists)
-                    binding!!.popularArtistsRecyclerView.setAdapter(adapter)
-                    adapter.notifyDataSetChanged()
                     BaseApplicationClass.sharedPreferenceManager?.homeArtistsRecommended =
                         artistSearch
                 } else {
@@ -510,22 +529,28 @@ class MainActivity : AppCompatActivity() {
                 Log.i(TAG, "onResponse: $response")
                 if (albumsSearch.success) {
                     val resultsList = albumsSearch.data?.results ?: emptyList()
+                    val newAlbums = ArrayList<AlbumItem?>()
                     for (results in resultsList) {
                         if (results == null) continue
                         val imageList = results.image
                         val imageUrl =
                             if (!imageList.isNullOrEmpty()) imageList[imageList.size - 1]?.url
                                 ?: "" else ""
-                        albums.add(
+                        newAlbums.add(
                             AlbumItem(
                                 results.name(), results.language + " " + results.year,
                                 imageUrl, results.id
                             )
                         )
                     }
-                    val adapter = ActivityMainAlbumItemAdapter(albums)
-                    binding!!.popularAlbumsRecyclerView.setAdapter(adapter)
-                    adapter.notifyDataSetChanged()
+                    val oldIds = albums.map { it?.id }
+                    val newIds = newAlbums.map { it?.id }
+                    if (newAlbums.isNotEmpty() && (oldIds != newIds || binding!!.popularAlbumsRecyclerView.adapter == null)) {
+                        albums.clear()
+                        albums.addAll(newAlbums)
+                        val adapter = ActivityMainAlbumItemAdapter(albums)
+                        binding!!.popularAlbumsRecyclerView.setAdapter(adapter)
+                    }
                     BaseApplicationClass.sharedPreferenceManager?.homeAlbumsRecommended =
                         albumsSearch
                 } else {
@@ -559,22 +584,28 @@ class MainActivity : AppCompatActivity() {
                     Log.i(TAG, "onResponse: $response")
                     if (playlistsSearch.success) {
                         val resultsList = playlistsSearch.data?.results ?: emptyList()
+                        val newPlaylists = ArrayList<AlbumItem?>()
                         for (results in resultsList) {
                             if (results == null) continue
                             val imageList = results.image
                             val imageUrl =
                                 if (!imageList.isNullOrEmpty()) imageList[imageList.size - 1]?.url
                                     ?: "" else ""
-                            playlists.add(
+                            newPlaylists.add(
                                 AlbumItem(
                                     results.name(), "",
                                     imageUrl, results.id
                                 )
                             )
                         }
-                        val adapter = ActivityMainPlaylistAdapter(playlists)
-                        binding!!.playlistRecyclerView.setAdapter(adapter)
-                        adapter.notifyDataSetChanged()
+                        val oldIds = playlists.map { it?.id }
+                        val newIds = newPlaylists.map { it?.id }
+                        if (newPlaylists.isNotEmpty() && (oldIds != newIds || binding!!.playlistRecyclerView.adapter == null)) {
+                            playlists.clear()
+                            playlists.addAll(newPlaylists)
+                            val adapter = ActivityMainPlaylistAdapter(playlists)
+                            binding!!.playlistRecyclerView.setAdapter(adapter)
+                        }
                         BaseApplicationClass.sharedPreferenceManager?.homePlaylistRecommended =
                             playlistsSearch
                     } else {

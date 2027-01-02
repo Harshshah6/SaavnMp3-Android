@@ -81,8 +81,10 @@
 
                     <TextView
                         android:id="@+id/songTitle"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/app_name"
                         android:fontFamily="@font/avenir_next_bold"
                         android:textColor="@color/textMain"
@@ -90,9 +92,11 @@
 
                     <TextView
                         android:id="@+id/songSubTitle"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/app_name"
                         android:fontFamily="@font/avenir_next_regular"
                         android:textSize="@dimen/_10ssp"
@@ -136,10 +140,12 @@
 
                     <TextView
                         android:id="@+id/albumTitle"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
                         android:layout_height="wrap_content"
                         android:text="Album Name"
                         android:singleLine="true"
+                        android:ellipsize="end"
                         android:fontFamily="@font/avenir_next_regular"
                         android:textColor="@color/textSec"
                         android:textSize="@dimen/_12ssp"/>
@@ -229,6 +235,8 @@
             android:id="@+id/button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
             android:paddingHorizontal="@dimen/_12sdp"
             android:paddingVertical="@dimen/_10sdp"
             android:gravity="center_vertical"
@@ -259,6 +267,8 @@
             android:id="@+id/deleteButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_marginTop="@dimen/_8sdp"
             android:paddingHorizontal="@dimen/_12sdp"
             android:paddingVertical="@dimen/_10sdp"

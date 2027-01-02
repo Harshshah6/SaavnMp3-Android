@@ -68,6 +68,7 @@ object MusicPlayerManager {
     const val ACTION_NEXT: String = "next"
     const val ACTION_PREV: String = "prev"
     const val ACTION_PLAY: String = "play"
+    const val ACTION_STOP: String = "stop"
 
     /** MediaId prefix for items queued by Android Auto (see AutoMediaLibraryService). */
     const val AUTO_QUEUE_PREFIX: String = "song:"
@@ -1026,6 +1027,35 @@ object MusicPlayerManager {
         notificationManager?.cancel(1)
     }
 
+    fun stopPlaybackAndService() {
+        savePlaybackSession(sync = true)
+        try {
+            player?.pause()
+            player?.stop()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error stopping player", e)
+        }
+        closeAudioEffectControlSession()
+        latestNotification = null
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                musicService?.stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                musicService?.stopForeground(true)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error stopping foreground", e)
+        }
+        cancelNotification()
+        try {
+            musicService?.stopSelf()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error stopping service", e)
+        }
+        updateWidget()
+    }
+
     fun updateWidget() {
         appContext?.let {
             WidgetPlayerProvider.updateAllWidgets(it)
@@ -1082,6 +1112,7 @@ object MusicPlayerManager {
         val prevIntent = PendingIntent.getBroadcast(ctx, 101, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_PREV), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val playIntent = PendingIntent.getBroadcast(ctx, 102, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_PLAY), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val nextIntent = PendingIntent.getBroadcast(ctx, 103, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val stopIntent = PendingIntent.getBroadcast(ctx, 104, Intent(ctx, NotificationReceiver::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         val builder = NotificationCompat.Builder(ctx, CHANNEL_ID_1)
             .setSmallIcon(R.drawable.headphone)
@@ -1092,6 +1123,8 @@ object MusicPlayerManager {
             .addAction(R.drawable.skip_previous_24px, "prev", prevIntent)
             .addAction(playPauseButton, "play", playIntent)
             .addAction(R.drawable.skip_next_24px, "next", nextIntent)
+            .addAction(R.drawable.round_close_24, "Close", stopIntent)
+            .setDeleteIntent(stopIntent)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(contentIntent)
             .setOnlyAlertOnce(true)

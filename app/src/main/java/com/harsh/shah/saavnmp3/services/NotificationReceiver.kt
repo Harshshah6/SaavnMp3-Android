@@ -42,6 +42,11 @@ class NotificationReceiver : BroadcastReceiver() {
                 MusicPlayerManager.musicService?.actionPlaying?.playClicked()
             }
 
+            MusicPlayerManager.ACTION_STOP -> {
+                Log.i(TAG, "Processing STOP/CLOSE action")
+                MusicPlayerManager.stopPlaybackAndService()
+            }
+
             "action_click" -> {
                 Log.i(TAG, "Processing CLICK action")
                 try {

@@ -195,6 +195,7 @@
                 <action android:name="prev" />
                 <action android:name="play" />
                 <action android:name="next" />
+                <action android:name="stop" />
             </intent-filter>
         </receiver>
 

@@ -46,7 +46,7 @@ class MusicService : Service() {
             }
         }
 
-        if (intent == null || intent.extras == null) return START_STICKY
+        if (intent == null || intent.extras == null) return START_NOT_STICKY
 
         val actionName = intent.extras!!.getString("action", "")
         Log.d("MusicService", "onStartCommand called with action: $actionName")
@@ -87,10 +87,15 @@ class MusicService : Service() {
                         }
                     }
                 }
+
+                MusicPlayerManager.ACTION_STOP -> {
+                    MusicPlayerManager.stopPlaybackAndService()
+                    return START_NOT_STICKY
+                }
             }
         }
 
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -100,16 +105,7 @@ class MusicService : Service() {
         val playInBackground = prefs.getBoolean("play_in_background", true)
         if (!playInBackground) {
             Log.d("MusicService", "onTaskRemoved: stopping playback (play in background is disabled)")
-            try {
-                MusicPlayerManager.player?.pause()
-                MusicPlayerManager.player?.stop()
-            } catch (e: Exception) {
-                Log.e("MusicService", "Error stopping player on task removed", e)
-            }
-            MusicPlayerManager.closeAudioEffectControlSession()
-            MusicPlayerManager.cancelNotification()
-            stopForeground(true)
-            stopSelf()
+            MusicPlayerManager.stopPlaybackAndService()
         }
     }
 
